@@ -39,7 +39,9 @@ Columns: id · on-screen heading (≤ 4 words) · narration (pt-BR) · beats (cu
 | Opacity | `soft_in_out` | 6-9 |
 | Exit | `accel_exit` (t^2.6) | 13 |
 
-Stagger 1-3 frames. Python: `scripts/stickman/eases.py`; JS: `prototypes/html-motion/src/eases.js`.
+Stagger 1-3 frames. Impact beats (an `alarm` pose, a `danger` state or `"punch": true`) punch the
+camera 7% closer for one frame and settle over 13 frames (`scripts/stickman/camera.py`); at most one
+per chapter. HTML scenes punch `#stage` 4% on every cut and sweep a slanted band across it. Python: `scripts/stickman/eases.py`; JS: `prototypes/html-motion/src/eases.js`.
 HTML scenes: one paused GSAP timeline, `gsap.ticker.sleep()`, `lazy:false`, everything a function of
 `seek(t)`; no `Date.now`, unseeded `Math.random`, CSS animations or network fetches.
 
@@ -51,9 +53,17 @@ Open-source and local by default: Kokoro-82M (`scripts/kokoro_tts.py`, voices `p
 Stick shorts: `ANIMATED_VOICE=kokoro` (or just `KOKORO_MODEL_DIR`); other narrated flows:
 `TTS_ENGINE=kokoro`. ElevenLabs stays first when its key and voice id exist.
 
-## 5. Gate before delivering
+## 5. Sound
+
+Never ship voice only. Bed: `prototypes/city-motion/scripts/music.py` synthesizes a beat-locked track
+from scratch (no samples, nothing to license); pass `--cuts` with the scene starts so its hits land on
+the cuts. Stick shorts: `BGM_FILE=<bed.wav> BGM_VOLUME=0.16` (ducked under the voice). HTML scenes:
+`npm run mix` adds whooshes on the cuts, ducks the bed and normalises to -14 LUFS.
+
+## 6. Gate before delivering
 
 1. `python scripts/video_qa.py <out.mp4> --json qa.json` must exit 0 (idle ≤ 2.5 s, final hold
    ≤ 1.4 s, mean volume ≥ -35 dB). Fix the storyboard, not the threshold.
 2. Run the `shorts-frame-critic` skill on 3-4 stills.
-3. Deliver the MP4 with the QA JSON and a contact sheet.
+3. Captions and headings stay out of the top 10% and the bottom 20% (the Shorts UI covers them).
+4. Deliver the MP4 with the QA JSON and a contact sheet.
