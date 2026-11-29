@@ -6,8 +6,8 @@ from .face import draw_face
 from .pen import arc, oval, quad, rot, stroke, wobble
 
 INK, PAPER = (28, 28, 30), (253, 253, 252)
-LAYOUT = {"width": 1080, "height": 1920, "home_x": 330, "ground_y": 1470, "head_r": 82, "grid_until": 1600,
-          "slots": {"right": (790, 1010, 210), "top": (770, 640, 190), "low": (800, 1380, 170), "left": (300, 1000, 190)}}
+LAYOUT = {"width": 1080, "height": 1920, "home_x": 330, "ground_y": 1390, "head_r": 92, "grid_until": 1600,
+          "slots": {"right": (790, 1010, 210), "top": (770, 640, 190), "low": (800, 1260, 170), "left": (300, 1000, 190)}}
 
 
 def background(w: int, h: int) -> Image.Image:

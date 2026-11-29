@@ -14,6 +14,7 @@ npm install
 export KOKORO_MODEL_DIR=/caminho/kokoro   # kokoro-v1.0.onnx + voices-v1.0.bin
 export PYTHON_BIN=python3                 # com kokoro-onnx e soundfile
 npm run narrate                           # out/<cena>.wav, out/plan.json, out/voice.wav
+npm run mix                               # whoosh nos cortes + trilha procedural com hits + ducking, -14 LUFS
 npm run render -- --still 1,6,20          # quadros de conferência
 npm run render                            # out/video.mp4
 python ../../scripts/video_qa.py out/video.mp4

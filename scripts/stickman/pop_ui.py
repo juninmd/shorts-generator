@@ -84,7 +84,7 @@ def caption(d, scene, t, S):
     pop = ease_out((t - float(group[0]["start"])) / 0.16)
     fnt = fit(d, text, POPPINS, int(66 * S * (0.92 + 0.08 * pop)), 940 * S)
     width = d.textlength(text, font=fnt)
-    y = 1715 * S
+    y = 1515 * S  # above the bottom 20% the Shorts UI covers
     d.rounded_rectangle([(540 * S - width / 2 - 34 * S, y - 58 * S), (540 * S + width / 2 + 34 * S, y + 58 * S)],
                         radius=30 * S, fill=(255, 255, 255, 225), outline=(203, 213, 225, 255), width=round(2 * S))
     colors = [(BLUE if i == spoken else NAVY) + (255,) for i in range(len(words))]

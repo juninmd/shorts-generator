@@ -11,7 +11,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"
 
 import kokoro_tts  # noqa: E402
 import video_qa  # noqa: E402
-from stickman import eases  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from stickman import camera, eases  # noqa: E402
 
 
 class KokoroTimingTest(unittest.TestCase):
@@ -50,6 +52,29 @@ class EaseTest(unittest.TestCase):
     def test_soft_land_front_loads_travel_and_exit_back_loads_it(self):
         self.assertGreater(eases.soft_land(0.3), 0.6)
         self.assertLess(eases.accel_exit(0.3), 0.1)
+
+
+class CameraTest(unittest.TestCase):
+    def test_impacts_are_alarm_danger_or_explicit_punch(self):
+        self.assertTrue(camera.is_impact({"pose": "alarm"}))
+        self.assertTrue(camera.is_impact({"set": {"id": "db", "state": "danger"}}))
+        self.assertTrue(camera.is_impact({"punch": True}))
+        self.assertFalse(camera.is_impact({"pose": "talk", "set": {"state": "ok"}}))
+
+    def test_punch_jumps_in_at_once_then_settles_back_to_one(self):
+        self.assertEqual(camera.zoom_at([2.0], 1.9), 1.0)
+        self.assertAlmostEqual(camera.zoom_at([2.0], 2.0), 1 + camera.AMP)
+        self.assertLess(camera.zoom_at([2.0], 2.2), 1 + camera.AMP / 2)
+        self.assertEqual(camera.zoom_at([2.0], 2.0 + camera.TAIL), 1.0)
+
+    def test_crop_stays_inside_the_frame_and_keeps_the_size(self):
+        img = Image.new("RGB", (108, 192), (10, 20, 30))
+        img.putpixel((0, 0), (255, 0, 0))
+        same = camera.punch(img, 1.0, (0, 0))
+        self.assertIs(same, img)
+        zoomed = camera.punch(img, 1.5, (0, 0))  # focus at the corner: the crop clamps, the corner survives
+        self.assertEqual(zoomed.size, (108, 192))
+        self.assertGreater(zoomed.getpixel((0, 0))[0], 100)
 
 
 class VideoQaTest(unittest.TestCase):

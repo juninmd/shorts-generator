@@ -7,8 +7,8 @@ from .pen import arc, oval, rot, stroke
 
 INK, SKIN = (17, 17, 17), (255, 255, 255)
 BEANIE, BEANIE_DARK, TEE, TEE_DARK, SHORTS = (220, 38, 38), (176, 24, 30), (250, 204, 21), (202, 150, 6), (31, 41, 55)
-LAYOUT = {"width": 1080, "height": 1920, "home_x": 330, "ground_y": 1500, "head_r": 84, "horizon": 1140, "shoulder_w": 0.4,
-          "slots": {"right": (765, 1010, 175), "top": (765, 590, 160), "low": (770, 1370, 150), "left": (300, 640, 150)}}
+LAYOUT = {"width": 1080, "height": 1920, "home_x": 330, "ground_y": 1390, "head_r": 94, "horizon": 1140, "shoulder_w": 0.4,
+          "slots": {"right": (765, 1010, 175), "top": (765, 590, 160), "low": (770, 1250, 150), "left": (300, 640, 150)}}
 
 
 def background(w: int, h: int) -> Image.Image:

@@ -63,4 +63,4 @@ def caption(d, scene, t, S):
         return
     text = " ".join(w["word"] for w in group)
     fnt = fit(d, text, CAVEAT, int(76 * S), 960 * S, "Bold")
-    d.text((540 * S, 1745 * S), text, font=fnt, fill=GRAY, anchor="mm")
+    d.text((540 * S, 1515 * S), text, font=fnt, fill=GRAY, anchor="mm")

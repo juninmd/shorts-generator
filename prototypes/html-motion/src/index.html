@@ -9,8 +9,11 @@
 <body>
   <!-- HyperFrames-style contract: one paused GSAP timeline in window.__timelines.main, seek(t) renders t -->
   <div id="root" data-composition-id="main" data-width="1080" data-height="1920">
-    <canvas id="gl" width="1080" height="1920"></canvas>
-    <div id="scenes"></div>
+    <div id="stage">
+      <canvas id="gl" width="1080" height="1920"></canvas>
+      <div id="scenes"></div>
+    </div>
+    <div id="wipe"></div>
     <div id="progress"><i></i></div>
     <div id="caption"></div>
   </div>

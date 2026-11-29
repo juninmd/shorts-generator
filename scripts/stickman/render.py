@@ -8,7 +8,7 @@ import tempfile
 
 from PIL import Image, ImageDraw
 
-from . import sfx, style_line, style_pop
+from . import camera, sfx, style_line, style_pop
 from .scene import Scene
 
 STYLES = {"pop": (style_pop, "pop"), "line": (style_line, "scribble")}
@@ -18,7 +18,8 @@ _STATE = {}
 
 def _init(spec: dict) -> None:
     module, _ = STYLES.get(spec.get("style", "pop"), STYLES["pop"])
-    _STATE.update(spec=spec, module=module, scene=Scene(spec, module.LAYOUT),
+    scene = Scene(spec, module.LAYOUT)
+    _STATE.update(spec=spec, module=module, scene=scene, impacts=[bt for bt, b in scene.timeline.beats if camera.is_impact(b)],
                   base=module.background(spec["width"], spec["height"]).convert("RGBA"))
 
 
@@ -30,7 +31,9 @@ def frame(t: float) -> Image.Image:
     module.draw(ImageDraw.Draw(layer, "RGBA"), scene, t, S)
     out = _STATE["base"].copy()
     out.alpha_composite(layer.resize((w, h), Image.LANCZOS))
-    return out.convert("RGB")
+    lay, k = module.LAYOUT, w / module.LAYOUT["width"]
+    focus = (lay["home_x"] * k, (lay["ground_y"] - 5 * lay["head_r"]) * k)  # the character's chest
+    return camera.punch(out.convert("RGB"), camera.zoom_at(_STATE["impacts"], t), focus)
 
 
 def _frame_bytes(i: int) -> bytes:

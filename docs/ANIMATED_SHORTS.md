@@ -23,7 +23,7 @@ Frames are drawn at 2x and downsampled; `STICK_SUPERSAMPLE` and `STICK_WORKERS` 
 `{ id, title, style?, chapters: [{ id, title, imagePath, heading, emphasis?, enter?, narrationText, beats }] }`.
 A beat fires when the narration speaks a word starting with `cue` (accents and case ignored), else at
 its `at` fraction. It may set `pose`, `face`, `prop` (`slot`, `id`, `lines`, `items`, `label`, `title`),
-`set: { id, state }` or `sfx`. `imagePath` is replaced by a generated poster.
+`set: { id, state }`, `sfx` or `punch` (camera punch-in; `alarm` poses and `danger` states punch automatically). `imagePath` is replaced by a generated poster.
 
 ## Daily short
 
