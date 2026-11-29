@@ -5,6 +5,8 @@ import { runAnimatedPipeline } from "../../src/core/animated/animated-pipeline.j
 import { buildAntonioCodeDemoBook } from "../../src/core/animated/animated-demo.js";
 import { fetchFeedEntries, generateAnimatedScript, buildAnimatedMeta } from "../../src/core/animated/animated-topic.js";
 import { sendBiblePreview } from "../../src/core/faceless/bible-preview.js";
+import { loadManagedConfig } from "../../src/core/managed-config.js";
+import { logger } from "../../src/core/logger.js";
 import fs from "node:fs";
 
 vi.mock("node:fs");
@@ -20,6 +22,7 @@ vi.mock("../../src/core/animated/animated-topic.js", () => ({
   scriptToBook: vi.fn(() => ({ id: "book" })),
 }));
 vi.mock("../../src/core/faceless/bible-preview.js", () => ({ sendBiblePreview: vi.fn() }));
+vi.mock("../../src/core/managed-config.js", () => ({ loadManagedConfig: vi.fn(async () => ({ managedRun: { channelId: "ch" } })) }));
 
 describe("cli-animated", () => {
   let exitSpy: any;
@@ -89,5 +92,15 @@ describe("cli-animated", () => {
     vi.mocked(runAnimatedPipeline).mockResolvedValue({ outputPath: "o.mp4", durationSec: 9, chapters: 1 } as any);
     const result = await runAnimatedCommand(["generate:animated", "--daily"]);
     expect(result).toBeUndefined();
+  });
+
+  it("keeps the daily short alive when the feed is down, on the managed channel and the forced style", async () => {
+    vi.mocked(fetchFeedEntries).mockRejectedValueOnce(new Error("feed 503")).mockRejectedValueOnce("offline");
+    vi.mocked(generateAnimatedScript).mockResolvedValue({ title: "T", hashtags: [], chapters: [] } as any);
+    for (const _ of [1, 2]) await runAnimatedCommand(["generate:animated", "--daily", "--managed-channel", "ch", "--style", "line"]);
+    expect(loadManagedConfig).toHaveBeenCalledWith("ch");
+    expect(vi.mocked(generateAnimatedScript).mock.calls[0]![0]).toEqual([]);
+    expect(vi.mocked(logger.warn).mock.calls.map((c) => (c[0] as any).error)).toEqual(["feed 503", "offline"]);
+    expect(vi.mocked(runAnimatedPipeline).mock.calls[0]![1].style).toBe("line");
   });
 });
