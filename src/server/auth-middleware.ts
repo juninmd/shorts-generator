@@ -40,6 +40,24 @@ export function createLinkAuthMiddleware(config: ControlPlaneConfig): Middleware
   };
 }
 
+/**
+ * Bearer-only guard for the job API. It reads ADMIN_API_TOKEN per request so a
+ * missing token fails closed instead of exposing generation to the network.
+ */
+export function createApiTokenMiddleware(): MiddlewareHandler {
+  return async (c, next) => {
+    const expected = process.env.ADMIN_API_TOKEN?.trim();
+    if (!expected) {
+      return c.json({ error: "Admin API disabled" }, 503);
+    }
+    const token = extractBearerToken(c.req.header("authorization"));
+    if (!token || !tokensMatch(token, expected)) {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+    await next();
+  };
+}
+
 export function extractBearerToken(header: string | undefined): string | null {
   if (!header) return null;
   const [scheme, token] = header.split(" ");

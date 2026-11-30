@@ -16,12 +16,15 @@ import { runPipeline } from "../../src/core/pipeline.js";
 import { logger } from "../../src/core/logger.js";
 
 describe("Job API flow", () => {
+  process.env.ADMIN_API_TOKEN = "test-token";
+  const auth = { Authorization: "Bearer test-token" };
+
   beforeEach(() => jobs.clear());
 
   it("POST /api/generate returns 202 with jobId", async () => {
     const req = new Request("http://localhost/api/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...auth },
       body: JSON.stringify({ urls: ["https://youtube.com/watch?v=abc123"] }),
     });
     const res = await app.fetch(req);
@@ -34,7 +37,7 @@ describe("Job API flow", () => {
   it("POST /api/generate rejects missing urls and channels", async () => {
     const req = new Request("http://localhost/api/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...auth },
       body: JSON.stringify({}),
     });
     const res = await app.fetch(req);
@@ -42,7 +45,7 @@ describe("Job API flow", () => {
   });
 
   it("GET /api/jobs/:jobId returns 404 for unknown job", async () => {
-    const res = await app.fetch(new Request("http://localhost/api/jobs/nonexistent"));
+    const res = await app.fetch(new Request("http://localhost/api/jobs/nonexistent", { headers: auth }));
     expect(res.status).toBe(404);
   });
 
@@ -53,7 +56,7 @@ describe("Job API flow", () => {
     // Instead: verify the outer catch logs the right message when pipeline rejection propagates
     const createReq = new Request("http://localhost/api/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...auth },
       body: JSON.stringify({ urls: ["https://youtube.com/watch?v=abc123"] }),
     });
     const createRes = await app.fetch(createReq);
@@ -69,13 +72,13 @@ describe("Job API flow", () => {
   it("GET /api/jobs/:jobId returns job state after creation", async () => {
     const createReq = new Request("http://localhost/api/generate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...auth },
       body: JSON.stringify({ urls: ["https://youtube.com/watch?v=abc123"] }),
     });
     const createRes = await app.fetch(createReq);
     const { jobId } = await createRes.json() as { jobId: string };
 
-    const pollRes = await app.fetch(new Request(`http://localhost/api/jobs/${jobId}`));
+    const pollRes = await app.fetch(new Request(`http://localhost/api/jobs/${jobId}`, { headers: auth }));
     expect(pollRes.status).toBe(200);
     const job = await pollRes.json() as { status: string; jobId: string };
     expect(job.jobId).toBe(jobId);

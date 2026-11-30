@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getOAuthCallbackUrl, generateReauthUrl, sendReauthAlert } from "../../src/core/youtube-reauth.js";
+import { verifyState } from "../../src/core/oauth-state.js";
 import { logger } from "../../src/core/logger.js";
 
 const mockSendTelegramMessage = vi.fn();
@@ -44,7 +45,10 @@ describe("youtube-reauth", () => {
       expect(url).toContain("https://accounts.google.com/o/oauth2/v2/auth");
       expect(url).toContain("client_id=clientId");
       expect(url).toContain("redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Fapi%2Fyoutube%2Fcallback");
-      expect(url).toContain("state=channelId");
+      const state = new URL(url).searchParams.get("state") ?? "";
+      expect(verifyState<{ channelId: string }>(state, "clientSecret")).toMatchObject({
+        channelId: "channelId",
+      });
     });
   });
 

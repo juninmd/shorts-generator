@@ -17,6 +17,7 @@ import { registerAdminRoutes } from "./admin-routes.js";
 import { registerDashboardRoutes } from "./dashboard-routes.js";
 import { registerSocialMediaRoutes } from "./social-media-routes.js";
 import { registerYoutubeOAuthRoutes } from "./youtube-oauth-routes.js";
+import { createApiTokenMiddleware } from "./auth-middleware.js";
 import {
   createJob,
   getJob,
@@ -34,11 +35,22 @@ const apiAllowedOrigins = (process.env.ADMIN_ALLOWED_ORIGINS ?? "http://localhos
   .split(",").map((o) => o.trim()).filter(Boolean);
 app.use("/api/*", cors({ origin: apiAllowedOrigins }));
 
+// Generation and the job/short listings are operator surfaces: without a token
+// anyone on the network could trigger downloads, uploads and cost.
+const requireAdmin = createApiTokenMiddleware();
+app.use("/api/generate", requireAdmin);
+app.use("/api/jobs", requireAdmin);
+app.use("/api/jobs/*", requireAdmin);
+app.use("/api/shorts", requireAdmin);
+
 const GenerateBodySchema = z.object({
   urls: z.array(z.string().url()).optional().default([]),
   channels: z.array(z.string()).optional().default([]),
   videoLimit: z.number().int().positive().optional().default(3),
 });
+
+/** Video and clip ids are nanoid-like; anything else is a traversal attempt. */
+const SAFE_PATH_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 app.get("/api/health", (c) => c.json({ status: "ok", timestamp: new Date().toISOString() }));
 
@@ -53,7 +65,14 @@ app.post("/api/generate", async (c) => {
   const { urls, channels, videoLimit } = parsed.data;
 
   try {
-    await Promise.all(urls.map((url) => assertPublicUrl(url)));
+    // `channels` accepts a URL as well as a handle; a URL must be public too,
+    // otherwise yt-dlp turns the endpoint into an SSRF primitive.
+    await Promise.all([
+      ...urls.map((url) => assertPublicUrl(url)),
+      ...channels
+        .filter((channel) => /^https?:\/\//i.test(channel))
+        .map((channel) => assertPublicUrl(channel)),
+    ]);
   } catch {
     return c.json({ error: "Only public http(s) URLs are accepted" }, 400);
   }
@@ -108,10 +127,15 @@ app.delete("/api/jobs/:jobId", async (c) => {
 
 app.get("/api/shorts/:videoId/:clipId", async (c) => {
   const { videoId, clipId } = c.req.param();
+  // Hono decodes params: reject separators before they reach the filesystem.
+  if (!SAFE_PATH_ID.test(videoId) || !SAFE_PATH_ID.test(clipId)) {
+    return c.json({ error: "Short not found" }, 404);
+  }
   const config = loadConfig();
-  const filePath = path.join(config.outputDir, videoId, `${clipId}.mp4`);
+  const outputRoot = path.resolve(config.outputDir);
+  const filePath = path.resolve(outputRoot, videoId, `${clipId}.mp4`);
 
-  if (!fs.existsSync(filePath)) {
+  if (!filePath.startsWith(outputRoot + path.sep) || !fs.existsSync(filePath)) {
     return c.json({ error: "Short not found" }, 404);
   }
 

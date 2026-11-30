@@ -4,11 +4,16 @@ import { registerYoutubeOAuthRoutes } from "../../src/server/youtube-oauth-route
 import * as controlPlaneConfig from "../../src/core/control-plane-config.js";
 import * as controlPlaneDb from "../../src/core/control-plane-db.js";
 import * as secretStore from "../../src/core/secret-store.js";
+import { signState } from "../../src/core/oauth-state.js";
 
 const mockGetToken = vi.fn().mockResolvedValue({ tokens: {} });
 const mockSetCredentials = vi.fn();
 const mockList = vi.fn().mockResolvedValue({ data: { items: [] } });
 const mockSendMessage = vi.fn().mockResolvedValue({});
+
+/** The callback only accepts a state signed with the client secret. */
+const signedState = () =>
+  encodeURIComponent(signState({ channelId: "channel1" }, "clientSecret"));
 
 vi.mock("googleapis", () => {
   return {
@@ -107,7 +112,7 @@ describe("youtube-oauth-routes", () => {
 
   it("returns 500 if control plane is not configured", async () => {
     vi.mocked(controlPlaneConfig.tryLoadControlPlaneConfig).mockReturnValueOnce(null);
-    const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+    const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
     expect(res.status).toBe(500);
     expect(await res.text()).toBe("Control plane not configured");
   });
@@ -115,9 +120,19 @@ describe("youtube-oauth-routes", () => {
   it("returns 500 if youtube env vars are missing", async () => {
     vi.mocked(controlPlaneConfig.tryLoadControlPlaneConfig).mockReturnValueOnce({} as any);
     delete process.env.YOUTUBE_CLIENT_ID;
-    const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+    const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
     expect(res.status).toBe(500);
     expect(await res.text()).toBe("Missing YouTube credentials or SERVER_PUBLIC_URL");
+  });
+
+  it("returns 400 for an unsigned state (guessed channel id)", async () => {
+    process.env.YOUTUBE_CLIENT_ID = "clientId";
+    process.env.YOUTUBE_CLIENT_SECRET = "clientSecret";
+    process.env.SERVER_PUBLIC_URL = "http://localhost:3000";
+    vi.mocked(controlPlaneConfig.tryLoadControlPlaneConfig).mockReturnValue({} as any);
+    const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+    expect(res.status).toBe(400);
+    expect(await res.text()).toBe("Invalid state");
   });
 
   describe("with env vars", () => {
@@ -132,7 +147,7 @@ describe("youtube-oauth-routes", () => {
     it("returns error HTML if token has no refresh_token", async () => {
       mockGetToken.mockResolvedValueOnce({ tokens: { access_token: "123" } });
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(200);
       expect(await res.text()).toContain("Token não gerado");
     });
@@ -140,7 +155,7 @@ describe("youtube-oauth-routes", () => {
     it("handles 500 on exchange error", async () => {
       mockGetToken.mockRejectedValueOnce(new Error("exchange failed"));
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(500);
       expect(await res.text()).toBe("Failed to exchange OAuth code");
     });
@@ -148,7 +163,7 @@ describe("youtube-oauth-routes", () => {
     it("returns 400 with retry guidance when the code was already used or expired", async () => {
       mockGetToken.mockRejectedValueOnce(new Error("invalid_grant"));
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(400);
       expect(await res.text()).toContain("expirado ou já usado");
     });
@@ -163,7 +178,7 @@ describe("youtube-oauth-routes", () => {
       process.env.TELEGRAM_BOT_TOKEN = "global-token";
       process.env.TELEGRAM_CHAT_ID = "global-chat";
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(200);
       expect(await res.text()).toContain("Token atualizado com sucesso!");
       expect(mockSaveBundle).toHaveBeenCalled();
@@ -179,7 +194,7 @@ describe("youtube-oauth-routes", () => {
       process.env.TELEGRAM_BOT_TOKEN = "global-token";
       process.env.TELEGRAM_CHAT_ID = "global-chat";
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(200);
       expect(await res.text()).toContain("Token atualizado com sucesso!");
     });
@@ -187,7 +202,7 @@ describe("youtube-oauth-routes", () => {
     it("returns 500 when the exchange fails with a non-Error", async () => {
       mockGetToken.mockRejectedValueOnce("boom");
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(500);
       expect(await res.text()).toBe("Failed to exchange OAuth code");
     });
@@ -195,7 +210,7 @@ describe("youtube-oauth-routes", () => {
     it("returns 404 if bundle is not found", async () => {
       mockGetBundle.mockResolvedValueOnce(null);
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(404);
       expect(await res.text()).toBe("Channel channel1 not found");
     });
@@ -213,7 +228,7 @@ describe("youtube-oauth-routes", () => {
       process.env.TELEGRAM_BOT_TOKEN = "global-token";
       process.env.TELEGRAM_CHAT_ID = "global-chat";
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(200);
       const text = await res.text();
       expect(text).toContain("Token atualizado com sucesso!");
@@ -233,7 +248,7 @@ describe("youtube-oauth-routes", () => {
       };
       mockGetBundle.mockResolvedValueOnce(mockBundle);
 
-      const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
       expect(res.status).toBe(200);
       const text = await res.text();
       expect(text).toContain("Token atualizado com sucesso!");
@@ -255,7 +270,7 @@ describe("youtube-oauth-routes", () => {
 
         (secretStore as any).__mockStore.decryptToken.mockImplementationOnce(() => { throw new Error("decrypt failed"); });
 
-        const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+        const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
         expect(res.status).toBe(200);
         // telegram will use fallback vars and sendMessage will still be called via Bot mock
     });
@@ -286,7 +301,7 @@ describe("additional branches 2", () => {
         process.env.TELEGRAM_CHAT_ID = "global-chat";
         (secretStore as any).__mockStore.decryptToken.mockReturnValueOnce(undefined);
 
-        const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+        const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
         expect(res.status).toBe(200);
     });
 
@@ -303,7 +318,7 @@ describe("additional branches 2", () => {
 
         (secretStore as any).__mockStore.decryptToken.mockImplementationOnce(() => { throw "string error"; });
 
-        const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+        const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
         expect(res.status).toBe(200);
     });
 });
@@ -330,7 +345,7 @@ describe("additional branches 4", () => {
         };
         mockGetBundle.mockResolvedValueOnce(mockBundle);
 
-        const res = await app.request("/api/youtube/callback?code=123&state=channel1");
+        const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
         expect(res.status).toBe(200);
     });
 });
