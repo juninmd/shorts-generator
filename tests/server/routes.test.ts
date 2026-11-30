@@ -94,6 +94,17 @@ describe("Server Routes", () => {
       expect(jobs.size).toBe(0);
     });
 
+    it("rejects an internal channel URL before creating a job", async () => {
+      const res = await request("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channels: ["http://169.254.169.254/latest/meta-data"] }),
+      });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain("public");
+      expect(jobs.size).toBe(0);
+    });
+
     it("should return 400 for invalid request body", async () => {
       const res = await request("/api/generate", {
         method: "POST",

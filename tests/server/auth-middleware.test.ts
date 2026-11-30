@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
-import { createAdminAuthMiddleware, createLinkAuthMiddleware, extractBearerToken } from "../../src/server/auth-middleware.js";
+import { createAdminAuthMiddleware, createApiTokenMiddleware, createLinkAuthMiddleware, extractBearerToken } from "../../src/server/auth-middleware.js";
 
 const config = {
   adminToken: "secret-admin-token",
@@ -157,6 +157,45 @@ describe("createLinkAuthMiddleware", () => {
       headers: { authorization: "Bearer secret-admin-token" },
     });
     expect(res.status).toBe(200);
+  });
+});
+
+describe("createApiTokenMiddleware", () => {
+  function apiApp() {
+    const app = new Hono();
+    app.use("/api/jobs", createApiTokenMiddleware());
+    app.get("/api/jobs", (c) => c.json({ ok: true }));
+    return app;
+  }
+
+  it("fails closed when ADMIN_API_TOKEN is not configured", async () => {
+    const previous = process.env.ADMIN_API_TOKEN;
+    delete process.env.ADMIN_API_TOKEN;
+    try {
+      const res = await apiApp().request("/api/jobs");
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: "Admin API disabled" });
+    } finally {
+      if (previous !== undefined) process.env.ADMIN_API_TOKEN = previous;
+    }
+  });
+
+  it("accepts the configured token and rejects a wrong one", async () => {
+    const previous = process.env.ADMIN_API_TOKEN;
+    process.env.ADMIN_API_TOKEN = "api-secret";
+    try {
+      const ok = await apiApp().request("/api/jobs", {
+        headers: { authorization: "Bearer api-secret" },
+      });
+      expect(ok.status).toBe(200);
+      const denied = await apiApp().request("/api/jobs", {
+        headers: { authorization: "Bearer wrong" },
+      });
+      expect(denied.status).toBe(401);
+    } finally {
+      if (previous === undefined) delete process.env.ADMIN_API_TOKEN;
+      else process.env.ADMIN_API_TOKEN = previous;
+    }
   });
 });
 
