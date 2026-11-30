@@ -9,14 +9,16 @@ import { createSecretStore } from "../core/secret-store.js";
 import { tryLoadControlPlaneConfig } from "../core/control-plane-config.js";
 import { getControlPlanePool } from "../core/control-plane-db.js";
 import { getOAuthCallbackUrl } from "../core/youtube-reauth.js";
+import { verifyState } from "../core/oauth-state.js";
+import { escapeHtml } from "./html-escape.js";
 import { logger } from "../core/logger.js";
 
 export function registerYoutubeOAuthRoutes(app: Hono): void {
   app.get("/api/youtube/callback", async (c) => {
     const code = c.req.query("code");
-    const channelId = c.req.query("state");
+    const state = c.req.query("state");
 
-    if (!code || !channelId) {
+    if (!code || !state) {
       return c.text("Missing code or state", 400);
     }
 
@@ -32,6 +34,14 @@ export function registerYoutubeOAuthRoutes(app: Hono): void {
 
     if (!clientId || !clientSecret || !serverPublicUrl) {
       return c.text("Missing YouTube credentials or SERVER_PUBLIC_URL", 500);
+    }
+
+    // The state is issued by generateReauthUrl and signed with the client
+    // secret; anything else (a guessed channel id, for instance) is refused.
+    const verified = verifyState<{ channelId: string }>(state, clientSecret);
+    const channelId = verified?.channelId;
+    if (!channelId) {
+      return c.text("Invalid state", 400);
     }
 
     try {
@@ -72,7 +82,6 @@ export function registerYoutubeOAuthRoutes(app: Hono): void {
       if (!bundle) {
         return c.text(`Channel ${channelId} not found`, 404);
       }
-
       const now = new Date().toISOString();
       const existingAccount = bundle.publishingAccounts.find(a => a.provider === "youtube");
       const accountId = existingAccount?.id ?? randomUUID();
@@ -116,11 +125,11 @@ export function registerYoutubeOAuthRoutes(app: Hono): void {
         if (botToken && chatId) {
           const bot = new Bot(botToken);
           const linked = authorizedChannelTitle
-            ? `📺 <b>Conta YouTube vinculada:</b> ${authorizedChannelTitle}`
+            ? `📺 <b>Conta YouTube vinculada:</b> ${escapeHtml(authorizedChannelTitle)}`
             : `⚠️ Não foi possível ler o canal autorizado (verifique manualmente).`;
           await bot.api.sendMessage(
             chatId,
-            `✅ <b>Token YouTube atualizado!</b>\nCanal interno: <b>${bundle.channel.name}</b>\n${linked}\n\n<i>⚠️ Se a conta vinculada acima não for a esperada, refaça a autorização e escolha o canal correto na tela do Google.</i>`,
+            `✅ <b>Token YouTube atualizado!</b>\nCanal interno: <b>${escapeHtml(bundle.channel.name)}</b>\n${linked}\n\n<i>⚠️ Se a conta vinculada acima não for a esperada, refaça a autorização e escolha o canal correto na tela do Google.</i>`,
             { parse_mode: "HTML" },
           );
         }
@@ -129,7 +138,7 @@ export function registerYoutubeOAuthRoutes(app: Hono): void {
       }
 
       const warn = authorizedChannelTitle
-        ? `<p>Conta YouTube vinculada: <b>${authorizedChannelTitle}</b></p><p>Se não for o canal esperado, refaça e escolha a conta correta no Google.</p>`
+        ? `<p>Conta YouTube vinculada: <b>${escapeHtml(authorizedChannelTitle)}</b></p><p>Se não for o canal esperado, refaça e escolha a conta correta no Google.</p>`
         : "";
       return c.html(`<h1>✅ Token atualizado com sucesso!</h1>${warn}<p>Você pode fechar esta aba.</p>`);
     } catch (error) {

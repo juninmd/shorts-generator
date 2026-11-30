@@ -27,6 +27,19 @@ vi.mock("node:fs", () => ({
   },
 }));
 
+const TOKEN = "test-token";
+process.env.ADMIN_API_TOKEN = TOKEN;
+
+/** Every job API call carries the operator token the middleware now requires. */
+const request = (path: string, init: RequestInit = {}) =>
+  app.request(path, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
+    },
+  });
+
 describe("Server Routes", () => {
   beforeEach(() => {
     jobs.clear();
@@ -43,7 +56,7 @@ describe("Server Routes", () => {
 
   describe("GET /api/health", () => {
     it("should return ok status", async () => {
-      const res = await app.request("/api/health");
+      const res = await request("/api/health");
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.status).toBe("ok");
@@ -51,9 +64,27 @@ describe("Server Routes", () => {
     });
   });
 
+  describe("job API authentication", () => {
+    it("rejects generate without a bearer token", async () => {
+      const res = await app.request("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ urls: ["https://youtube.com/watch?v=123"] }),
+      });
+      expect(res.status).toBe(401);
+      expect(jobs.size).toBe(0);
+    });
+
+    it("rejects decoded traversal before touching the filesystem", async () => {
+      const res = await request("/api/shorts/%2e%2e%2f%2e%2e%2fdata/x");
+      expect(res.status).toBe(404);
+      expect(fs.existsSync).not.toHaveBeenCalled();
+    });
+  });
+
   describe("POST /api/generate", () => {
     it("rejects non-public URLs before creating a job", async () => {
-      const res = await app.request("/api/generate", {
+      const res = await request("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls: ["http://169.254.169.254/latest/meta-data"] }),
@@ -63,8 +94,19 @@ describe("Server Routes", () => {
       expect(jobs.size).toBe(0);
     });
 
+    it("rejects an internal channel URL before creating a job", async () => {
+      const res = await request("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channels: ["http://169.254.169.254/latest/meta-data"] }),
+      });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain("public");
+      expect(jobs.size).toBe(0);
+    });
+
     it("should return 400 for invalid request body", async () => {
-      const res = await app.request("/api/generate", {
+      const res = await request("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls: "not-an-array" }),
@@ -75,7 +117,7 @@ describe("Server Routes", () => {
     });
 
     it("should return 400 if both urls and channels are empty", async () => {
-      const res = await app.request("/api/generate", {
+      const res = await request("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls: [], channels: [] }),
@@ -90,7 +132,7 @@ describe("Server Routes", () => {
         { videoId: "vid1", shorts: [] },
       ]);
 
-      const res = await app.request("/api/generate", {
+      const res = await request("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls: ["https://youtube.com/watch?v=123"] }),
@@ -119,7 +161,7 @@ describe("Server Routes", () => {
         return [];
       });
 
-      await app.request("/api/generate", {
+      await request("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls: ["https://youtube.com/watch?v=123"] }),
@@ -135,7 +177,7 @@ describe("Server Routes", () => {
     it("should mark job as failed if pipeline throws an error", async () => {
       vi.mocked(runPipeline).mockRejectedValue(new Error("Pipeline failed"));
 
-      await app.request("/api/generate", {
+      await request("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls: ["https://youtube.com/watch?v=123"] }),
@@ -151,7 +193,7 @@ describe("Server Routes", () => {
     it("should mark job as failed if pipeline throws a non-error", async () => {
       vi.mocked(runPipeline).mockRejectedValue("String error");
 
-      await app.request("/api/generate", {
+      await request("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ urls: ["https://youtube.com/watch?v=123"] }),
@@ -167,7 +209,7 @@ describe("Server Routes", () => {
 
   describe("GET /api/jobs/:jobId", () => {
     it("should return 404 for unknown job", async () => {
-      const res = await app.request("/api/jobs/unknown");
+      const res = await request("/api/jobs/unknown");
       expect(res.status).toBe(404);
       expect(await res.json()).toEqual({ error: "Job not found" });
     });
@@ -180,7 +222,7 @@ describe("Server Routes", () => {
         createdAt: "2023-01-01T00:00:00.000Z",
       });
 
-      const res = await app.request("/api/jobs/test-job");
+      const res = await request("/api/jobs/test-job");
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({
         jobId: "test-job",
@@ -198,7 +240,7 @@ describe("Server Routes", () => {
         createdAt: "2023-01-01T00:00:00.000Z",
       });
 
-      const res = await app.request("/api/jobs/test-job");
+      const res = await request("/api/jobs/test-job");
       expect(res.status).toBe(200);
       expect(await res.json()).toHaveProperty("results");
     });
@@ -219,7 +261,7 @@ describe("Server Routes", () => {
         createdAt: "time2",
       });
 
-      const res = await app.request("/api/jobs");
+      const res = await request("/api/jobs");
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json).toHaveLength(2);
@@ -234,7 +276,7 @@ describe("Server Routes", () => {
     it("should return 404 if file does not exist", async () => {
       vi.mocked(fs.existsSync).mockReturnValue(false);
 
-      const res = await app.request("/api/shorts/vid1/clip1");
+      const res = await request("/api/shorts/vid1/clip1");
       expect(res.status).toBe(404);
       expect(await res.json()).toEqual({ error: "Short not found" });
     });
@@ -244,7 +286,7 @@ describe("Server Routes", () => {
       vi.mocked(fs.statSync).mockReturnValue({ size: 18 } as fs.Stats);
       vi.mocked(fs.createReadStream).mockReturnValue(Readable.from([Buffer.from("fake-video-content")]) as any);
 
-      const res = await app.request("/api/shorts/vid1/clip1");
+      const res = await request("/api/shorts/vid1/clip1");
       expect(res.status).toBe(200);
       expect(res.headers.get("content-length")).toBe("18");
       expect(fs.readFileSync).not.toHaveBeenCalled();
@@ -282,7 +324,7 @@ describe("Server Routes", () => {
         createdAt: "time1",
       });
 
-      const res = await app.request("/api/shorts");
+      const res = await request("/api/shorts");
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json).toHaveLength(1);
@@ -295,7 +337,7 @@ describe("Server Routes", () => {
 
   describe("DELETE /api/jobs/:jobId", () => {
     it("should return 404 for unknown job", async () => {
-      const res = await app.request("/api/jobs/unknown", { method: "DELETE" });
+      const res = await request("/api/jobs/unknown", { method: "DELETE" });
       expect(res.status).toBe(404);
       expect(await res.json()).toEqual({ error: "Job not found" });
     });
@@ -309,7 +351,7 @@ describe("Server Routes", () => {
       });
       expect(jobs.has("to-delete")).toBe(true);
 
-      const res = await app.request("/api/jobs/to-delete", { method: "DELETE" });
+      const res = await request("/api/jobs/to-delete", { method: "DELETE" });
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ status: "deleted" });
       expect(jobs.has("to-delete")).toBe(false);
@@ -325,7 +367,7 @@ describe('unhandled catch in pipeline job runner', () => {
         vi.mocked(runPipeline).mockImplementationOnce(() => {
             throw new Error('sync throw');
         });
-        const res = await app.request('/api/generate', {
+        const res = await request('/api/generate', {
             method: 'POST',
             body: JSON.stringify({ urls: ['https://youtube.com/watch?v=unhandled'] }),
             headers: { 'Content-Type': 'application/json' }
@@ -352,7 +394,7 @@ describe('unhandled catch in pipeline job runner (catch wrapper)', () => {
     // mock failJob module entirely to be able to override it
     vi.spyOn(await import('../../src/server/job-store.js'), 'failJob').mockRejectedValueOnce(new Error('failJob error'));
 
-    const res = await app.request('/api/generate', {
+    const res = await request('/api/generate', {
       method: 'POST',
       body: JSON.stringify({ urls: ['https://youtube.com/watch?v=unhandled-catch'] }),
       headers: { 'Content-Type': 'application/json' }

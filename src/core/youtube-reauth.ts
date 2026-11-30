@@ -5,6 +5,8 @@ import { Bot, InlineKeyboard } from "grammy";
 import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
 
+import { signState } from "./oauth-state.js";
+
 const YOUTUBE_SCOPES = [
   "https://www.googleapis.com/auth/youtube.upload",
   // readonly lets the callback identify which YouTube channel was actually
@@ -34,7 +36,8 @@ export function generateReauthUrl(
     access_type: "offline",
     scope: YOUTUBE_SCOPES,
     prompt: "consent",
-    state: channelId,
+    // Signed with the client secret: the callback refuses a state it did not issue.
+    state: signState({ channelId }, clientSecret),
   });
 }
 

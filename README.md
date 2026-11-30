@@ -32,6 +32,8 @@ Toda a configuração vem de variáveis de ambiente (`src/core/config.ts`). O `.
 
 O control plane roda as migrations de `db/migrations/` automaticamente quando `ADMIN_API_TOKEN`, `DATABASE_URL` e `CONTROL_PLANE_ENCRYPTION_KEY` estão definidos.
 
+- API de jobs (`POST /api/generate`, `GET/DELETE /api/jobs*`, `GET /api/shorts`) exige `Authorization: Bearer $ADMIN_API_TOKEN`; sem a variável ela responde 503. `GET /api/shorts/:videoId/:clipId` continua público para links de download.
+
 ## Qualidade de entrega (FFmpeg)
 
 Todo short passa por um acabamento antes de ser publicado, inspirado no contrato do [`ffmpeg-skill`](https://github.com/kajisho5/ffmpeg-skill) (ver [`docs/FFMPEG_SKILL_IMPROVEMENTS.md`](docs/FFMPEG_SKILL_IMPROVEMENTS.md)):
