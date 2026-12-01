@@ -23,6 +23,8 @@ export interface AdminDeps {
   affiliateRepository: ChannelAffiliateRepository;
   scheduleRepository: ChannelScheduleRepository;
   analysisRepository: ChannelAnalysisRepository;
+  /** HMAC key for the OAuth state (the control-plane encryption key). */
+  stateKey: Buffer;
 }
 
 type Bundle = Awaited<ReturnType<ChannelBundleRepository["getBundle"]>> extends infer T

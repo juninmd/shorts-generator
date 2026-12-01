@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import { google } from "googleapis";
 import { logger } from "../core/logger.js";
+import { verifyState } from "../core/oauth-state.js";
 import type { AdminDeps } from "./admin-helpers.js";
 
 function getYouTubeOAuth2Client(clientId: string, clientSecret: string, redirectUri: string) {
@@ -33,16 +34,22 @@ export function registerYouTubeOAuthCallbackRoute(app: Hono, deps: AdminDeps): v
     }
 
     try {
-      let stateData: { channelId: string; accountId: string; redirectUri: string };
-      try {
-        const decoded = Buffer.from(state, "base64url").toString("utf8");
-        stateData = JSON.parse(decoded);
-      } catch {
-        logger.error({ adminId, state }, "Invalid state parameter");
+      // The state is signed by the authenticated auth-url route; a crafted
+      // base64 blob must not be able to rewrite another account's token.
+      const stateData = verifyState<{
+        channelId: string;
+        accountId: string;
+        redirectUri: string;
+      }>(state, deps.stateKey);
+      if (!stateData) {
+        logger.error({ adminId }, "Invalid OAuth state");
         return c.text("Invalid state parameter", 400);
       }
 
       const { channelId, accountId, redirectUri } = stateData;
+      if (!/^https:\/\/.+\/api\/admin\/oauth\/callback$/.test(redirectUri)) {
+        return c.text("Invalid redirect URI", 400);
+      }
 
       const bundle = await repository.getBundle(channelId);
       if (!bundle) {

@@ -39,7 +39,7 @@ export function registerAdminRoutes(app: Hono): void {
   const scheduleRepository = new ChannelScheduleRepository(db);
   const analysisRepository = new ChannelAnalysisRepository(db);
 
-  const deps: AdminDeps = { repository, runRepository, secretStore, resolver, cutsRepository, affiliateRepository, scheduleRepository, analysisRepository };
+  const deps: AdminDeps = { repository, runRepository, secretStore, resolver, cutsRepository, affiliateRepository, scheduleRepository, analysisRepository, stateKey: config.encryptionKey };
 
   // Public: Google redirects the browser here with no Authorization header and
   // no Origin, so it must be mounted without the admin auth middleware.

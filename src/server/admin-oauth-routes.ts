@@ -3,6 +3,7 @@ import { google } from "googleapis";
 import { logger } from "../core/logger.js";
 import { channelIdSchema } from "./admin-schemas.js";
 import type { AdminDeps } from "./admin-helpers.js";
+import { signState } from "../core/oauth-state.js";
 
 function getYouTubeOAuth2Client(clientId: string, clientSecret: string, redirectUri: string) {
   return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
@@ -39,7 +40,10 @@ export function registerYouTubeAuthUrlRoute(admin: Hono, deps: AdminDeps): void 
         "https://www.googleapis.com/auth/youtube.force-ssl",
       ];
 
-      const state = Buffer.from(JSON.stringify({ channelId, accountId: youtubeAccount.id, redirectUri })).toString("base64url");
+      const state = signState(
+        { channelId, accountId: youtubeAccount.id, redirectUri },
+        deps.stateKey,
+      );
 
       const authUrl = oauth2Client.generateAuthUrl({
         access_type: "offline",

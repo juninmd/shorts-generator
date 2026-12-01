@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { registerYouTubeAuthUrlRoute } from "../../src/server/admin-oauth-routes.js";
 import { registerYouTubeOAuthCallbackRoute } from "../../src/server/admin-oauth-callback-routes.js";
 import { google } from "googleapis";
+import { signState } from "../../src/core/oauth-state.js";
 
 vi.mock("googleapis", () => ({
   google: {
@@ -27,6 +28,9 @@ vi.mock("grammy", () => ({
   })
 }));
 
+const STATE_KEY = Buffer.alloc(32, 7);
+const signedState = () => signState({ channelId: "c1", accountId: "a1", redirectUri: "https://app.example.com/api/admin/oauth/callback" }, STATE_KEY);
+
 describe("Admin OAuth Routes", () => {
   let app: Hono;
   let mockDeps: any;
@@ -35,6 +39,7 @@ describe("Admin OAuth Routes", () => {
   beforeEach(() => {
     app = new Hono();
     mockDeps = {
+      stateKey: STATE_KEY,
       repository: {
         getBundle: vi.fn(),
         updatePublishingAccount: vi.fn()
@@ -92,15 +97,24 @@ describe("Admin OAuth Routes", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects a signed state whose redirect URI is not the callback", async () => {
+    const state = signState(
+      { channelId: "c1", accountId: "a1", redirectUri: "https://evil.example/" },
+      STATE_KEY,
+    );
+    const res = await app.request(`/oauth/callback?code=abc&state=${state}`);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toBe("Invalid redirect URI");
+  });
   it("GET /oauth/callback returns 404 if channel not found", async () => {
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     mockDeps.repository.getBundle.mockResolvedValue(null);
     const res = await app.request(`/oauth/callback?code=abc&state=${state}`);
     expect(res.status).toBe(404);
   });
 
   it("GET /oauth/callback returns 404 if account not found or missing credentials", async () => {
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     mockDeps.repository.getBundle.mockResolvedValue({
       publishingAccounts: [{ id: "a2", provider: "youtube" }]
     });
@@ -116,7 +130,7 @@ describe("Admin OAuth Routes", () => {
       };
     });
 
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     mockDeps.repository.getBundle.mockResolvedValue({
       channel: { name: "test" },
       publishingAccounts: [{ id: "a1", provider: "youtube", clientId: "c", clientSecret: "s" }]
@@ -134,7 +148,7 @@ describe("Admin OAuth Routes", () => {
   });
 
   it("GET /oauth/callback processes successfully", async () => {
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     mockDeps.repository.getBundle.mockResolvedValue({
       channel: { name: "test" },
       publishingAccounts: [{ id: "a1", provider: "youtube", clientId: "c", clientSecret: "s", label: "My Acc" }]
@@ -145,7 +159,7 @@ describe("Admin OAuth Routes", () => {
   });
 
   it("GET /oauth/callback catches telegram notification failure but still succeeds", async () => {
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     mockDeps.repository.getBundle.mockResolvedValue({
       channel: { name: "test" },
       publishingAccounts: [{ id: "a1", provider: "youtube", clientId: "c", clientSecret: "s", label: "My Acc" }]
@@ -181,14 +195,14 @@ describe("Admin OAuth Routes", () => {
 
   it("GET /oauth/callback returns 500 when string error is thrown", async () => {
     mockDeps.repository.getBundle.mockRejectedValue("string error");
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     const res = await app.request(`/oauth/callback?code=abc&state=${state}`);
     expect(res.status).toBe(500);
     expect(await res.text()).toContain("Authentication failed: string error");
   });
 
   it("GET /oauth/callback processes successfully even when telegram isn't configured", async () => {
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     mockDeps.repository.getBundle.mockResolvedValue({
       channel: { name: "test" },
       publishingAccounts: [{ id: "a1", provider: "youtube", clientId: "c", clientSecret: "s", label: "My Acc" }]
@@ -203,7 +217,7 @@ describe("Admin OAuth Routes", () => {
 
   it("GET /oauth/callback returns 500 when Error object is thrown", async () => {
     mockDeps.repository.getBundle.mockRejectedValue(new Error("object error"));
-    const state = Buffer.from(JSON.stringify({ channelId: "c1", accountId: "a1", redirectUri: "r1" })).toString("base64url");
+    const state = signedState();
     const res = await app.request(`/oauth/callback?code=abc&state=${state}`);
     expect(res.status).toBe(500);
     expect(await res.text()).toContain("Authentication failed: object error");
