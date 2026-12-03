@@ -19,9 +19,17 @@ export function isPublicAddress(address: string): boolean {
   if (family === 4) return !ipv4Private(address);
   if (family !== 6) return false;
   const lower = address.toLowerCase();
-  const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return !ipv4Private(mapped[1]!);
-  return !(lower === "::" || lower === "::1" || /^f[cd]/.test(lower) || /^fe[89ab]/.test(lower) || lower.startsWith("ff"));
+  // WHATWG URL rewrites ::ffff:127.0.0.1 to hex groups, so the hex form must be decoded too.
+  const dotted = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) return !ipv4Private(dotted[1]!);
+  const mapped = lower.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (mapped) {
+    const n = (parseInt(mapped[1]!, 16) << 16) | parseInt(mapped[2]!, 16);
+    return !ipv4Private([n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."));
+  }
+  // Other IPv4-compatible, 6to4 and NAT64 forms can embed private IPv4, so they are refused outright.
+  if (lower.startsWith("::") || lower.startsWith("2002:") || lower.startsWith("64:ff9b:")) return false;
+  return !(/^f[cd]/.test(lower) || /^fe[89ab]/.test(lower) || lower.startsWith("ff"));
 }
 
 /**

@@ -2,9 +2,23 @@ import type { Hono } from "hono";
 import { google } from "googleapis";
 import { logger } from "../core/logger.js";
 import type { AdminDeps } from "./admin-helpers.js";
+import { verifyState } from "../core/oauth-state.js";
+import { escapeHtml } from "./html-escape.js";
 
 function getYouTubeOAuth2Client(clientId: string, clientSecret: string, redirectUri: string) {
   return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+}
+
+/** Reads the unsigned payload only to pick which account's secret verifies the state. */
+function readStateHint(state: string): { channelId: string; accountId: string } | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(state.split(".")[0]!, "base64url").toString("utf8")) as Record<string, unknown>;
+    return typeof parsed.channelId === "string" && typeof parsed.accountId === "string"
+      ? { channelId: parsed.channelId, accountId: parsed.accountId }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -33,24 +47,20 @@ export function registerYouTubeOAuthCallbackRoute(app: Hono, deps: AdminDeps): v
     }
 
     try {
-      let stateData: { channelId: string; accountId: string; redirectUri: string };
-      try {
-        const decoded = Buffer.from(state, "base64url").toString("utf8");
-        stateData = JSON.parse(decoded);
-      } catch {
-        logger.error({ adminId, state }, "Invalid state parameter");
+      const hint = readStateHint(state);
+      const bundle = hint ? await repository.getBundle(hint.channelId) : undefined;
+      const youtubeAccount = bundle?.publishingAccounts.find((a) => a.id === hint?.accountId && a.provider === "youtube");
+      const stateData = youtubeAccount?.clientSecret
+        ? verifyState<{ channelId: string; accountId: string; redirectUri: string }>(state, youtubeAccount.clientSecret)
+        : null;
+      if (!bundle || !youtubeAccount || !stateData) {
+        logger.error({ adminId }, "OAuth state signature invalid or unknown account");
         return c.text("Invalid state parameter", 400);
       }
 
       const { channelId, accountId, redirectUri } = stateData;
 
-      const bundle = await repository.getBundle(channelId);
-      if (!bundle) {
-        return c.text("Channel not found", 404);
-      }
-
-      const youtubeAccount = bundle.publishingAccounts.find((a) => a.id === accountId && a.provider === "youtube");
-      if (!youtubeAccount || !youtubeAccount.clientId || !youtubeAccount.clientSecret) {
+      if (!youtubeAccount.clientId || !youtubeAccount.clientSecret) {
         return c.text("YouTube account not found or missing credentials", 404);
       }
 
@@ -76,7 +86,7 @@ export function registerYouTubeOAuthCallbackRoute(app: Hono, deps: AdminDeps): v
         if (resolved.telegramAccount?.token && resolved.telegramAccount?.accountIdentifier) {
           const { Bot } = await import("grammy");
           const bot = new Bot(resolved.telegramAccount.token);
-          const message = `✅ <b>Token do YouTube atualizado com sucesso!</b>\n\nCanal: ${resolved.channel.name}\nConta: ${youtubeAccount.label}\n\nAgora os uploads para o YouTube devem funcionar normalmente.`;
+          const message = `✅ <b>Token do YouTube atualizado com sucesso!</b>\n\nCanal: ${escapeHtml(resolved.channel.name)}\nConta: ${escapeHtml(youtubeAccount.label)}\n\nAgora os uploads para o YouTube devem funcionar normalmente.`;
           await bot.api.sendMessage(resolved.telegramAccount.accountIdentifier, message, { parse_mode: "HTML" });
         }
       } catch (notifyError) {
@@ -89,8 +99,8 @@ export function registerYouTubeOAuthCallbackRoute(app: Hono, deps: AdminDeps): v
           <body style="font-family: sans-serif; text-align: center; padding: 50px;">
             <h1>✅ Autenticação Concluída!</h1>
             <p>O token do YouTube foi atualizado com sucesso.</p>
-            <p>Canal: ${bundle.channel.name}</p>
-            <p>Conta: ${youtubeAccount.label}</p>
+            <p>Canal: ${escapeHtml(bundle.channel.name)}</p>
+            <p>Conta: ${escapeHtml(youtubeAccount.label)}</p>
             <p>Agora os uploads para o YouTube devem funcionar normalmente.</p>
             <script>setTimeout(() => window.close(), 3000);</script>
           </body>
