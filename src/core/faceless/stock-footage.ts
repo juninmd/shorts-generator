@@ -29,7 +29,7 @@ export async function searchStockFootage(
   if (!apiKey) return null;
   try {
     const url = `${PEXELS_SEARCH_URL}?${new URLSearchParams({ query, orientation: "portrait", per_page: "10" })}`;
-    const response = await fetch(url, { headers: { Authorization: apiKey } });
+    const response = await fetch(url, { headers: { Authorization: apiKey }, signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(`Pexels responded ${response.status}`);
     const { videos } = await response.json() as { videos: PexelsVideo[] };
     for (const video of videos) {
@@ -60,7 +60,7 @@ export async function searchFootageCandidates(
   if (!apiKey) return [];
   try {
     const url = `${PEXELS_SEARCH_URL}?${new URLSearchParams({ query, orientation: "portrait", per_page: "15" })}`;
-    const response = await fetch(url, { headers: { Authorization: apiKey } });
+    const response = await fetch(url, { headers: { Authorization: apiKey }, signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(`Pexels responded ${response.status}`);
     const { videos } = await response.json() as { videos: PexelsVideo[] };
     return videos
@@ -77,7 +77,7 @@ export async function searchFootageCandidates(
 }
 
 export async function downloadFootage(url: string, destination: string): Promise<string> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!response.ok) throw new Error(`Footage download failed: ${response.status}`);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.writeFileSync(destination, Buffer.from(await response.arrayBuffer()));

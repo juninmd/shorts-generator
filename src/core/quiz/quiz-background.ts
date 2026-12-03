@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { ffmpegTimeoutMs } from "../ffmpeg-timeout.js";
 import { ffmpegBin } from "../ffmpeg-bin.js";
 import { logger } from "../logger.js";
 import { normalizePath } from "./quiz-assets.service.js";
@@ -57,7 +58,7 @@ function renderGradient(tempDir: string, durationSec: number): string {
     "-vf", `${drift},eq=brightness=0.05:saturation=1.12:contrast=1.04,noise=alls=3:allf=t,vignette=PI/5`,
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-g", "60",
     normalizePath(bgVideo),
-  ]);
+  ], { timeout: ffmpegTimeoutMs() });
   if (render.status === 0 && fs.existsSync(bgVideo)) return bgVideo;
 
   logger.warn({ stderr: render.stderr?.toString().slice(-400) }, "Fundo animado falhou — usando fallback estático");

@@ -102,15 +102,12 @@ describe("quiz audit", () => {
     expect(sure.dropped).toEqual([1]);
   });
 
-  it("never leaves fewer than two questions", () => {
+  it("fails instead of shipping a question known to be wrong when no drop budget is left", () => {
     const twoQuestions = { ...quiz(), perguntas: [question("Primeira?"), question("Segunda?")] };
-    const outcome = applyAudit(twoQuestions, audit(
+    expect(() => applyAudit(twoQuestions, audit(
       verdict(0, "A", "incorreta", "alta", "errada"),
-      verdict(1, "A", "incorreta", "alta", "errada"),
-    ));
-    expect(outcome.quiz.perguntas).toHaveLength(2);
-    expect(outcome.dropped).toEqual([]);
-    expect(outcome.notes[0]).toContain("mantida apesar de \"incorreta\"");
+      verdict(1, "A", "ok"),
+    ))).toThrow(/incorreta/);
   });
 
   it("ignores verdicts for indices outside the quiz and duplicate indices", () => {
@@ -128,5 +125,16 @@ describe("quiz audit", () => {
     const outcome = applyAudit(quiz(), audit(verdict(0, "A", "ok")));
     expect(outcome.quiz.perguntas).toHaveLength(3);
     expect(outcome.dropped).toEqual([]);
+  });
+
+  it("keeps an ambiguous question once the drop budget is spent, and says so", () => {
+    const threeQuestions = { ...quiz(), perguntas: [question("A?"), question("B?"), question("C?")] };
+    const outcome = applyAudit(threeQuestions, audit(
+      verdict(0, "A", "ambigua", "alta", "x"),
+      verdict(1, "B", "ambigua", "alta", "y"),
+    ));
+    expect(outcome.dropped).toEqual([0]);
+    expect(outcome.quiz.perguntas).toHaveLength(2);
+    expect(outcome.notes.join(" ")).toContain('mantida apesar de "ambigua"');
   });
 });

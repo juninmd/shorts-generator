@@ -88,6 +88,8 @@ export function applyAudit(quiz: Quiz, audit: QuizAudit): AuditOutcome {
   quiz.perguntas.forEach((question, index) => {
     const verdict = verdicts.get(index);
     if (!verdict) {
+      // Visible in the audit notes: an unaudited question must not pass as if it were checked.
+      notes.push(`pergunta ${index + 1} sem veredito: não auditada`);
       perguntas.push(question);
       return;
     }
@@ -98,6 +100,10 @@ export function applyAudit(quiz: Quiz, audit: QuizAudit): AuditOutcome {
       dropped.push(index);
       notes.push(`descartada ${label} (${verdict.qualidade}${verdict.motivo ? `: ${verdict.motivo}` : ""})`);
       return;
+    }
+    if (verdict.qualidade === "incorreta") {
+      // A question known to be wrong must never ship; fail the run instead.
+      throw new Error(`${label} incorreta e sem substituta disponível`);
     }
     if (shouldDrop) {
       notes.push(`${label} mantida apesar de "${verdict.qualidade}": não há perguntas suficientes`);

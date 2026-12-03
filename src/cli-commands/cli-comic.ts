@@ -13,6 +13,7 @@ import {
   buildBookRecapDemoBook,
 } from "../core/comic/demo-books.js";
 import type { ComicBook } from "../core/comic/comic-types.js";
+import { parseComicBook } from "../core/comic/comic-book-schema.js";
 
 export type StoryKind = "comic" | "movie" | "series" | "bio" | "news" | "book";
 
@@ -46,7 +47,7 @@ export async function runComicCommand(kind: StoryKind, args: string[]): Promise<
     book = await DEMO_BOOKS[kind](demoDir);
   } else if (bookIndex !== -1 && args[bookIndex + 1]) {
     const bookPath = path.resolve(args[bookIndex + 1]!);
-    book = JSON.parse(fs.readFileSync(bookPath, "utf-8"));
+    book = parseComicBook(JSON.parse(fs.readFileSync(bookPath, "utf-8")));
   } else {
     console.log(`Usage: bun run cli generate:${kind} --demo | --book <path.json>`);
     process.exit(1);
