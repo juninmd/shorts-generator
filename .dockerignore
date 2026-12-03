@@ -1,0 +1,10 @@
+# Keep secrets, host state and build leftovers out of every image layer (COPY . . takes the whole context).
+.env
+.env.*
+.git
+.claude
+node_modules
+**/.venv
+output
+temp
+*.log

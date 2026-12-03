@@ -179,16 +179,15 @@ spec:
           mountPath: /app/temp
 
         # Liveness probe: verify the app is responsive
+        # In-process HTTP check: a YouTube outage must not restart the pod.
         livenessProbe:
-          exec:
-            command:
-            - npm
-            - run
-            - test:youtube-health
-          initialDelaySeconds: 120
-          periodSeconds: 600  # Check every 10 minutes
-          timeoutSeconds: 60
-          failureThreshold: 2
+          httpGet:
+            path: /api/health
+            port: 3001
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
 
         # Readiness probe: verify before sending traffic
         readinessProbe:

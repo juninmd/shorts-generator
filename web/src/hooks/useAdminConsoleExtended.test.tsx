@@ -17,7 +17,7 @@ describe('useAdminConsole extended', () => {
     act(() => { result.current.setAdminToken('tok'); });
 
     await act(async () => {
-      await result.current.remove('c1');
+      await expect(result.current.remove('c1')).rejects.toBe('string error');
     });
 
     expect(result.current.error).toBe('string error');
