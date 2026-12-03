@@ -11,6 +11,8 @@ function findSegment(segments: TranscriptSegment[], quote: string, from: number,
   return segments.findIndex((segment) => {
     if (segment.end < from - 2 || segment.start > to + 2) return false;
     const text = norm(segment.text);
+    // An empty row (e.g. "♪♪" stripped) would match every target via includes("").
+    if (!text) return false;
     return text === target || text.includes(target) || target.includes(text);
   });
 }

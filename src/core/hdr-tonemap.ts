@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { ffmpegBin } from "./ffmpeg-bin.js";
+import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -47,6 +48,8 @@ export async function supportsTonemap(): Promise<boolean> {
   try {
     const { stdout } = await execFileAsync(ffmpegBin(), ["-hide_banner", "-filters"], {
       maxBuffer: 8 * 1024 * 1024,
+      timeout: ffmpegTimeoutMs(),
+      killSignal: "SIGKILL",
     });
     const supported = hasTonemapFilters(String(stdout));
     // A readable listing is the answer for this binary (either way); a failed listing
