@@ -48,7 +48,10 @@ export async function enqueueSocialPosts(
       outputDir: config.outputDir,
       serverPublicUrl: config.serverPublicUrl,
     };
-    await queue.add(`social-${short.id}-${publisher.name}` as any, data, {
+    const jobId = `social-${short.id}-${publisher.name}`;
+    // Deterministic jobId: re-enqueuing the same clip must not create a second post.
+    await queue.add(jobId as any, data, {
+      jobId,
       delay,
       attempts: 3,
       backoff: { type: "exponential", delay: 60_000 },

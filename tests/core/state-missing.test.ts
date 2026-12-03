@@ -26,7 +26,7 @@ describe('state.ts edge cases', () => {
     vi.mocked(getOptionalPool).mockReturnValue(null);
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockImplementation(() => { throw new Error('foo'); });
-    await getPostedTopVideosAsync();
+    await expect(getPostedTopVideosAsync()).rejects.toThrow('foo');
   });
 
   it('handles markVideoAsPostedAsync throwing', async () => {

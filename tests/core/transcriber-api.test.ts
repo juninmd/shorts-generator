@@ -1,10 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { errorDetails, shouldRetryRemoteWhisper, transcribeRemote } from "../../src/core/transcriber-api.js";
 import http from "node:http";
+import https from "node:https";
 import EventEmitter from "node:events";
 import fs from "node:fs";
 
 vi.mock("node:http", () => ({
+  default: { request: vi.fn() },
+}));
+vi.mock("node:https", () => ({
   default: { request: vi.fn() },
 }));
 vi.mock("node:fs", async (importOriginal) => {
@@ -231,6 +235,29 @@ describe("transcriber-api", () => {
         }) as any);
 
         await expect(transcribeRemote("audio.mp4", mockConfig)).rejects.toThrow(/WHISPER_TIMEOUT/);
+    });
+  });
+
+  describe("transcribeRemote over https", () => {
+    it("uses the https transport and port 443 for an https Whisper URL", async () => {
+      vi.mocked(https.request).mockImplementation(((opts: any, cb: any) => {
+        const req = new EventEmitter() as any;
+        req.write = vi.fn();
+        req.end = vi.fn();
+        req.destroy = vi.fn();
+        const res = new EventEmitter() as any;
+        res.statusCode = 200;
+        setTimeout(() => {
+          cb(res);
+          res.emit("data", Buffer.from('{"language": "portuguese", "text": "hello"}'));
+          res.emit("end");
+        }, 10);
+        return req;
+      }) as any);
+
+      const res = await transcribeRemote("audio.mp4", { whisperBaseUrl: "https://whisper.example" } as any);
+      expect(vi.mocked(https.request).mock.calls[0]![0]).toMatchObject({ hostname: "whisper.example", port: 443 });
+      expect(res).toEqual({ language: "pt", text: "hello" });
     });
   });
 });

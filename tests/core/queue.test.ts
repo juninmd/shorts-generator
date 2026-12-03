@@ -565,4 +565,26 @@ describe("Queue System", () => {
       );
     });
   });
+
+  it("does not fail the job after a successful upload when bookkeeping throws", async () => {
+    const { uploadToYouTube } = await import("../../src/core/youtube.service.js");
+    const { incrementDailyUploadCountAsync } = await import("../../src/core/state.js");
+    vi.mocked(uploadToYouTube).mockResolvedValue("https://youtube.com/shorts/abc1234defg");
+    vi.mocked(incrementDailyUploadCountAsync).mockRejectedValueOnce(new Error("counter down"));
+    const fs = await import("node:fs");
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+
+    createWorker();
+    await expect(mockProcessFn({
+      id: "j-bookkeeping",
+      data: {
+        videoPath: "vid.mp4",
+        title: "t",
+        description: "d",
+        config: { dailyUploadLimit: 5, managedRun: { channelId: "ch1" } },
+        channelId: "ch1"
+      }
+    })).resolves.not.toThrow();
+    expect(uploadToYouTube).toHaveBeenCalledTimes(1);
+  });
 });

@@ -25,10 +25,15 @@ export function createWorker(): Worker<YoutubeUploadJobData> {
     }
     const youtubeUrl = await uploadToYouTube(videoPath, title, description, config, tags);
     if (!youtubeUrl) throw new Error("Upload falhou (retornou null)");
-    await incrementDailyUploadCountAsync(channelId);
-    if (job.data.commentText) {
-      const videoId = extractYouTubeVideoId(youtubeUrl);
-      if (videoId) await addCommentToVideo(videoId, job.data.commentText, config);
+    // The video is already public: a failure below must not throw, or BullMQ re-uploads it.
+    try {
+      await incrementDailyUploadCountAsync(channelId);
+      if (job.data.commentText) {
+        const videoId = extractYouTubeVideoId(youtubeUrl);
+        if (videoId) await addCommentToVideo(videoId, job.data.commentText, config);
+      }
+    } catch (error) {
+      logger.error({ jobId: job.id, error }, "Upload ok, mas pós-processamento falhou (sem retry)");
     }
     if (await getRedisClient().get(pausedKey(channelId))) {
       await getRedisClient().del(pausedKey(channelId));

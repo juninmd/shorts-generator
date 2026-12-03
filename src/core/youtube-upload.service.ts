@@ -50,7 +50,8 @@ async function performUpload(
   try {
     const res = await withRetry(
       () => youtube.videos.insert({ part: ["snippet", "status"], requestBody, media: { body: fs.createReadStream(videoPath) } }),
-      { maxAttempts: 3, baseDelayMs: 8000, logMessage: "YouTube upload failed, retrying..." }
+      // Single attempt: a response lost after YouTube accepted the bytes would create a second public video.
+      { maxAttempts: 1, baseDelayMs: 8000, logMessage: "YouTube upload failed" }
     );
 
     const videoId = res.data?.id;
