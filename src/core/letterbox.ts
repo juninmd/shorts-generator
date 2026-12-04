@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { ffmpegBin } from "./ffmpeg-bin.js";
+import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -56,7 +57,7 @@ export async function detectLetterbox(
     const { stderr } = await execFileAsync(ffmpegBin(), [
       "-v", "info", "-ss", String(startTime + Math.min(2, duration / 4)), "-t", "4", "-i", inputPath,
       "-vf", "fps=4,cropdetect=limit=24:round=2:reset=0", "-an", "-f", "null", "-",
-    ], { maxBuffer: 16 * 1024 * 1024 });
+    ], { maxBuffer: 16 * 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" });
     const log = String(stderr);
     const box = parseCropDetect(log);
     const sourceWidth = parseSourceWidth(log);

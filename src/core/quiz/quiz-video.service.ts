@@ -22,7 +22,7 @@ const probeDuration = (audioPath: string): number => {
   const out = spawnSync(ffprobeBin(), [
     "-v", "error", "-show_entries", "format=duration",
     "-of", "default=noprint_wrappers=1:nokey=1", normalizePath(audioPath),
-  ]).stdout.toString().trim();
+  ], { timeout: 60_000 }).stdout.toString().trim();
   const dur = parseFloat(out);
   if (!Number.isFinite(dur) || dur <= 0) {
     throw new Error(`ffprobe não conseguiu medir a duração de ${audioPath}`);

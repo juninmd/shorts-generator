@@ -42,11 +42,12 @@ app.use("/api/generate", requireAdmin);
 app.use("/api/jobs", requireAdmin);
 app.use("/api/jobs/*", requireAdmin);
 app.use("/api/shorts", requireAdmin);
+app.use("/api/shorts/*", requireAdmin);
 
 const GenerateBodySchema = z.object({
   urls: z.array(z.string().url()).optional().default([]),
   channels: z.array(z.string()).optional().default([]),
-  videoLimit: z.number().int().positive().optional().default(3),
+  videoLimit: z.number().int().positive().max(50).optional().default(3),
 });
 
 /** Video and clip ids are nanoid-like; anything else is a traversal attempt. */

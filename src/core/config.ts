@@ -23,6 +23,12 @@ function intEnv(key: string, fallback: number, min: number): number {
   return Number.isInteger(raw) && raw >= min ? raw : fallback;
 }
 
+/** Empty or non-numeric env values fall back instead of becoming NaN (which silently drops every clip or video). */
+function finiteFloatEnv(key: string, fallback: number): number {
+  const raw = Number.parseFloat(optionalEnv(key, String(fallback)));
+  return Number.isFinite(raw) ? raw : fallback;
+}
+
 export function loadConfig(overrides?: Partial<PipelineConfig>): PipelineConfig {
   const outputDir = path.resolve(optionalEnv("OUTPUT_DIR", "./output"));
   const tempDir = path.resolve(path.join(outputDir, "temp"));
@@ -51,7 +57,7 @@ export function loadConfig(overrides?: Partial<PipelineConfig>): PipelineConfig 
   const maxVideoDurationMinutes = optionalEnv("MAX_VIDEO_DURATION_MINUTES", "");
   const maxVideoDurationSec = maxVideoDurationMinutes
     ? parseFloat(maxVideoDurationMinutes) * 60
-    : parseFloat(optionalEnv("MAX_VIDEO_DURATION_HOURS", "1")) * 3600;
+    : finiteFloatEnv("MAX_VIDEO_DURATION_HOURS", 1) * 3600;
   const videoQuery = optionalEnv("VIDEO_QUERY", "") || undefined;
   const clipConcurrency = intEnv("CLIP_CONCURRENCY", 2, 1);
 
@@ -72,7 +78,7 @@ export function loadConfig(overrides?: Partial<PipelineConfig>): PipelineConfig 
     minShortsPerVideo: intEnv("MIN_SHORTS_PER_VIDEO", 1, 0),
     // Two ffmpeg renders at once peak near 2 GB; 1 serializes them on small pods.
     clipConcurrency,
-    minViralScore: parseFloat(optionalEnv("MIN_VIRAL_SCORE", "7")),
+    minViralScore: finiteFloatEnv("MIN_VIRAL_SCORE", 7),
     videoGenre: optionalEnv("VIDEO_GENRE", "") || undefined,
     clipPrompt: optionalEnv("CLIP_PROMPT", "") || undefined,
     channelHandle: optionalEnv("CHANNEL_HANDLE", "") || undefined,

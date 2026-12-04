@@ -17,7 +17,7 @@ export const pinterest: Publisher = {
     const form = new FormData();
     for (const [key, value] of Object.entries(media.upload_parameters)) form.append(key, value);
     form.append("file", new Blob([fs.readFileSync(videoPath)], { type: "video/mp4" }), "video.mp4");
-    const upload = await fetch(media.upload_url, { method: "POST", body: form });
+    const upload = await fetch(media.upload_url, { method: "POST", body: form, signal: AbortSignal.timeout(120_000) });
     if (!upload.ok) throw new Error(`Pinterest upload failed (${upload.status})`);
     await pollUntilDone("Pinterest video", async () => {
       const { status } = await requestJson<{ status: string }>("Pinterest status", `${API}/media/${media.media_id}`, { headers });

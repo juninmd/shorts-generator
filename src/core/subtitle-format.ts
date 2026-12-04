@@ -16,10 +16,12 @@ export function escapeAssText(text: string): string {
 }
 
 export function formatASSTime(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  const cs = Math.round((seconds % 1) * 100);
+  // Round once in centiseconds, then split: rounding the fraction alone gave 1.999s -> "01.100".
+  const total = Math.max(0, Math.round(seconds * 100));
+  const h = Math.floor(total / 360000);
+  const m = Math.floor((total % 360000) / 6000);
+  const s = Math.floor((total % 6000) / 100);
+  const cs = total % 100;
   return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}.${cs.toString().padStart(2, "0")}`;
 }
 

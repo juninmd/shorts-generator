@@ -1,6 +1,9 @@
+const HTTP_TIMEOUT_MS = 30_000;
+
 /** fetch + JSON with a readable error that includes the platform's response body. */
 export async function requestJson<T = any>(label: string, url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, init);
+  // Bounded so one hung request cannot block the sequential queue worker forever.
+  const response = await fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(HTTP_TIMEOUT_MS) });
   const text = await response.text();
   if (!response.ok) throw new Error(`${label} failed (${response.status}): ${text.slice(0, 300)}`);
   return (text ? JSON.parse(text) : {}) as T;

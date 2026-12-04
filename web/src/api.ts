@@ -7,7 +7,7 @@ export async function listChannels(adminToken: string): Promise<AdminChannelBund
 }
 
 export async function saveChannel(adminToken: string, channelId: string, payload: Omit<AdminChannelBundle, "channel"> & { channel: AdminChannelBundle["channel"] }): Promise<void> {
-  await request(adminToken, `/channels/${channelId}`, {
+  await request(adminToken, `/channels/${encodeURIComponent(channelId)}`, {
     method: "PUT",
     body: JSON.stringify({
       slug: payload.channel.slug,
@@ -26,15 +26,15 @@ export async function saveChannel(adminToken: string, channelId: string, payload
 }
 
 export async function deleteChannel(adminToken: string, channelId: string): Promise<void> {
-  await request(adminToken, `/channels/${channelId}`, { method: "DELETE" });
+  await request(adminToken, `/channels/${encodeURIComponent(channelId)}`, { method: "DELETE" });
 }
 
 export async function testChannel(adminToken: string, channelId: string): Promise<void> {
-  await request(adminToken, `/channels/${channelId}/test-connection`, { method: "POST" });
+  await request(adminToken, `/channels/${encodeURIComponent(channelId)}/test-connection`, { method: "POST" });
 }
 
 export async function startManagedRun(adminToken: string, channelId: string): Promise<{ runId: string; status: string }> {
-  return request(adminToken, `/channels/${channelId}/runs`, { method: "POST" });
+  return request(adminToken, `/channels/${encodeURIComponent(channelId)}/runs`, { method: "POST" });
 }
 
 export async function listRuns(adminToken: string, channelId?: string, offset = 0, limit = 20): Promise<AdminRunRecord[]> {
@@ -73,29 +73,29 @@ async function request<T>(adminToken: string, path: string, init?: RequestInit):
 
 // ─── Cortes manuais, agenda e análise do vídeo-fonte ──────────────────────────
 export async function listCuts(adminToken: string, channelId: string): Promise<ManualCut[]> {
-  return request<ManualCut[]>(adminToken, `/channels/${channelId}/cuts`);
+  return request<ManualCut[]>(adminToken, `/channels/${encodeURIComponent(channelId)}/cuts`);
 }
 
 export async function createCut(adminToken: string, channelId: string, input: ManualCutInput): Promise<{ id: string }> {
-  return request<{ id: string }>(adminToken, `/channels/${channelId}/cuts`, { method: "POST", body: JSON.stringify(input) });
+  return request<{ id: string }>(adminToken, `/channels/${encodeURIComponent(channelId)}/cuts`, { method: "POST", body: JSON.stringify(input) });
 }
 
 export async function deleteCut(adminToken: string, channelId: string, cutId: string): Promise<void> {
-  await request(adminToken, `/channels/${channelId}/cuts/${cutId}`, { method: "DELETE" });
+  await request(adminToken, `/channels/${encodeURIComponent(channelId)}/cuts/${encodeURIComponent(cutId)}`, { method: "DELETE" });
 }
 
 export async function listSchedule(adminToken: string, channelId: string): Promise<ScheduleEntry[]> {
-  return request<ScheduleEntry[]>(adminToken, `/channels/${channelId}/schedule`);
+  return request<ScheduleEntry[]>(adminToken, `/channels/${encodeURIComponent(channelId)}/schedule`);
 }
 
 export async function createScheduleEntry(adminToken: string, channelId: string, input: ScheduleEntryInput): Promise<{ id: string }> {
-  return request<{ id: string }>(adminToken, `/channels/${channelId}/schedule`, { method: "POST", body: JSON.stringify(input) });
+  return request<{ id: string }>(adminToken, `/channels/${encodeURIComponent(channelId)}/schedule`, { method: "POST", body: JSON.stringify(input) });
 }
 
 export async function deleteScheduleEntry(adminToken: string, channelId: string, entryId: string): Promise<void> {
-  await request(adminToken, `/channels/${channelId}/schedule/${entryId}`, { method: "DELETE" });
+  await request(adminToken, `/channels/${encodeURIComponent(channelId)}/schedule/${encodeURIComponent(entryId)}`, { method: "DELETE" });
 }
 
 export async function getSourceAnalysis(adminToken: string, channelId: string, sourceVideoId: string): Promise<SourceAnalysis> {
-  return request<SourceAnalysis>(adminToken, `/channels/${channelId}/analysis/${sourceVideoId}`);
+  return request<SourceAnalysis>(adminToken, `/channels/${encodeURIComponent(channelId)}/analysis/${encodeURIComponent(sourceVideoId)}`);
 }

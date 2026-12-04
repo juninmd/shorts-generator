@@ -44,7 +44,8 @@ export const generateNarration = async (
       "--write-subtitles", vttPath
     ];
 
-    const result = spawnSync("python", args, { encoding: "utf-8" });
+    // Bounded and honouring PYTHON_BIN (as comic-tts does), so a hung edge-tts cannot stall the worker.
+    const result = spawnSync(process.env.PYTHON_BIN || "python", args, { encoding: "utf-8", timeout: 120_000 });
     if (result.error) {
       throw result.error;
     }

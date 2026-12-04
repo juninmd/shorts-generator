@@ -29,7 +29,7 @@ describe("cli-comic", () => {
     vi.mocked(demoBooks.buildBiographyDemoBook).mockResolvedValue({} as any);
     vi.mocked(demoBooks.buildNewsDigestDemoBook).mockResolvedValue({} as any);
     vi.mocked(demoBooks.buildBookRecapDemoBook).mockResolvedValue({} as any);
-    vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify({ title: "test book" }));
+    vi.mocked(fs.readFileSync).mockReturnValue(JSON.stringify({ id: "test-book", title: "test book", chapters: [{ id: "c1", title: "Cap", imagePath: "a.png", narrationText: "Olá" }] }));
 
     exitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as any);
     consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});

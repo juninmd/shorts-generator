@@ -20,7 +20,9 @@ export async function getPostedTopVideosAsync(channelId?: string): Promise<strin
       return JSON.parse(data);
     }
   } catch (error) {
+    // Rethrow: returning [] here would let the next write erase the whole dedupe history.
     logger.error({ error }, "Failed to read posted top videos state");
+    throw error;
   }
   return [];
 }
@@ -37,7 +39,10 @@ export async function markVideoAsPostedAsync(videoId: string, channelId = "globa
   try {
     const posted = new Set(await getPostedTopVideosAsync(channelId));
     posted.add(videoId);
-    fs.writeFileSync(STATE_FILE_PATH, JSON.stringify(Array.from(posted), null, 2));
+    // Write-then-rename so a crash or a concurrent run never leaves a truncated state file.
+    const tmpPath = `${STATE_FILE_PATH}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(Array.from(posted), null, 2));
+    fs.renameSync(tmpPath, STATE_FILE_PATH);
     logger.debug({ videoId, channelId }, "Marked video as posted in state file");
   } catch (error) {
     logger.error({ error }, "Failed to save posted top videos state");

@@ -14,7 +14,7 @@ export const buildTelegramCaption = (quiz: Quiz, watermarkText: string): string 
 export const buildYoutubeRelayCaption = (quiz: Quiz, url: string): string =>
   `📺 <b>O quiz "${quiz.tema.toUpperCase()}" já está no YouTube!</b>\n\nAssista e deixe aquele like: ${url}`;
 
-export const buildOutputFileName = (quiz: Quiz): string => `quiz_${quiz.tema.replace(/\s+/g, "_")}_${Date.now()}.mp4`;
+export const buildOutputFileName = (quiz: Quiz): string => `quiz_${quiz.tema.replace(/[^\p{L}\p{N}_-]+/gu, "_").slice(0, 80)}_${Date.now()}.mp4`;
 
 export const buildYoutubeMetadata = (quiz: Quiz, watermarkText: string): { title: string; description: string; tags: string[] } => {
   const slug = quiz.tema.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "");

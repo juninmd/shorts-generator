@@ -177,8 +177,8 @@ describe("State management", () => {
       vi.mocked(getOptionalPool).mockReturnValue(null);
       vi.mocked(fs.existsSync).mockReturnValue(true);
       vi.mocked(fs.readFileSync).mockImplementation(() => { throw new Error("bad file"); });
-      const result = await getPostedTopVideosAsync();
-      expect(result).toEqual([]);
+      // Rethrows: an empty list here would let the next write erase the dedupe history.
+      await expect(getPostedTopVideosAsync()).rejects.toThrow("bad file");
       expect(logger.error).toHaveBeenCalled();
     });
 

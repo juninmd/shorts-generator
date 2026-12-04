@@ -182,6 +182,21 @@ describe("pipeline", () => {
       expect(onProgress).toHaveBeenCalled();
     });
 
+    it("reports success when the posted-mark write fails after the upload (logged as critical)", async () => {
+      vi.mocked(youtube.getTopChannelVideos as any).mockResolvedValue([mockVideoInfo]);
+      vi.spyOn(state, 'getPostedTopVideosAsync').mockResolvedValue([]);
+      vi.spyOn(filters, 'isVideoWithinLimits').mockResolvedValue(true);
+      vi.spyOn(filters, 'isMusicVideoByTitle').mockResolvedValue(false);
+      vi.mocked(youtube.getVideoInfo).mockResolvedValue(mockVideoInfo);
+      vi.mocked(youtube.downloadVideoSection).mockResolvedValue("path");
+      vi.mocked(telegramModule.sendFullVideoToTelegram as any).mockResolvedValue(123);
+      vi.mocked(youtubeService.uploadFullVideoToYouTube).mockResolvedValue("url");
+      vi.mocked(state.markVideoAsPostedAsync).mockRejectedValueOnce(new Error("db down"));
+
+      const results = await runTopVideoPipeline(mockConfig);
+      expect(results[0].errors).toEqual([]);
+    });
+
     it("handles error during processing gracefully", async () => {
       vi.mocked(youtube.getTopChannelVideos as any).mockResolvedValue([mockVideoInfo]);
       vi.spyOn(state, 'getPostedTopVideosAsync').mockResolvedValue([]);

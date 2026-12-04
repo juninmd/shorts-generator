@@ -48,7 +48,6 @@ describe("youtube-ytdlp", () => {
     it("returns base args with noCookies true from config", () => {
       const args = getYtDlpBaseArgs({ youtubeNoCookies: true } as any);
       expect(args).toEqual([
-        "--no-check-certificates",
         "--extractor-args",
         "youtube:player_client=default",
         "--js-runtimes",
@@ -60,7 +59,6 @@ describe("youtube-ytdlp", () => {
       process.env.YOUTUBE_NO_COOKIES = "true";
       const args = getYtDlpBaseArgs();
       expect(args).toEqual([
-        "--no-check-certificates",
         "--extractor-args",
         "youtube:player_client=default",
         "--js-runtimes",
@@ -72,7 +70,6 @@ describe("youtube-ytdlp", () => {
       process.env.NO_COOKIES = "true";
       const args = getYtDlpBaseArgs();
       expect(args).toEqual([
-        "--no-check-certificates",
         "--extractor-args",
         "youtube:player_client=default",
         "--js-runtimes",

@@ -107,7 +107,7 @@ describe("router ordering: dashboard link-auth must not shadow other routes", ()
 
     // Google redirects here with no Authorization header and no Origin.
     const callback = await app.request("/api/admin/oauth/callback?code=x&state=e30");
-    expect(callback.status).toBe(404);
+    expect(callback.status).toBe(400); // reaches the handler: invalid signature, not an auth block
 
     const guarded = await app.request("/api/admin/channels");
     expect([401, 403]).toContain(guarded.status);

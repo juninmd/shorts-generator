@@ -21,10 +21,15 @@ export function similarity(a: string, b: string): number {
 
 const length = (clip: ClipItem): number => clip.endTime - clip.startTime;
 
+/** A missing or non-numeric score sorts last instead of making the comparator NaN. */
+const scoreOf = (clip: ClipItem): number => (Number.isFinite(clip.viralScore) ? clip.viralScore : 0);
+
 /** Pre-review pool: drops only exact repeats of one moment, keeping boundary alternatives alive. */
 export function dedupeCandidates(clips: ClipItem[]): ClipItem[] {
   const kept: ClipItem[] = [];
-  for (const clip of [...clips].sort((a, b) => b.viralScore - a.viralScore)) {
+  // Degenerate clips (end <= start) have zero length and would make every other clip a "repeat".
+  const valid = clips.filter((clip) => clip.endTime > clip.startTime);
+  for (const clip of [...valid].sort((a, b) => scoreOf(b) - scoreOf(a))) {
     const repeat = kept.some((other) =>
       overlapSeconds(clip, other) >= SAME_MOMENT_RATIO * Math.min(length(clip), length(other)));
     if (!repeat) kept.push(clip);
@@ -35,7 +40,7 @@ export function dedupeCandidates(clips: ClipItem[]): ClipItem[] {
 /** Post-review: best score first; later ones lose if they overlap > 5s or repeat the same hook. */
 export function resolveOverlaps(approved: ClipItem[]): ClipItem[] {
   const kept: ClipItem[] = [];
-  for (const clip of [...approved].sort((a, b) => b.viralScore - a.viralScore)) {
+  for (const clip of [...approved].sort((a, b) => scoreOf(b) - scoreOf(a))) {
     const clash = kept.some((other) =>
       overlapSeconds(clip, other) > MAX_OVERLAP_SECONDS
       || (clip.hookText !== undefined && other.hookText !== undefined

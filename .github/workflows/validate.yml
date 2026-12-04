@@ -43,6 +43,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Install ffmpeg
+        # Tests render real frames with ffmpeg (e.g. short-framing-pad); the runner image does not ship it.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+
       - name: Install yt-dlp
         run: |
           base=https://github.com/yt-dlp/yt-dlp/releases/latest/download

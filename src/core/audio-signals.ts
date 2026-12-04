@@ -44,7 +44,10 @@ export function energyBonus(start: number, end: number, signals: AudioSignals): 
   const span = signals.rmsPerSecond.slice(Math.floor(start), Math.ceil(end));
   const voiced = signals.rmsPerSecond.filter((level) => level > -60);
   if (span.length === 0 || voiced.length === 0) return 0;
-  const lift = meanRms(span.filter((level) => level > -60)) - meanRms(voiced);
+  const spanVoiced = span.filter((level) => level > -60);
+  // A silent span has no voiced energy to reward; without this guard it got the maximum bonus.
+  if (spanVoiced.length === 0) return 0;
+  const lift = meanRms(spanVoiced) - meanRms(voiced);
   return Math.max(0, Math.min(MAX_BONUS, lift / 6 * MAX_BONUS));
 }
 

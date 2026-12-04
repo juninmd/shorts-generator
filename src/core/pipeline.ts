@@ -60,7 +60,12 @@ export async function runTopVideoPipeline(
 
     await sendFullVideoToTelegram(downloadedFull, config, youtubeUrl);
     if (!config.keepTempFiles) cleanupVideo(targetVideo.id, config);
-    await markVideoAsPostedAsync(targetVideo.id, channelId);
+    try {
+      await markVideoAsPostedAsync(targetVideo.id, channelId);
+    } catch (markError) {
+      // Already uploaded: a failed mark must not fail the run, but it is logged loudly because the next run would repost.
+      logger.error({ error: markError, videoId: targetVideo.id }, "CRÍTICO: vídeo publicado mas não marcado como postado");
+    }
 
     onProgress?.({ stage: "done", videoId: targetVideo.id, videoTitle: targetVideo.title, message: "Vídeo completo publicado no Telegram com sucesso", progress: 100 });
     return [{ videoId: targetVideo.id, videoTitle: targetVideo.title, channelName: targetVideo.channelName, shorts: [], errors: [], processingTimeMs: Date.now() - startTime }];

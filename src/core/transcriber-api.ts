@@ -1,6 +1,7 @@
 
 import fs from "node:fs";
 import http from "node:http";
+import https from "node:https";
 import path from "node:path";
 import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
@@ -48,7 +49,9 @@ export async function transcribeRemote(audioPath: string, config: PipelineConfig
 
       const raw = await new Promise<any>((resolve, reject) => {
         const parsedUrl = new URL(url.toString());
-        const req = http.request({ hostname: parsedUrl.hostname, port: parsedUrl.port || 80, path: parsedUrl.pathname + parsedUrl.search, method: "POST", headers: { "Content-Type": `multipart/form-data; boundary=${boundary}`, "Content-Length": bodyBuf.length }, timeout: REMOTE_WHISPER_TIMEOUT_MS }, (res) => {
+        const transport = parsedUrl.protocol === "https:" ? https : http;
+        const defaultPort = parsedUrl.protocol === "https:" ? 443 : 80;
+        const req = transport.request({ hostname: parsedUrl.hostname, port: parsedUrl.port || defaultPort, path: parsedUrl.pathname + parsedUrl.search, method: "POST", headers: { "Content-Type": `multipart/form-data; boundary=${boundary}`, "Content-Length": bodyBuf.length }, timeout: REMOTE_WHISPER_TIMEOUT_MS }, (res) => {
           const chunks: Buffer[] = [];
           res.on("data", (chunk: Buffer) => chunks.push(chunk));
           res.on("end", () => {

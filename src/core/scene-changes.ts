@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { ffmpegBin } from "./ffmpeg-bin.js";
+import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -22,7 +23,7 @@ export async function detectSceneChanges(
     const { stderr } = await execFileAsync(ffmpegBin(), [
       "-v", "info", "-ss", String(startTime), "-t", String(duration), "-i", inputPath,
       "-vf", "select='gt(scene,0.3)',showinfo", "-an", "-f", "null", "-",
-    ], { maxBuffer: 32 * 1024 * 1024 });
+    ], { maxBuffer: 32 * 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" });
     return parseSceneTimes(String(stderr));
   } catch {
     return [];

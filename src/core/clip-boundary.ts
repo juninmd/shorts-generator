@@ -48,7 +48,7 @@ export function snapToSentenceBoundaries(
 
     if (finalEnd - finalStart > config.maxShortDuration) {
         // Shrink from the end to meet max duration
-        finalEnd = shrinkToMeetMaxDuration(finalStart, segments, config.maxShortDuration);
+        finalEnd = shrinkToMeetMaxDuration(finalStart, segments, config.maxShortDuration, config.minShortDuration);
     }
 
     logger.debug(
@@ -59,6 +59,11 @@ export function snapToSentenceBoundaries(
         },
         "Snapped clip to strong sentence boundaries",
     );
+
+    // Snapping can still leave a clip under the minimum (transcript ends early): keep the caller's bounds instead.
+    if (finalEnd - finalStart < config.minShortDuration) {
+        return { startTime: clip.startTime, endTime: clip.endTime };
+    }
 
     return { startTime: finalStart, endTime: finalEnd };
 }
@@ -74,7 +79,8 @@ function isStrongPunctuation(text: string): boolean {
 function findBestSegmentStart(targetTime: number, segments: TranscriptSegment[]): number {
     let index = segments.findIndex((seg) => seg.start <= targetTime && targetTime < seg.end);
     if (index < 0) index = segments.findIndex((seg) => seg.start >= targetTime);
-    if (index < 0) return segments[0].start;
+    // Target lies past the last speech: snap to the final segment, not to 0:00.
+    if (index < 0) return segments[segments.length - 1]!.start;
     // Open on the beginning of the sentence, not a mid-thought Whisper split.
     return segments[sentenceStartIndex(segments, index)]!.start;
 }
@@ -131,13 +137,15 @@ function shrinkToMeetMaxDuration(
     start: number,
     segments: TranscriptSegment[],
     maxDuration: number,
+    minDuration: number,
 ): number {
     const maxEnd = start + maxDuration;
     const candidates = segments.filter((s) => s.start >= start && s.end <= maxEnd);
 
     if (candidates.length === 0) return maxEnd;
 
-    // Prefer the last segment that ends with strong punctuation within the limit
-    const strongMatch = [...candidates].reverse().find((s) => isStrongPunctuation(s.text));
+    // Prefer the last strong-punctuation end that still keeps the clip at least minDuration long.
+    const keepsMin = (end: number) => end - start >= minDuration;
+    const strongMatch = [...candidates].reverse().find((s) => isStrongPunctuation(s.text) && keepsMin(s.end));
     return strongMatch ? strongMatch.end : candidates[candidates.length - 1].end;
 }

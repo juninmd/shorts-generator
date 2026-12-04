@@ -119,10 +119,13 @@ export const generateQuiz = async (config: PipelineConfig, customTopic?: string)
         if (outcome.dropped.length > 0) {
           const replacements = await requestReplacements(quiz, outcome.dropped.length, config);
           if (replacements.length > 0) {
-            quiz = repairQuizContent({
+            const merged = repairQuizContent({
               ...quiz,
               perguntas: [...quiz.perguntas, ...replacements].slice(0, MAX_QUESTIONS),
             }).quiz;
+            // Replacements were never checked; audit the merged set before the answer key is balanced.
+            const recheck = await auditQuiz(merged, config);
+            quiz = recheck ? applyAudit(merged, recheck).quiz : merged;
           }
         }
       }

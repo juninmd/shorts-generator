@@ -70,7 +70,8 @@ describe('useAdminConsole', () => {
     act(() => { result.current.setAdminToken('tok'); });
 
     await act(async () => {
-      await result.current.save({ channel: { id: 'c1' } } as AdminChannelBundle);
+      // Save rejects so the wizard keeps its draft and shows the error instead of resetting.
+      await expect(result.current.save({ channel: { id: 'c1' } } as AdminChannelBundle)).rejects.toThrow('save failed');
     });
 
     expect(result.current.error).toBe('save failed');

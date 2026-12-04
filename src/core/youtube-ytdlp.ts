@@ -13,7 +13,6 @@ export function getYtDlpBaseArgs(config?: PipelineConfig, tempCookieFile?: strin
   const file = tempCookieFile || config?.youtubeCookiesFile || process.env.YOUTUBE_COOKIES_FILE;
   const noCookies = config?.youtubeNoCookies || process.env.YOUTUBE_NO_COOKIES === "true" || process.env.NO_COOKIES === "true";
   const args: string[] = [
-    "--no-check-certificates",
     "--extractor-args",
     `youtube:player_client=${process.env.YOUTUBE_PLAYER_CLIENT || "default"}`,
     "--js-runtimes",

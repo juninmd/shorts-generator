@@ -23,6 +23,7 @@ Usage: track_speaker.py <input> <start_seconds> <duration_seconds>
 """
 import json
 import os
+import traceback
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -97,4 +98,6 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception:
+        # Keep the traceback so a regression is visible, not silently degraded to the static crop.
+        traceback.print_exc(file=sys.stderr)
         sys.exit(1)

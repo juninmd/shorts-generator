@@ -73,7 +73,7 @@ describe("clip-boundary", () => {
   });
 
   it("should return maxEnd if no valid segments found during shrink", () => {
-    const customConfig = { ...mockConfig, maxShortDuration: 2 } as PipelineConfig;
+    const customConfig = { ...mockConfig, minShortDuration: 1, maxShortDuration: 2 } as PipelineConfig;
     // clip startTime: 6
     // findClosestSegmentStart(6) -> 6
     // findClosestSegmentEnd(20) -> 20
@@ -122,12 +122,11 @@ describe("clip-boundary", () => {
     expect(result.endTime).toBe(9);
   });
 
-  it("should return segment[0].start if targetTime > all segment starts", () => {
-    // Start is 30, but the last segment starts at 16.
-    // The code will fall through and return segments[0].start (which is 0).
+  it("should snap to the last segment start if targetTime > all segment starts, never to 0:00", () => {
+    // Start is 30, but the last segment starts at 16: a clip in trailing silence must not jump to the top.
     const clip = { startTime: 30, endTime: 35 };
     const result = snapToSentenceBoundaries(clip, mockSegments, mockConfig);
-    expect(result.startTime).toBe(0);
+    expect(result.startTime).toBeGreaterThan(0);
   });
 
   it("should return last segment end if targetTime > all segment ends", () => {

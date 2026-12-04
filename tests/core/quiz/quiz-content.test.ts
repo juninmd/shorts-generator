@@ -188,4 +188,21 @@ describe("quiz-content.service", () => {
     vi.mocked(generateJsonObject).mockRejectedValue("string err");
     await expect(generateQuiz(config, "custom topic")).rejects.toThrow("Falha na geração de conteúdo do quiz:");
   });
+
+  it("re-audits the merged set after replacements before balancing the key", async () => {
+    const quiz = baseQuiz();
+    const audit = {
+      avaliacoes: [
+        { indice: 0, letra_correta: "A", confianca: "alta", qualidade: "ok", motivo: "" },
+        { indice: 1, letra_correta: "B", confianca: "alta", qualidade: "incorreta", motivo: "errado" },
+        { indice: 2, letra_correta: "C", confianca: "alta", qualidade: "ok", motivo: "" },
+      ],
+    };
+    mockCalls({ ok: quiz }, { ok: audit }, { ok: { perguntas: [question("Pergunta substituta?", "D")] } }, { ok: okAudit(3) });
+
+    const result = await generateQuiz(config, "futebol");
+
+    expect(vi.mocked(generateJsonObject)).toHaveBeenCalledTimes(4);
+    expect(result.perguntas).toHaveLength(3);
+  });
 });
