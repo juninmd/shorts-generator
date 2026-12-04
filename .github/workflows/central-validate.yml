@@ -9,7 +9,7 @@ permissions:
 jobs:
   validate:
     # Temporary: pinned to the base-actions branch until its PR is merged, then back to @main.
-    uses: juninmd/base-actions/.github/workflows/reusable-validate.yml@claude/ffmpeg-for-render-tests
+    uses: juninmd/base-actions/.github/workflows/reusable-validate.yml@main
     with:
       # Opt in: the render tests call ffmpeg for real.
       install-ffmpeg: true
