@@ -6,6 +6,7 @@ import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
 
 import { signState } from "./oauth-state.js";
+import { escapeHtml } from "./telegram-formatting.js";
 
 const YOUTUBE_SCOPES = [
   "https://www.googleapis.com/auth/youtube.upload",
@@ -54,7 +55,7 @@ export async function sendReauthAlert(
   const message = [
     `🔑 <b>TOKEN YOUTUBE EXPIRADO</b>`,
     `──────────────────────`,
-    `📺 <b>Canal:</b> ${name}`,
+    `📺 <b>Canal:</b> ${escapeHtml(name)}`,
     ``,
     `Clique no botão abaixo para renovar o acesso:`,
     `──────────────────────`,
