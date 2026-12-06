@@ -204,12 +204,20 @@ describe("State management", () => {
       expect(fs.writeFileSync).toHaveBeenCalledWith(expect.stringContaining("posted_top_videos.json"), JSON.stringify(["vid-1"], null, 2));
     });
 
-    it("catches error during mark video file write", async () => {
+    it("rethrows error during mark video file write", async () => {
       vi.mocked(getOptionalPool).mockReturnValue(null);
       vi.mocked(fs.existsSync).mockReturnValue(true);
       vi.mocked(fs.readFileSync).mockImplementation(() => { throw new Error("bad read"); });
-      await markVideoAsPostedAsync("vid-1");
+      await expect(markVideoAsPostedAsync("vid-1")).rejects.toThrow("bad read");
       expect(logger.error).toHaveBeenCalled();
+    });
+
+    it("rejects when the state file cannot be written, so the caller knows the video is unmarked", async () => {
+      vi.mocked(getOptionalPool).mockReturnValue(null);
+      vi.mocked(fs.existsSync).mockReturnValue(false);
+      vi.mocked(fs.writeFileSync).mockImplementation(() => { throw new Error("ENOSPC: no space left on device"); });
+      await expect(markVideoAsPostedAsync("vid-1")).rejects.toThrow("ENOSPC");
+      expect(fs.renameSync).not.toHaveBeenCalled();
     });
 
     it("sets high count in json file", async () => {
