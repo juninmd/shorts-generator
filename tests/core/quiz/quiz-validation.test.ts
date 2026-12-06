@@ -23,6 +23,21 @@ describe("quiz validation", () => {
     expect(normalizeText("Ação")).toBe(normalizeText("acao"));
   });
 
+  it("keeps non-Latin letters so distinct Greek or Cyrillic options are not duplicates", () => {
+    expect(normalizeText("Αθήνα")).not.toBe("");
+    expect(normalizeText("Москва")).not.toBe(normalizeText("Казань"));
+    const greek = quizWith(
+      question("Ποια είναι η πρωτεύουσα;", ["Αθήνα", "Θεσσαλονίκη", "Πάτρα", "Ηράκλειο"]),
+      question("Ποιο νησί είναι το μεγαλύτερο;", ["Κρήτη", "Ρόδος", "Κέρκυρα", "Νάξος"]),
+    );
+    expect(findQuizIssues(greek)).toEqual([]);
+    const cyrillic = quizWith(
+      question("Столица России?", ["Москва", "Санкт-Петербург", "Казань", "Новосибирск"]),
+      question("Самая длинная река?", ["Волга", "Обь", "Лена", "Енисей"]),
+    );
+    expect(findQuizIssues(cyrillic)).toEqual([]);
+  });
+
   it("accepts a clean quiz", () => {
     const quiz = quizWith(question("Primeira?"), question("Segunda?"));
     expect(findQuizIssues(quiz)).toEqual([]);
