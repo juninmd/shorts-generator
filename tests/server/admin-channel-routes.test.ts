@@ -65,6 +65,12 @@ describe("Admin Channel Routes", () => {
     expect(res.status).toBe(404);
   });
 
+  it("GET /channels/:channelId returns 400 for an id shorter than the schema minimum", async () => {
+    const res = await app.request("/channels/ab");
+    expect(res.status).toBe(400);
+    expect(mockDeps.repository.getBundle).not.toHaveBeenCalled();
+  });
+
   it("PUT /channels/:channelId validates input", async () => {
     const res = await app.request("/channels/test", {
       method: "PUT",

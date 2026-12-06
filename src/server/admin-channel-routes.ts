@@ -16,7 +16,11 @@ export function registerChannelRoutes(admin: Hono, deps: AdminDeps): void {
   });
 
   admin.get("/channels/:channelId", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
+    const parsedId = channelIdSchema.safeParse(c.req.param("channelId"));
+    if (!parsedId.success) {
+      return c.json({ error: "Invalid channel id", details: parsedId.error.flatten() }, 400);
+    }
+    const channelId = parsedId.data;
     const bundle = await repository.getBundle(channelId);
     if (!bundle) {
       return c.json({ error: "Channel not found" }, 404);
