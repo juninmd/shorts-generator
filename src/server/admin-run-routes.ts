@@ -10,6 +10,13 @@ import { runQuizPipeline } from "../core/quiz/quiz-pipeline.js";
 import { channelIdSchema } from "./admin-schemas.js";
 import { type AdminDeps, isCutsOnlyMode, mapQuizResultToPipeline } from "./admin-helpers.js";
 
+// Non-numeric input falls back to the default; numeric input is floored and clamped so SQL never sees NaN or a negative LIMIT/OFFSET.
+function parsePagingParam(raw: string | undefined, fallback: number, min: number, max: number): number {
+  const n = raw ? Math.floor(Number(raw)) : fallback;
+  if (Number.isNaN(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
 export function registerRunRoutes(admin: Hono, deps: AdminDeps): void {
   const { runRepository, resolver } = deps;
 
@@ -64,8 +71,8 @@ export function registerRunRoutes(admin: Hono, deps: AdminDeps): void {
 
   admin.get("/runs", async (c) => {
     const channelId = c.req.query("channelId") || undefined;
-    const limit = Number(c.req.query("limit") || "20");
-    const offset = Number(c.req.query("offset") || "0");
+    const limit = parsePagingParam(c.req.query("limit"), 20, 1, 100);
+    const offset = parsePagingParam(c.req.query("offset"), 0, 0, Number.MAX_SAFE_INTEGER);
     return c.json(await runRepository.listRuns(channelId, limit, offset));
   });
 
