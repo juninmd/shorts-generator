@@ -1,5 +1,7 @@
 import type { Quiz, QuizQuestion } from "./quiz.domain.js";
 
+import { escapeHtml } from "../telegram-formatting.js";
+
 export { buildQuizEngagementComment } from "../youtube-comment.service.js";
 
 export const buildRevealNarration = (question: QuizQuestion): string =>
@@ -9,10 +11,10 @@ export const buildOutroNarration = (quiz: Quiz): string =>
   `${quiz.fato_curioso}. Comenta quantas você acertou e se inscreve para o próximo quiz!`;
 
 export const buildTelegramCaption = (quiz: Quiz, watermarkText: string): string =>
-  `🏆 <b>${quiz.titulo_youtube}</b>\n\nPrimeira pergunta: ${quiz.perguntas[0]?.pergunta}\n\nCanal: ${watermarkText}\n\n#quiz #shorts`;
+  `🏆 <b>${escapeHtml(quiz.titulo_youtube)}</b>\n\nPrimeira pergunta: ${escapeHtml(quiz.perguntas[0]?.pergunta ?? "")}\n\nCanal: ${watermarkText}\n\n#quiz #shorts`;
 
 export const buildYoutubeRelayCaption = (quiz: Quiz, url: string): string =>
-  `📺 <b>O quiz "${quiz.tema.toUpperCase()}" já está no YouTube!</b>\n\nAssista e deixe aquele like: ${url}`;
+  `📺 <b>O quiz "${escapeHtml(quiz.tema.toUpperCase())}" já está no YouTube!</b>\n\nAssista e deixe aquele like: ${escapeHtml(url)}`;
 
 export const buildOutputFileName = (quiz: Quiz): string => `quiz_${quiz.tema.replace(/[^\p{L}\p{N}_-]+/gu, "_").slice(0, 80)}_${Date.now()}.mp4`;
 
