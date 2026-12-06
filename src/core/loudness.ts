@@ -132,6 +132,11 @@ export async function normalizeLoudness(filePath: string, spec: DeliverySpec): P
     };
   }
 
+  // The file was rewritten, but the passes ran out before it reached spec: not normalised.
+  if (!isWithinLoudnessSpec(measured, spec)) {
+    return { normalized: false, lufs: measured.input_i, tp: measured.input_tp, encodes, reason: "out_of_spec" };
+  }
+
   logger.info(
     { lufs: measured.input_i, tp: measured.input_tp, target: spec.lufs, encodes },
     "Loudness normalised to the delivery target",

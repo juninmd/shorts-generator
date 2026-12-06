@@ -141,6 +141,23 @@ describe("loudness normalisation", () => {
     });
   });
 
+  it("does not report normalised when every pass ends out of spec", async () => {
+    // Peak stays above the -1 dBTP ceiling on all three passes: the file was rewritten but is not on target.
+    plan({ measurements: [loudnorm(-21.3, -3.2), loudnorm(-14.1, -0.4), loudnorm(-14.1, -0.4), loudnorm(-14.1, -0.4)] });
+
+    const result = await normalizeLoudness("out.mp4", spec);
+
+    expect(result).toEqual({ normalized: false, lufs: -14.1, tp: -0.4, encodes: 3, reason: "out_of_spec" });
+  });
+
+  it("reports normalised when the third pass lands in spec", async () => {
+    plan({ measurements: [loudnorm(-21.3, -3.2), loudnorm(-14.1, -0.4), loudnorm(-14.1, -0.4), loudnorm(-14.2, -1.2)] });
+
+    const result = await normalizeLoudness("out.mp4", spec);
+
+    expect(result).toEqual({ normalized: true, lufs: -14.2, tp: -1.2, encodes: 3 });
+  });
+
   it("omits the trim when the input duration is unreadable", async () => {
     const unreadable = plan({
       measurements: [loudnorm(-21.3, -3.2), loudnorm(-14.2, -1.2)],
