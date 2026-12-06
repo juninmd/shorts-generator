@@ -23,10 +23,11 @@ function intEnv(key: string, fallback: number, min: number): number {
   return Number.isInteger(raw) && raw >= min ? raw : fallback;
 }
 
-/** Empty or non-numeric env values fall back instead of becoming NaN (which silently drops every clip or video). */
+/** Empty or non-numeric env values fall back instead of becoming NaN; trailing text ("1h") is rejected, not truncated. */
 function finiteFloatEnv(key: string, fallback: number): number {
-  const raw = Number.parseFloat(optionalEnv(key, String(fallback)));
-  return Number.isFinite(raw) ? raw : fallback;
+  const raw = optionalEnv(key, "").trim();
+  const value = Number(raw);
+  return raw !== "" && Number.isFinite(value) ? value : fallback;
 }
 
 export function loadConfig(overrides?: Partial<PipelineConfig>): PipelineConfig {
@@ -54,9 +55,9 @@ export function loadConfig(overrides?: Partial<PipelineConfig>): PipelineConfig 
   // Default lowered from 70: flooding uploads triggers YouTube's mass-produced
   // content suppression (channel-wide distribution collapse). Quality > volume.
   const dailyUploadLimit = intEnv("MAX_DAILY_UPLOADS", 4, 0);
-  const maxVideoDurationMinutes = optionalEnv("MAX_VIDEO_DURATION_MINUTES", "");
-  const maxVideoDurationSec = maxVideoDurationMinutes
-    ? parseFloat(maxVideoDurationMinutes) * 60
+  const maxVideoDurationMinutes = finiteFloatEnv("MAX_VIDEO_DURATION_MINUTES", Number.NaN);
+  const maxVideoDurationSec = Number.isFinite(maxVideoDurationMinutes)
+    ? maxVideoDurationMinutes * 60
     : finiteFloatEnv("MAX_VIDEO_DURATION_HOURS", 1) * 3600;
   const videoQuery = optionalEnv("VIDEO_QUERY", "") || undefined;
   const clipConcurrency = intEnv("CLIP_CONCURRENCY", 2, 1);

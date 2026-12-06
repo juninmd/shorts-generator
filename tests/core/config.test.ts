@@ -119,6 +119,19 @@ describe("config", () => {
       expect(config.maxVideoDurationSec).toBe(3000);
     });
 
+    // parseFloat("1h") is 1: trailing junk must not turn a 1-hour limit into 1 minute, nor "abc" into NaN.
+    it("rejects non-numeric MAX_VIDEO_DURATION_MINUTES and falls back to hours", () => {
+      process.env.MAX_VIDEO_DURATION_HOURS = "2";
+      process.env.MAX_VIDEO_DURATION_MINUTES = "1h";
+      expect(loadConfig().maxVideoDurationSec).toBe(7200);
+
+      process.env.MAX_VIDEO_DURATION_MINUTES = "abc";
+      expect(loadConfig().maxVideoDurationSec).toBe(7200);
+
+      process.env.MAX_VIDEO_DURATION_MINUTES = "2.5";
+      expect(loadConfig().maxVideoDurationSec).toBe(150);
+    });
+
     it("should set videoQuery to undefined when empty", () => {
       process.env.VIDEO_QUERY = "";
       const config = loadConfig();
