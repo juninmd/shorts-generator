@@ -81,7 +81,8 @@ export async function getVideoInfo(url: string): Promise<VideoInfo | null> {
         const trimmed = line.trim();
         if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
           try {
-            raw = JSON.parse(trimmed.replace(/([:,]\s*)NA\b/g, '$1null'));
+            // String literals match first so NA inside titles/descriptions is kept
+            raw = JSON.parse(trimmed.replace(/("(?:[^"\\]|\\.)*")|([:,]\s*)NA\b/g, (m, str: string | undefined, pre: string | undefined) => str ?? `${pre}null`));
             break;
           } catch { }
         }
