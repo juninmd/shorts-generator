@@ -45,7 +45,7 @@ export async function withCookies<T>(
     }
     tempCookiePath = path.join(tempDir, `cookies-${crypto.randomBytes(4).toString("hex")}.txt`);
     const cookieBuffer = Buffer.from(base64Cookies, "base64");
-    fs.writeFileSync(tempCookiePath, cookieBuffer);
+    fs.writeFileSync(tempCookiePath, cookieBuffer, { mode: 0o600 });
     const stats = fs.statSync(tempCookiePath);
     logger.debug({ path: tempCookiePath, size: stats.size }, "Temporary cookie file created");
     if (stats.size < 10) {

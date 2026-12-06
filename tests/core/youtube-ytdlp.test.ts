@@ -197,6 +197,20 @@ describe("youtube-ytdlp", () => {
       expect(fs.writeFileSync).not.toHaveBeenCalled();
     });
 
+    it("writes the cookie temp file readable only by its owner (0600)", async () => {
+      const fn = vi.fn().mockResolvedValue("result");
+      process.env.YOUTUBE_COOKIES_BASE64 = Buffer.from("session=secret").toString("base64");
+
+      vi.mocked(fs.existsSync).mockImplementation((p) => String(p).includes("cookies-"));
+      vi.mocked(fs.statSync).mockReturnValue({ size: 100 } as any);
+
+      await withCookies({}, fn);
+
+      // Session cookies must not inherit the umask default (0644 is readable by other local users)
+      const writeOptions = vi.mocked(fs.writeFileSync).mock.calls[0][2] as { mode?: number } | undefined;
+      expect(writeOptions?.mode).toBe(0o600);
+    });
+
     it("handles error during temp file deletion", async () => {
       const fn = vi.fn().mockResolvedValue("result");
       process.env.YOUTUBE_COOKIES_BASE64 = Buffer.from("data").toString("base64");
