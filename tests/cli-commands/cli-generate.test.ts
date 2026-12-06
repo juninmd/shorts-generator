@@ -68,6 +68,11 @@ describe("cli-generate", () => {
     await expect(runGenerateCommand("generate:top", ["--managed-channel", "ch1"])).rejects.toThrow("generate:top not supported yet for managed runs");
   });
 
+  it.each(["abc", "0", "-2", "2.5", ""])("ignores non-positive-integer --limit %j instead of passing it through", async (raw) => {
+    await runGenerateCommand("generate", ["--limit", raw]);
+    expect(loadConfig).toHaveBeenCalledWith(expect.not.objectContaining({ videoLimit: expect.anything() }));
+  });
+
   it("should ignore invalid clips and target shorts", async () => {
     await runGenerateCommand("generate", ["--clips", "invalid", "--target-shorts", "invalid", "--full", "invalid"]);
     expect(loadConfig).toHaveBeenCalledWith(expect.not.objectContaining({ maxClipsOverride: expect.anything(), targetShorts: expect.anything() }));
