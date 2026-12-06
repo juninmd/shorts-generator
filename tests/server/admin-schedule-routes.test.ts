@@ -39,6 +39,18 @@ describe("Admin Schedule Routes", () => {
     );
   });
 
+  it("GET rejects an invalid from with 400 instead of crashing", async () => {
+    const res = await app.request("/channels/canal-01/schedule?from=garbage");
+    expect(res.status).toBe(400);
+    expect(deps.scheduleRepository.listEntries).not.toHaveBeenCalled();
+  });
+
+  it("GET rejects an invalid to with 400 and never reaches the repository", async () => {
+    const res = await app.request("/channels/canal-01/schedule?from=2026-01-01T00:00:00.000Z&to=amanha");
+    expect(res.status).toBe(400);
+    expect(deps.scheduleRepository.listEntries).not.toHaveBeenCalled();
+  });
+
   it("POST programmed entry without cut is stored", async () => {
     const res = await post({ runAt: "2026-11-12T09:00:00.000Z", kind: "programmed" });
     expect(res.status).toBe(201);
