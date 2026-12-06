@@ -5,14 +5,14 @@ import { configuredPublishers } from "../../src/core/publishers/index.js";
 import { publishSocialPost, pruneSocialFiles } from "../../src/core/social-publish.js";
 
 const add = vi.fn();
-const counts = { waiting: [0], active: [0] };
+const counts = { waiting: [0], active: [0], delayed: [0] };
 const handlers: Record<string, any> = {};
 const workerClose = vi.fn().mockResolvedValue(undefined);
 let processFn: any;
 let runImpl: () => Promise<void>;
 
 vi.mock("bullmq", () => ({
-  Queue: class { add = add; getWaitingCount = async () => counts.waiting.shift() ?? 0; getActiveCount = async () => counts.active.shift() ?? 0; },
+  Queue: class { add = add; getWaitingCount = async () => counts.waiting.shift() ?? 0; getActiveCount = async () => counts.active.shift() ?? 0; getDelayedCount = async () => counts.delayed.shift() ?? 0; },
   Worker: class {
     constructor(_name: string, fn: any) { processFn = fn; }
     on = vi.fn((event: string, cb: any) => { handlers[event] = cb; });
@@ -88,6 +88,7 @@ describe("processSocialQueue", () => {
     vi.clearAllMocks();
     counts.waiting = [];
     counts.active = [];
+    counts.delayed = [];
     Object.keys(handlers).forEach((key) => delete handlers[key]);
   });
 
@@ -95,6 +96,25 @@ describe("processSocialQueue", () => {
     await processSocialQueue(config);
     expect(workerClose).not.toHaveBeenCalled();
     expect(pruneSocialFiles).toHaveBeenCalledWith(config);
+  });
+
+  // A worker is the only thing that promotes delayed jobs, so a run with only delayed posts must start one.
+  it.each([
+    { state: "waiting", counts: { waiting: [1], active: [0], delayed: [0] }, starts: true },
+    { state: "active", counts: { waiting: [0], active: [1], delayed: [0] }, starts: true },
+    { state: "delayed", counts: { waiting: [0], active: [0], delayed: [2] }, starts: true },
+    { state: "none", counts: { waiting: [0], active: [0], delayed: [0] }, starts: false },
+  ])("gates the worker on $state jobs (starts=$starts)", async ({ counts: c, starts }) => {
+    counts.waiting = [...c.waiting];
+    counts.active = [...c.active];
+    counts.delayed = [...c.delayed];
+    let started = false;
+    runImpl = async () => {
+      started = true;
+      await handlers.completed();
+    };
+    await processSocialQueue(config);
+    expect(started).toBe(starts);
   });
 
   it("runs the worker until the queue drains, publishing each job", async () => {
