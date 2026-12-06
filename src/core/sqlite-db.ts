@@ -4,6 +4,12 @@ import { DatabaseConnectionConfig, SqlClient } from "./control-plane-db.js";
 import { logger } from "./logger.js";
 import Database from "better-sqlite3";
 
+function toSqliteValue(p: any): any {
+  if (typeof p === "boolean") return p ? 1 : 0;
+  if (typeof p === "object" && p !== null && !(p instanceof Buffer)) return JSON.stringify(p);
+  return p;
+}
+
 export function getLocalPool(config: DatabaseConnectionConfig): SqlClient {
   const dbPath = config.databaseUrl.replace("sqlite:", "");
   const db = new Database(dbPath);
@@ -37,11 +43,17 @@ export function getLocalPool(config: DatabaseConnectionConfig): SqlClient {
         sqliteSql = sqliteSql.replace(/= ANY\(\?\)/g, "IN (?)");
       }
 
-      const sanitizedParams = params.map(p => {
-        if (typeof p === "boolean") return p ? 1 : 0;
-        if (Array.isArray(p)) return p.join(","); // Note: IN (?) with join(",") only works for some simple cases
-        if (typeof p === "object" && p !== null && !(p instanceof Buffer)) return JSON.stringify(p);
-        return p;
+      // Expand each array into one placeholder per element so every value binds on its own
+      const sanitizedParams: unknown[] = [];
+      let paramIndex = 0;
+      sqliteSql = sqliteSql.replace(/\?/g, () => {
+        const p = params[paramIndex++];
+        if (!Array.isArray(p)) {
+          sanitizedParams.push(toSqliteValue(p));
+          return "?";
+        }
+        p.forEach((element) => sanitizedParams.push(toSqliteValue(element)));
+        return p.map(() => "?").join(",");
       });
 
       try {

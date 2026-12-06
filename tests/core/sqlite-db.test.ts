@@ -250,3 +250,35 @@ describe("sqlite-db", () => {
       expect(result).toEqual({ rows: [], rowCount: 1 });
     });
   });
+
+  describe("array parameters", () => {
+    // Prepared-statement mock is shared by every instance, so the spy is reachable from a fresh one.
+    const prepareSpy = () => (new Database("spy") as any).prepare as ReturnType<typeof vi.fn>;
+
+    it("binds each element of an array as its own parameter for NOT IN", async () => {
+      const pool = getLocalPool({ databaseUrl: "sqlite://test.db" });
+      const prepare = prepareSpy();
+      prepare.mockClear();
+
+      await pool.query(
+        "DELETE FROM publishing_accounts WHERE channel_id = $1 AND provider != ALL($2::text[])",
+        ["ch", ["youtube", "bluesky"]],
+      );
+
+      expect(prepare.mock.calls[0][0]).toBe(
+        "DELETE FROM publishing_accounts WHERE channel_id = ? AND provider NOT IN (?,?)",
+      );
+      expect(prepare.mock.results[0].value.run).toHaveBeenCalledWith(["ch", "youtube", "bluesky"]);
+    });
+
+    it("expands an empty array to an empty IN list without binding a value", async () => {
+      const pool = getLocalPool({ databaseUrl: "sqlite://test.db" });
+      const prepare = prepareSpy();
+      prepare.mockClear();
+
+      await pool.query("SELECT * FROM tab WHERE id = ANY($1::text[])", [[]]);
+
+      expect(prepare.mock.calls[0][0]).toBe("SELECT * FROM tab WHERE id IN ()");
+      expect(prepare.mock.results[0].value.all).toHaveBeenCalledWith([]);
+    });
+  });
