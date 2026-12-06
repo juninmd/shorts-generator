@@ -116,6 +116,37 @@ describe("Server Routes", () => {
       expect(json.error).toBe("Invalid request");
     });
 
+    it("returns 400 instead of 500 when the body is not valid JSON", async () => {
+      const res = await request("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{not json",
+      });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe("Malformed JSON body");
+      expect(jobs.size).toBe(0);
+    });
+
+    it("returns 400 for an empty body", async () => {
+      const res = await request("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "",
+      });
+      expect(res.status).toBe(400);
+      expect(jobs.size).toBe(0);
+    });
+
+    it("returns 400 for a JSON array body", async () => {
+      const res = await request("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify([{ urls: ["https://youtube.com/watch?v=123"] }]),
+      });
+      expect(res.status).toBe(400);
+      expect(jobs.size).toBe(0);
+    });
+
     it("should return 400 if both urls and channels are empty", async () => {
       const res = await request("/api/generate", {
         method: "POST",

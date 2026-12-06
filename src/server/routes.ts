@@ -56,7 +56,12 @@ const SAFE_PATH_ID = /^[A-Za-z0-9_-]{1,64}$/;
 app.get("/api/health", (c) => c.json({ status: "ok", timestamp: new Date().toISOString() }));
 
 app.post("/api/generate", async (c) => {
-  const body = await c.req.json();
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Malformed JSON body" }, 400);
+  }
   const parsed = GenerateBodySchema.safeParse(body);
 
   if (!parsed.success) {
