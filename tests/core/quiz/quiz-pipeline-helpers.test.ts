@@ -48,6 +48,11 @@ describe("quiz-pipeline helpers", () => {
     expect(caption).not.toMatch(/Tom & Jerry|2 < 3/);
   });
 
+  it("buildTelegramCaption tolerates a quiz without questions", () => {
+    const caption = buildTelegramCaption({ ...quiz, perguntas: [] }, "@akitemquiz");
+    expect(caption).toContain("Primeira pergunta: \n");
+  });
+
   it("buildYoutubeRelayCaption escapes the theme", () => {
     const caption = buildYoutubeRelayCaption({ ...quiz, tema: "R&D <lab>" }, "https://youtu.be/x");
     expect(caption).toContain('"R&amp;D &lt;LAB&gt;"');
