@@ -70,6 +70,20 @@ describe("withRetry", () => {
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
+  it("retries transient errors whose URL contains 4030 (not a 403 status)", async () => {
+    const fn = vi.fn()
+      .mockRejectedValueOnce(new Error("ECONNRESET while fetching https://cdn.example.com/video/4030.mp4"))
+      .mockResolvedValue("ok");
+    await expect(withRetry(fn, { maxAttempts: 3, baseDelayMs: 1 })).resolves.toBe("ok");
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry an explicit 403 status", async () => {
+    const fn = vi.fn().mockRejectedValue(new Error("Request failed with status 403 Forbidden"));
+    await expect(withRetry(fn, { maxAttempts: 3, baseDelayMs: 1 })).rejects.toThrow("403");
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
   it("does not retry when shouldRetry returns false", async () => {
     const fn = vi.fn().mockRejectedValue(new Error("skip me"));
     await expect(
