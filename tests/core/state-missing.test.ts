@@ -33,7 +33,7 @@ describe('state.ts edge cases', () => {
     vi.mocked(getOptionalPool).mockReturnValue(null);
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.writeFileSync).mockImplementation(() => { throw new Error('foo'); });
-    await markVideoAsPostedAsync('vid1');
+    await expect(markVideoAsPostedAsync('vid1')).rejects.toThrow('foo');
   });
 
   it('handles incrementDailyUploadCount exceptions', () => {

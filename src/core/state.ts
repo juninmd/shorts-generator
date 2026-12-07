@@ -45,7 +45,9 @@ export async function markVideoAsPostedAsync(videoId: string, channelId = "globa
     fs.renameSync(tmpPath, STATE_FILE_PATH);
     logger.debug({ videoId, channelId }, "Marked video as posted in state file");
   } catch (error) {
+    // Rethrow: a swallowed write failure leaves the video unmarked, so the next run reposts it.
     logger.error({ error }, "Failed to save posted top videos state");
+    throw error;
   }
 }
 interface DailyUploadState {
