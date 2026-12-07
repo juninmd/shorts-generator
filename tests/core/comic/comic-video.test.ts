@@ -74,6 +74,15 @@ describe("comic-video", () => {
     expect(args[1]).toContain("subtitles='sub.ass'");
   });
 
+  it("escapes apostrophes and colons in the subtitle path so the filter graph still parses", async () => {
+    // Each ' closes the quoted value, emits an escaped quote, then reopens it (ffmpeg filter syntax).
+    await burnSubtitles("input.mp4", "/work/it's a: 'test'/sub.ass", "output.mp4");
+    const args = vi.mocked(cp.execFile).mock.calls[0][1] as string[];
+    expect(args[args.indexOf("-vf") + 1]).toBe(
+      "subtitles='/work/it'\\\\\\''s a\\: '\\\\\\''test'\\\\\\''/sub.ass'",
+    );
+  });
+
   it("renderChapterClip loops stock footage under the narration when videoPath is set", async () => {
     await renderChapterClip({
       id: "s1", title: "s", imagePath: "", videoPath: "stock.mp4", narrationText: "t",

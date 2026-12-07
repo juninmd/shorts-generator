@@ -14,7 +14,8 @@ import {
 import { DELIVERY_SPECS } from "../delivery-spec.js";
 const SPEC = DELIVERY_SPECS.custom!;
 function escapeFilterPath(filePath: string): string {
-  return filePath.replace(/\\/g, "/").replace(/:/g, "\\:");
+  // A quoted filter value cannot hold ' : close the quote, emit an escaped quote, reopen.
+  return filePath.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "'\\\\\\''");
 }
 export async function renderChapterClip(
   chapter: NarratedChapter,
