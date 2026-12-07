@@ -14,7 +14,7 @@ export const PUBLISHERS: Record<PlatformName, Publisher> = { bluesky, instagram,
 export function configuredPublishers(): Publisher[] {
   const requested = (process.env.PUBLISH_PLATFORMS ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean);
   const candidates = requested.length > 0
-    ? requested.map((name) => PUBLISHERS[name as PlatformName]).filter((publisher): publisher is Publisher => Boolean(publisher))
+    ? requested.map((name) => (Object.hasOwn(PUBLISHERS, name) ? PUBLISHERS[name as PlatformName] : undefined)).filter((publisher): publisher is Publisher => Boolean(publisher))
     : Object.values(PUBLISHERS);
   return candidates.filter((publisher) => publisher.configured());
 }

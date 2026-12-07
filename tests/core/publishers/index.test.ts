@@ -30,6 +30,13 @@ describe("configuredPublishers", () => {
     process.env.PUBLISH_PLATFORMS = " Bluesky, myspace, pinterest ";
     expect(configuredPublishers()).toEqual([PUBLISHERS.bluesky]);
   });
+
+  it("ignores inherited Object.prototype keys instead of throwing", () => {
+    process.env.BLUESKY_HANDLE = "h";
+    process.env.BLUESKY_APP_PASSWORD = "p";
+    process.env.PUBLISH_PLATFORMS = "constructor, toString, __proto__, bluesky";
+    expect(configuredPublishers()).toEqual([PUBLISHERS.bluesky]);
+  });
 });
 
 
