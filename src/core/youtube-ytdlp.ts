@@ -96,14 +96,14 @@ export function diagnoseAudioDownloadFailure(stderr: string): string {
   if (lower.includes("403") || lower.includes("bot") || lower.includes("blocked")) {
     return "YOUTUBE_BLOCKED";
   }
-  if (lower.includes("sign in") || lower.includes("age")) {
+  if (lower.includes("unable to download") && lower.includes("http")) {
+    return "NETWORK_ERROR_DOWNLOAD";
+  }
+  if (lower.includes("sign in") || /\bage\b/.test(lower)) {
     return "YOUTUBE_AUTH_REQUIRED";
   }
   if (lower.includes("no formats found") || lower.includes("no video formats")) {
     return "NO_VIDEO_FORMATS";
-  }
-  if (lower.includes("unable to download") && lower.includes("http")) {
-    return "NETWORK_ERROR_DOWNLOAD";
   }
   if (lower.includes("ffmpeg") || lower.includes("post-processor")) {
     if (lower.includes("not found")) return "FFMPEG_NOT_INSTALLED";

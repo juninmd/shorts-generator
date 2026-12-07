@@ -271,6 +271,17 @@ describe("youtube-ytdlp", () => {
     it("diagnoses auth/age errors", () => {
       expect(diagnoseAudioDownloadFailure("Sign in to confirm your age")).toBe("YOUTUBE_AUTH_REQUIRED");
       expect(diagnoseAudioDownloadFailure("age restricted")).toBe("YOUTUBE_AUTH_REQUIRED");
+      expect(diagnoseAudioDownloadFailure("this video is age-restricted")).toBe("YOUTUBE_AUTH_REQUIRED");
+    });
+
+    it("classifies webpage download failures as network errors, not auth", () => {
+      expect(diagnoseAudioDownloadFailure("ERROR: Unable to download webpage: HTTP Error 503: Service Unavailable")).toBe(
+        "NETWORK_ERROR_DOWNLOAD"
+      );
+    });
+
+    it("returns UNKNOWN_ERROR for empty stderr", () => {
+      expect(diagnoseAudioDownloadFailure("")).toBe("UNKNOWN_ERROR");
     });
 
     it("diagnoses format errors", () => {
