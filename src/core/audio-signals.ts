@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { ffmpegBin } from "./ffmpeg-bin.js";
+import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
 import type { HeatSegment } from "../types.js";
 
 const execFileAsync = promisify(execFile);
@@ -27,7 +28,7 @@ export async function computeAudioSignals(inputPath: string): Promise<AudioSigna
       "-v", "error", "-i", inputPath, "-vn",
       "-af", "aresample=16000,asetnsamples=n=16000:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-",
       "-f", "null", "-",
-    ], { maxBuffer: 64 * 1024 * 1024 });
+    ], { maxBuffer: 64 * 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" });
     const rmsPerSecond = parseRmsLevels(String(stdout));
     return rmsPerSecond.length > 0 ? { rmsPerSecond } : null;
   } catch {

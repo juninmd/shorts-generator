@@ -29,6 +29,16 @@ describe("computeAudioSignals", () => {
     expect(await computeAudioSignals("a.mp4")).toEqual({ rmsPerSecond: [-20, -30] });
   });
 
+  it("bounds the energy pass with FFMPEG_TIMEOUT_MS so a stalled source cannot hang the worker", async () => {
+    vi.stubEnv("FFMPEG_TIMEOUT_MS", "5000");
+    run({ stdout: "lavfi.astats.Overall.RMS_level=-20" });
+    await computeAudioSignals("a.mp4");
+    expect(vi.mocked(execFile).mock.calls[0]?.[2]).toEqual(
+      expect.objectContaining({ timeout: 5000, killSignal: "SIGKILL" }),
+    );
+    vi.unstubAllEnvs();
+  });
+
   it("is null when ffmpeg fails or yields nothing", async () => {
     run({ err: new Error("boom") });
     expect(await computeAudioSignals("a.mp4")).toBeNull();
