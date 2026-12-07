@@ -31,7 +31,8 @@ export async function runGenerateCommand(command: string, args: string[]) {
   }
 
   if (limitIndex !== -1 && args[limitIndex + 1]) {
-    overrides.videoLimit = parseInt(args[limitIndex + 1]!, 10);
+    const n = Number(args[limitIndex + 1]);
+    if (Number.isInteger(n) && n > 0) overrides.videoLimit = n;
   }
 
   if (clipsIndex !== -1 && args[clipsIndex + 1]) {
