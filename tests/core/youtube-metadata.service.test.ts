@@ -121,6 +121,32 @@ describe("youtube-metadata.service", () => {
       expect(metadata.tags).toEqual(["shorts", "viral"]); // fallbacks to default tags
   });
 
+  it("does not split a string tags field into single-character tags", async () => {
+      process.env.VITEST = "false";
+      process.env.ENABLE_YOUTUBE = "true";
+
+      vi.mocked(createModel).mockReturnValue({} as any);
+      vi.mocked(generateText).mockResolvedValue({
+        text: JSON.stringify({ title: "AI Title", tags: "seminario fe" })
+      } as any);
+
+      const metadata = await generateYoutubeMetadata({ clip: { title: "Title", description: "Desc" }, originalVideoUrl: "url" } as any, { managedRun: {} } as any);
+      expect(metadata.tags).toEqual(["shorts", "viral"]);
+  });
+
+  it.each([null, 42])("ignores a non-array tags field (%s) and keeps default tags", async (tags) => {
+      process.env.VITEST = "false";
+      process.env.ENABLE_YOUTUBE = "true";
+
+      vi.mocked(createModel).mockReturnValue({} as any);
+      vi.mocked(generateText).mockResolvedValue({
+        text: JSON.stringify({ title: "AI Title", tags })
+      } as any);
+
+      const metadata = await generateYoutubeMetadata({ clip: { title: "Title", description: "Desc" }, originalVideoUrl: "url" } as any, { managedRun: {} } as any);
+      expect(metadata.tags).toEqual(["shorts", "viral"]);
+  });
+
   it("should fallback if title is missing in AI JSON", async () => {
       process.env.VITEST = "false";
       process.env.ENABLE_YOUTUBE = "true";
