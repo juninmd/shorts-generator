@@ -88,6 +88,20 @@ describe("youtube-reauth", () => {
       expect(text).toContain("Canal:</b> ch1");
     });
 
+    it("escapes HTML-special characters in the channel name so Telegram accepts the alert", async () => {
+      const config = {
+        telegramBotToken: "token",
+        telegramChatId: "chat",
+      } as any;
+
+      await sendReauthAlert("ch1", "Tom & Jerry <Live> \"Show\"", "http://auth", config);
+      expect(mockSendTelegramMessage).toHaveBeenCalledTimes(1);
+      const [, text] = mockSendTelegramMessage.mock.calls[0];
+      expect(text).toContain("Canal:</b> Tom &amp; Jerry &lt;Live&gt; \"Show\"");
+      expect(text).not.toContain("Tom & Jerry");
+      expect(text).not.toContain("<Live>");
+    });
+
     it("should log error when sendMessage fails", async () => {
       const config = {
         telegramBotToken: "token",
