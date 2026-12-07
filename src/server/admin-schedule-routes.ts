@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { logger } from "../core/logger.js";
 import { channelIdSchema } from "./admin-schemas.js";
 import { scheduleEntrySchema } from "./admin-cut-schemas.js";
@@ -7,13 +8,22 @@ import type { AdminDeps } from "./admin-helpers.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const scheduleRangeSchema = z.object({
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
 export function registerScheduleRoutes(admin: Hono, deps: AdminDeps): void {
   const { scheduleRepository, cutsRepository } = deps;
 
   admin.get("/channels/:channelId/schedule", async (c) => {
     const channelId = channelIdSchema.parse(c.req.param("channelId"));
-    const from = c.req.query("from") ?? new Date().toISOString();
-    const to = c.req.query("to") ?? new Date(Date.parse(from) + 7 * DAY_MS).toISOString();
+    const range = scheduleRangeSchema.safeParse({ from: c.req.query("from"), to: c.req.query("to") });
+    if (!range.success) {
+      return c.json({ error: "Invalid request", details: range.error.flatten() }, 400);
+    }
+    const from = range.data.from ?? new Date().toISOString();
+    const to = range.data.to ?? new Date(Date.parse(from) + 7 * DAY_MS).toISOString();
     return c.json(await scheduleRepository.listEntries(channelId, from, to));
   });
 
