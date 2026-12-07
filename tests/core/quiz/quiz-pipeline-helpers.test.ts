@@ -3,6 +3,7 @@ import {
   buildRevealNarration,
   buildOutroNarration,
   buildTelegramCaption,
+  buildYoutubeRelayCaption,
   buildYoutubeMetadata,
   buildOutputFileName,
   buildQuizEngagementComment,
@@ -36,6 +37,25 @@ describe("quiz-pipeline helpers", () => {
     const caption = buildTelegramCaption(quiz, "@akitemquiz");
     expect(caption).toContain(quiz.titulo_youtube);
     expect(caption).toContain(quiz.perguntas[0]!.pergunta);
+  });
+
+  it("buildTelegramCaption escapes HTML-significant characters in LLM text", () => {
+    // Telegram parses the caption as HTML; a raw & or < makes sendVideo fail with 400
+    const risky = { ...quiz, titulo_youtube: "Tom & Jerry <3", perguntas: [{ ...quiz.perguntas[0]!, pergunta: "2 < 3 e 5 > 4?" }, quiz.perguntas[1]!] };
+    const caption = buildTelegramCaption(risky, "@akitemquiz");
+    expect(caption).toContain("Tom &amp; Jerry &lt;3");
+    expect(caption).toContain("2 &lt; 3 e 5 &gt; 4?");
+    expect(caption).not.toMatch(/Tom & Jerry|2 < 3/);
+  });
+
+  it("buildTelegramCaption tolerates a quiz without questions", () => {
+    const caption = buildTelegramCaption({ ...quiz, perguntas: [] }, "@akitemquiz");
+    expect(caption).toContain("Primeira pergunta: \n");
+  });
+
+  it("buildYoutubeRelayCaption escapes the theme", () => {
+    const caption = buildYoutubeRelayCaption({ ...quiz, tema: "R&D <lab>" }, "https://youtu.be/x");
+    expect(caption).toContain('"R&amp;D &lt;LAB&gt;"');
   });
 
   it("buildYoutubeMetadata produces unique title, hashtag description and content tags", () => {
