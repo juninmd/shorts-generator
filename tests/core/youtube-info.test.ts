@@ -102,6 +102,20 @@ describe('youtube-info', () => {
       expect(info?.description).toBeUndefined();
     });
 
+    it('leaves NA text inside string values unchanged', async () => {
+      vi.mocked(execYtDlp).mockResolvedValue({
+        stdout: JSON.stringify({
+          id: '123',
+          title: 'Top 10, NA Edition',
+          description: 'Host: NA',
+        }),
+        stderr: ''
+      } as any);
+      const info = await getVideoInfo('https://youtube.com/watch?v=123');
+      expect(info?.title).toBe('Top 10, NA Edition');
+      expect(info?.description).toBe('Host: NA');
+    });
+
     it('defaults fields if missing in JSON', async () => {
       vi.mocked(execYtDlp).mockResolvedValue({
         stdout: JSON.stringify({ id: '123' }),
