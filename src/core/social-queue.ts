@@ -64,7 +64,8 @@ export async function enqueueSocialPosts(
 /** Publishes the posts that are due (delayed ones wait for their peak slot) and then exits. */
 export async function processSocialQueue(config: Pick<PipelineConfig, "outputDir">): Promise<void> {
   const queue = getSocialQueue();
-  if ((await queue.getWaitingCount()) + (await queue.getActiveCount()) > 0) {
+  // Delayed jobs only get promoted while a Worker runs, so they must also start one.
+  if ((await queue.getWaitingCount()) + (await queue.getActiveCount()) + (await queue.getDelayedCount()) > 0) {
     const worker = new Worker<SocialPostJobData>(SOCIAL_QUEUE_NAME, (job) => publishSocialPost(job.data), {
       connection: getRedisClient() as any, concurrency: 1, autorun: false,
     });
