@@ -38,7 +38,7 @@ export const CHECK_THRESHOLDS = {
 export function failedChecks(review: Review): string[] {
   const checks = review.checks ?? {};
   return (Object.keys(CHECK_THRESHOLDS) as (keyof typeof CHECK_THRESHOLDS)[])
-    .filter((name) => checks[name] !== undefined && checks[name]! < CHECK_THRESHOLDS[name]);
+    .filter((name) => checks[name] === undefined || checks[name]! < CHECK_THRESHOLDS[name]);
 }
 
 export function isApproved(review: Review, minimumScore: number): boolean {

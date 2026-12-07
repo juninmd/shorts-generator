@@ -16,6 +16,9 @@ describe("clip-quality", () => {
     aiTimeoutMs: 300_000,
     minViralScore: 7,
   } as PipelineConfig;
+  const ALL_CHECKS_PASS = {
+    selfContained: 0.9, completeEnding: 0.9, logicalFlow: 0.9, titleSupported: 0.9, notSponsored: 0.95,
+  };
   const transcript: Transcript = {
     videoId: "video-1",
     duration: 90,
@@ -68,8 +71,8 @@ describe("clip-quality", () => {
   it("ranks approved candidates by the independent editorial score", async () => {
     vi.mocked(gjModule.generateJsonObject).mockResolvedValue({
       reviews: [
-        { candidateIndex: 0, editorialScore: 7, hookScore: 7, standaloneScore: 8, payoffScore: 8, approved: true, reason: "Bom." },
-        { candidateIndex: 1, editorialScore: 9, hookScore: 9, standaloneScore: 9, payoffScore: 9, approved: true, reason: "Excelente." },
+        { candidateIndex: 0, editorialScore: 7, hookScore: 7, standaloneScore: 8, payoffScore: 8, approved: true, reason: "Bom.", checks: ALL_CHECKS_PASS },
+        { candidateIndex: 1, editorialScore: 9, hookScore: 9, standaloneScore: 9, payoffScore: 9, approved: true, reason: "Excelente.", checks: ALL_CHECKS_PASS },
       ],
     } as never);
     const base = {

@@ -32,6 +32,7 @@ describe("analyzer candidate pool", () => {
           hookScore: 9,
           standaloneScore: 9,
           payoffScore: 9,
+          checks: { selfContained: 1, completeEnding: 1, logicalFlow: 1, titleSupported: 1, notSponsored: 1 },
           approved: true,
           reason: "Strong final payoff.",
         }],

@@ -52,6 +52,7 @@ describe("clip quality branches", () => {
         payoffScore: 7,
         approved: true,
         reason: "Aprovado.",
+        checks: { selfContained: 0.9, completeEnding: 0.9, logicalFlow: 0.9, titleSupported: 0.9, notSponsored: 0.95 },
       }],
     } as never);
     const result = await reviewClipCandidates([clip], transcript, config);
