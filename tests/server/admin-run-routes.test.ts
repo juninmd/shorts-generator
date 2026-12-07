@@ -243,4 +243,51 @@ describe("Admin Run Routes", () => {
 
     expect(mockDeps.runRepository.updateProgress).toHaveBeenCalled();
   });
+
+  describe("GET /runs paging bounds", () => {
+    const lastCall = () => mockDeps.runRepository.listRuns.mock.calls.at(-1);
+
+    it("never passes NaN to the DB for a non-numeric limit", async () => {
+      const res = await app.request("/runs?limit=abc");
+      expect(res.status).toBe(200);
+      const [, limit] = lastCall();
+      expect(Number.isInteger(limit)).toBe(true);
+      expect(limit).toBe(20);
+    });
+
+    it("clamps a negative limit to 1", async () => {
+      await app.request("/runs?limit=-1");
+      expect(lastCall()[1]).toBe(1);
+    });
+
+    it("clamps limit=0 to 1", async () => {
+      await app.request("/runs?limit=0");
+      expect(lastCall()[1]).toBe(1);
+    });
+
+    it("caps an oversized limit at 100", async () => {
+      await app.request("/runs?limit=1000000");
+      expect(lastCall()[1]).toBe(100);
+    });
+
+    it("floors a fractional limit to an integer", async () => {
+      await app.request("/runs?limit=2.7");
+      expect(lastCall()[1]).toBe(2);
+    });
+
+    it("clamps a negative offset to 0", async () => {
+      await app.request("/runs?offset=-5");
+      expect(lastCall()[2]).toBe(0);
+    });
+
+    it("never passes NaN to the DB for a non-numeric offset", async () => {
+      await app.request("/runs?offset=xyz");
+      expect(lastCall()[2]).toBe(0);
+    });
+
+    it("keeps valid paging values unchanged", async () => {
+      await app.request("/runs?limit=50&offset=100");
+      expect(lastCall()).toEqual([undefined, 50, 100]);
+    });
+  });
 });
