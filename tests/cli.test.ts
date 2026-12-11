@@ -176,6 +176,20 @@ describe("cli", () => {
     expect(runGenerateCommand).toHaveBeenCalledWith("generate", ["generate", "--query", "--"]);
   });
 
+  // #330: falha ao fechar a fila é só warn — não vira unhandled rejection nem
+  // mascara o exit code de um comando que terminou bem.
+  it("closeQueueConnections rejection warns and keeps exit code 0", async () => {
+    vi.mocked(queueClient.closeQueueConnections).mockRejectedValueOnce(new Error("close failed"));
+    await runCli(["generate"]);
+    await new Promise(process.nextTick);
+    await new Promise(process.nextTick);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.any(Error) }),
+      "Failed to close queue connections",
+    );
+    expect(process.exitCode).toBe(0);
+  });
+
   // #330: .env nunca sobrescreve o ambiente real (guarda de regressão no fonte:
   // dotenvConfig({ override: true }) ignorava segredos do CronJob/K8s).
   it("dotenv does not override the real environment", () => {
