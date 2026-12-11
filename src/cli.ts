@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { config as dotenvConfig } from "dotenv";
-dotenvConfig({ override: true });
+// Sem override (#330): variáveis já definidas no ambiente (CronJob/K8s/Docker)
+// vencem o .env — o orquestrador injeta segredo/config e não pode ser ignorado.
+dotenvConfig();
 
 import { logger } from "./core/logger.js";
 import { startServer } from "./server/index.js";
@@ -9,9 +11,22 @@ import { runGenerateCommand } from "./cli-commands/cli-generate.js";
 import { runQuizCommand } from "./cli-commands/cli-quiz.js";
 import { runMetricsDigestCommand } from "./cli-commands/cli-metrics-digest.js";
 
-// Filter out '--' separator that pnpm/npm passes through
-const args = process.argv.slice(2).filter((a) => a !== "--");
+// Remove só o PRIMEIRO '--' separador que pnpm/npm passa adiante (#330):
+// um segundo '--' pode ser valor legítimo (ex.: --query "--").
+const rawArgs = process.argv.slice(2);
+const sepIndex = rawArgs.indexOf("--");
+const args = sepIndex === -1 ? rawArgs : [...rawArgs.slice(0, sepIndex), ...rawArgs.slice(sepIndex + 1)];
 const command = args[0];
+
+/** PORT válido ou erro claro (#330): NaN/faixa inválida não vira servidor. */
+export function parsePort(raw: string | undefined): number {
+  if (raw === undefined || raw === "") return 3000;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT "${raw}": expected an integer between 1 and 65535`);
+  }
+  return port;
+}
 
 async function main() {
   switch (command) {
@@ -83,8 +98,7 @@ async function main() {
     }
 
     case "server": {
-      const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
-      startServer(String(port));
+      startServer(String(parsePort(process.env.PORT)));
       break;
     }
 
@@ -129,6 +143,9 @@ Examples:
 Environment Variables:
   See .env.example for all configuration options.
 `);
+      // Comando inválido é erro (#330): CronJob/CI não podem ler ajuda como sucesso.
+      // Sem comando (ajuda pedida explicitamente) continua exit 0.
+      if (command !== undefined) process.exitCode = 1;
       break;
     }
   }
@@ -149,7 +166,13 @@ main()
   })
   .finally(async () => {
     if (LONG_RUNNING_COMMANDS.has(command)) return;
-    const { closeQueueConnections } = await import("./core/queue-client.js");
-    await closeQueueConnections();
+    try {
+      const { closeQueueConnections } = await import("./core/queue-client.js");
+      await closeQueueConnections();
+    } catch (err) {
+      // Fechar a fila é limpeza: falha aqui não pode virar unhandled rejection
+      // nem mascarar o exit code já definido (#330).
+      logger.warn({ error: err }, "Failed to close queue connections");
+    }
   });
 

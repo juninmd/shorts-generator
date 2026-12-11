@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { runInteractive } from "../src/cli-interactive.js";
 import { runGenerateCommand } from "../src/cli-commands/cli-generate.js";
 import { runQuizCommand } from "../src/cli-commands/cli-quiz.js";
@@ -37,6 +39,7 @@ describe("cli", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    process.exitCode = 0;
     process.argv = ["node", "cli.ts"];
     process.env = { ...originalEnv };
     consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -140,5 +143,57 @@ describe("cli", () => {
     await runCli(["generate"]);
     expect(logger.fatal).toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
+  });
+
+  // #330: comando desconhecido é erro (exit 1); sem comando, ajuda sai 0.
+  it("unknown command prints usage and exits 1", async () => {
+    await runCli(["generate:typo"]);
+    expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("Usage:"));
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("no command prints usage and exits 0", async () => {
+    await runCli([]);
+    expect(process.exitCode).toBe(0);
+  });
+
+  // #330: PORT inválida falha claro e nunca sobe o servidor.
+  it.each(["abc", "0", "70000", "3.5"])("invalid PORT %s is rejected", async (port) => {
+    process.env.PORT = port;
+    await runCli(["server"]);
+    expect(startServer).not.toHaveBeenCalled();
+    expect(logger.fatal).toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+  });
+
+  // #330: só o primeiro '--' separador sai; o segundo é valor legítimo.
+  it("strips only the first -- separator", async () => {
+    await runCli(["--", "generate"]);
+    expect(runGenerateCommand).toHaveBeenCalledWith("generate", ["generate"]);
+    vi.clearAllMocks();
+    // Separador (1º '--') sai; o '--' seguinte é valor legítimo de --query.
+    await runCli(["generate", "--", "--query", "--"]);
+    expect(runGenerateCommand).toHaveBeenCalledWith("generate", ["generate", "--query", "--"]);
+  });
+
+  // #330: falha ao fechar a fila é só warn — não vira unhandled rejection nem
+  // mascara o exit code de um comando que terminou bem.
+  it("closeQueueConnections rejection warns and keeps exit code 0", async () => {
+    vi.mocked(queueClient.closeQueueConnections).mockRejectedValueOnce(new Error("close failed"));
+    await runCli(["generate"]);
+    await new Promise(process.nextTick);
+    await new Promise(process.nextTick);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ error: expect.any(Error) }),
+      "Failed to close queue connections",
+    );
+    expect(process.exitCode).toBe(0);
+  });
+
+  // #330: .env nunca sobrescreve o ambiente real (guarda de regressão no fonte:
+  // dotenvConfig({ override: true }) ignorava segredos do CronJob/K8s).
+  it("dotenv does not override the real environment", () => {
+    const source = readFileSync(join(process.cwd(), "src", "cli.ts"), "utf8");
+    expect(source).not.toContain("override: true");
   });
 });
