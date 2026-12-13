@@ -12,7 +12,7 @@ O produto agora é orientado por canais gerenciados em PostgreSQL. O fluxo recom
 
 ### Dependências Instaladas:
 - ✅ Bun (v1.4+)
-- ✅ Bun (v1.4.4)
+- ✅ Bun (v1.4.5)
 - ✅ FFmpeg (v7.1.1)
 - ✅ npm packages (projeto)
 - ✅ npm packages (web)

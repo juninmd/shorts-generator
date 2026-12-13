@@ -4,7 +4,7 @@ Shorts Generator: automated YouTube Shorts pipeline (download, faster-whisper tr
 
 ## Stack
 
-- Bun 1.4.4 (`packageManager`), TypeScript (strict), Hono API, React/Vite admin in `web/`
+- Bun 1.4.5 (`packageManager`), TypeScript (strict), Hono API, React/Vite admin in `web/`
 - FFmpeg and yt-dlp on `PATH`; faster-whisper over HTTP; LiteLLM gateway; PostgreSQL; Redis (BullMQ)
 - Optional Python: `opencv-python` (<5) for speaker framing, `edge-tts` for narrated modes
 - Vitest for tests, with a 100% coverage gate
