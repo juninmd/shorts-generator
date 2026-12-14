@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@juninmd/sonido": "^3.19.2",
+    "@juninmd/sonido": "^3.20.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
