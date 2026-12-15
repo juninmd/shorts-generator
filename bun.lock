@@ -34,7 +34,7 @@
       "name": "shorts-generator-web",
       "version": "1.0.0",
       "dependencies": {
-        "@juninmd/sonido": "^3.20.0",
+        "@juninmd/sonido": "^3.21.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
@@ -104,7 +104,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@juninmd/sonido": ["@juninmd/sonido@3.20.0", "", { "peerDependencies": { "react": ">=19", "react-dom": ">=19" }, "bin": { "sonido": "cli/sonido.mjs", "sonido-mcp": "mcp/server.mjs" } }, "sha512-FdkoOPf1fffgTdlHiLPerlmZJgpPzUauYpeWiHUHDqF5HqSxN1oFSu93RUxxm3rF5aunsRP+dUdeel9/3cexRQ=="],
+    "@juninmd/sonido": ["@juninmd/sonido@3.21.0", "", { "peerDependencies": { "react": ">=19", "react-dom": ">=19" }, "bin": { "sonido": "cli/sonido.mjs", "sonido-mcp": "mcp/server.mjs" } }, "sha512-iRxZsknh3wm1IOu+o1PNUigA7uWHdmFxqBbwuZMvyei8IyppcB76z7R7PtBSkwyWm/5upiNEu5pjYla1UrboeQ=="],
 
     "@msgpackr-extract/msgpackr-extract-darwin-arm64": ["@msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.7", "", { "os": "darwin", "cpu": "arm64" }, "sha512-2zPHLn+MuGJ6GP/5jDrwa9Jy0CI+D3Ibpvopf5SFfmc1G9gdofR4uB7YrJAAp4vodn/7iDOciyv8bgkRPLw7cA=="],
 
