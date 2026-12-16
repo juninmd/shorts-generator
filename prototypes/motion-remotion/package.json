@@ -11,16 +11,16 @@
     "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@remotion/bundler": "^4.0.543",
-    "@remotion/cli": "^4.0.543",
-    "@remotion/media-utils": "^4.0.543",
-    "@remotion/renderer": "^4.0.543",
-    "@remotion/transitions": "^4.0.543",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "remotion": "^4.0.543"
+    "@remotion/bundler": "^4.0.550",
+    "@remotion/cli": "^4.0.550",
+    "@remotion/media-utils": "^4.0.550",
+    "@remotion/renderer": "^4.0.550",
+    "@remotion/transitions": "^4.0.550",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.550"
   },
   "devDependencies": {
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }
