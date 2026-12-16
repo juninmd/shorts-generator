@@ -1,5 +1,5 @@
 # Bun base image (kept in sync by Dependabot)
-FROM oven/bun:1.4.5-debian AS base
+FROM oven/bun:1.4.5-slim AS base
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
