@@ -10,6 +10,10 @@ vi.mock("../../src/core/logger.js", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn(), fatal: vi.fn() },
 }));
 
+vi.mock("node:dns/promises", () => ({
+  lookup: vi.fn().mockResolvedValue([{ address: "142.250.0.1", family: 4 }]),
+}));
+
 import { app } from "../../src/server/routes.js";
 import { jobs } from "../../src/server/job-store.js";
 import { runPipeline } from "../../src/core/pipeline.js";
