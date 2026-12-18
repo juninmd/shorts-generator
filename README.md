@@ -29,6 +29,7 @@ Toda a configuração vem de variáveis de ambiente (`src/core/config.ts`). O `.
 - Enquadramento: `SPEAKER_FOCUS`, `SPEAKER_TRACKING`
 - Control plane (obrigatórias para o painel): `PORT`, `DATABASE_URL`, `ADMIN_API_TOKEN`, `ADMIN_ALLOWED_ORIGINS`, `CONTROL_PLANE_ENCRYPTION_KEY` (base64 de 32 bytes), `CONTROL_PLANE_ENCRYPTION_KEY_VERSION`
 - Fluxo do canal: `CHANNEL_FLOW_MODE=cuts` e `VITE_CHANNEL_FLOW_MODE=cuts` bloqueiam runs/criação de `quiz` (modo do cluster); fora do cluster, `quiz` segue disponível
+- Segurança de rede: `POST /api/generate` só aceita URLs http(s) que resolvem para endereços públicos; `ALLOW_PRIVATE_URLS=true` desliga a checagem apenas em deploys internos confiáveis
 
 O control plane roda as migrations de `db/migrations/` automaticamente quando `ADMIN_API_TOKEN`, `DATABASE_URL` e `CONTROL_PLANE_ENCRYPTION_KEY` estão definidos.
 
@@ -69,8 +70,9 @@ Depois do bootstrap, abra o painel, salve as credenciais de publicação do cana
 bun run test                   # vitest (run único)
 bun run test:coverage          # exige 100% de lines/functions/branches/statements
 bun run build                  # typecheck (tsc --noEmit); não há bundle
-bun --cwd web run test     # testes do painel
-bun --cwd web run build    # tsc -b + vite build
+bun run --cwd web test     # testes do painel
+bun run --cwd web build    # tsc -b + vite build
+bun run web:build          # atalho para o build do painel
 ```
 
 Não há linter dedicado; o gate estático é o typecheck TypeScript.
@@ -83,11 +85,12 @@ Screenshot pendente: o painel exige PostgreSQL, `ADMIN_API_TOKEN` e chave de cri
 
 | Workflow | O que checa |
 |---|---|
-| `validate.yml` | PRs e push em main/master: bloqueia arquivos de segredo versionados, gitleaks, `bun install --frozen-lockfile`, `bun run build` (typecheck) e `bun run test:coverage` (100%) |
+| `validate.yml` | PRs e push em main/master: bloqueia arquivos de segredo versionados, gitleaks, `bun install --frozen-lockfile`, `bun run build` (typecheck), `bun run test` (Bun) e `bun run test:coverage` (Node, 100%) |
+| `central-validate.yml` | PRs: validação central via `juninmd/base-actions` (inclui FFmpeg para os testes de render) |
 | `security.yml` | Gitleaks via workflow reutilizável (push em main/master e manual) |
+| `sast.yml` | Semgrep SAST via workflow reutilizável (push em main/master e manual; ainda não bloqueante) |
 | `deploy.yml` | Build e push da imagem Docker no GHCR a cada push em main/master |
 | `update-yt-dlp.yml` | Diário: atualiza a versão do yt-dlp em `tests/yt-download` |
-| `dependabot-automerge.yml` | Auto-merge de PRs Dependabot não-major após os checks |
 | `release-drafter.yml` | Mantém o rascunho de release |
 
 ## Deploy
