@@ -18,6 +18,10 @@ vi.mock("nanoid", () => ({
   nanoid: () => "test-job-id",
 }));
 
+vi.mock("node:dns/promises", () => ({
+  lookup: vi.fn().mockResolvedValue([{ address: "142.250.0.1", family: 4 }]),
+}));
+
 vi.mock("node:fs", () => ({
   default: {
     existsSync: vi.fn(),
