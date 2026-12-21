@@ -17,6 +17,7 @@ const rawArgs = process.argv.slice(2);
 const sepIndex = rawArgs.indexOf("--");
 const args = sepIndex === -1 ? rawArgs : [...rawArgs.slice(0, sepIndex), ...rawArgs.slice(sepIndex + 1)];
 const command = args[0];
+const HELP_FLAGS = new Set(["--help", "-h"]);
 
 /** PORT válido ou erro claro (#330): NaN/faixa inválida não vira servidor. */
 export function parsePort(raw: string | undefined): number {
@@ -144,8 +145,8 @@ Environment Variables:
   See .env.example for all configuration options.
 `);
       // Comando inválido é erro (#330): CronJob/CI não podem ler ajuda como sucesso.
-      // Sem comando (ajuda pedida explicitamente) continua exit 0.
-      if (command !== undefined) process.exitCode = 1;
+      // Ajuda pedida explicitamente (--help/-h) é sucesso; qualquer outro comando é erro.
+      if (command !== undefined && !HELP_FLAGS.has(command)) process.exitCode = 1;
       break;
     }
   }
