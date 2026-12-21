@@ -1,11 +1,6 @@
-
-
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 export interface ChannelFeedback {
   topTitles: string[];
@@ -41,7 +36,7 @@ export async function getChannelFeedback(config: PipelineConfig): Promise<Channe
 
   let data: ChannelFeedback | null = null;
   try {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await runBinary(
       "yt-dlp",
       [
         "--flat-playlist", "--playlist-items", "1:60",

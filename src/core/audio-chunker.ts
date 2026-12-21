@@ -1,11 +1,7 @@
-
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { ffmpegBin } from "./ffmpeg-bin.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 export const AUDIO_CHUNK_DURATION_SEC = 2 * 60;
 const MIN_AUDIO_CHUNK_DURATION_SEC = 30;
@@ -40,7 +36,7 @@ export async function splitAudioIntoChunks(
     const chunkPath = path.join(outputDir, `chunk_${String(idx).padStart(3, "0")}${ext}`);
     const duration = Math.min(chunkDurationSec, totalDurationSec - offsetSec);
 
-    await execFileAsync(ffmpegBin(), [
+    await runBinary(ffmpegBin(), [
       "-y", "-hide_banner", "-nostdin", "-i", audioPath,
       "-ss", String(offsetSec),
       "-t", String(duration),

@@ -1,12 +1,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Pool } from "pg";
+import type { SqlClient } from "./control-plane-db.js";
 import { queryRows, withTransaction } from "./control-plane-db.js";
 import { logger } from "./logger.js";
 
 const MIGRATIONS_DIR = path.resolve("db/migrations");
 
-export async function runControlPlaneMigrations(db: any): Promise<void> {
+export async function runControlPlaneMigrations(db: SqlClient): Promise<void> {
   await db.query(`
     CREATE TABLE IF NOT EXISTS control_plane_migrations (
       name TEXT PRIMARY KEY,

@@ -3,6 +3,7 @@ import { google } from "googleapis";
 import { logger } from "../core/logger.js";
 import type { AdminDeps } from "./admin-helpers.js";
 import { verifyState } from "../core/oauth-state.js";
+import { sendTelegramText } from "../core/telegram-client.js";
 import { escapeHtml } from "./html-escape.js";
 
 function getYouTubeOAuth2Client(clientId: string, clientSecret: string, redirectUri: string) {
@@ -84,10 +85,8 @@ export function registerYouTubeOAuthCallbackRoute(app: Hono, deps: AdminDeps): v
       try {
         const resolved = await resolver.resolveRunConfig(`notify-${channelId}`, channelId);
         if (resolved.telegramAccount?.token && resolved.telegramAccount?.accountIdentifier) {
-          const { Bot } = await import("grammy");
-          const bot = new Bot(resolved.telegramAccount.token);
           const message = `✅ <b>Token do YouTube atualizado com sucesso!</b>\n\nCanal: ${escapeHtml(resolved.channel.name)}\nConta: ${escapeHtml(youtubeAccount.label)}\n\nAgora os uploads para o YouTube devem funcionar normalmente.`;
-          await bot.api.sendMessage(resolved.telegramAccount.accountIdentifier, message, { parse_mode: "HTML" });
+          await sendTelegramText(resolved.telegramAccount.token, resolved.telegramAccount.accountIdentifier, message);
         }
       } catch (notifyError) {
         logger.warn({ error: notifyError }, "Failed to send Telegram notification");

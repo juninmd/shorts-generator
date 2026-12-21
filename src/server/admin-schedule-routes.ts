@@ -5,6 +5,7 @@ import { logger } from "../core/logger.js";
 import { channelIdSchema } from "./admin-schemas.js";
 import { scheduleEntrySchema } from "./admin-cut-schemas.js";
 import type { AdminDeps } from "./admin-helpers.js";
+import { parseParam, parseBody } from "./validation.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -17,23 +18,17 @@ export function registerScheduleRoutes(admin: Hono, deps: AdminDeps): void {
   const { scheduleRepository, cutsRepository } = deps;
 
   admin.get("/channels/:channelId/schedule", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
-    const range = scheduleRangeSchema.safeParse({ from: c.req.query("from"), to: c.req.query("to") });
-    if (!range.success) {
-      return c.json({ error: "Invalid request", details: range.error.flatten() }, 400);
-    }
-    const from = range.data.from ?? new Date().toISOString();
-    const to = range.data.to ?? new Date(Date.parse(from) + 7 * DAY_MS).toISOString();
+    const channelId = parseParam(c, "channelId", channelIdSchema);
+    const range = scheduleRangeSchema.parse({ from: c.req.query("from"), to: c.req.query("to") });
+    const from = range.from ?? new Date().toISOString();
+    const to = range.to ?? new Date(Date.parse(from) + 7 * DAY_MS).toISOString();
     return c.json(await scheduleRepository.listEntries(channelId, from, to));
   });
 
   admin.post("/channels/:channelId/schedule", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
-    const parsed = scheduleEntrySchema.safeParse(await c.req.json());
-    if (!parsed.success) {
-      return c.json({ error: "Invalid request", details: parsed.error.flatten() }, 400);
-    }
-    const cutId = parsed.data.cutId ?? null;
+    const channelId = parseParam(c, "channelId", channelIdSchema);
+    const parsed = await parseBody(c, scheduleEntrySchema);
+    const cutId = parsed.cutId ?? null;
     if (cutId) {
       const cuts = await cutsRepository.listCuts(channelId);
       if (!cuts.some((cut) => cut.id === cutId)) {
@@ -45,8 +40,8 @@ export function registerScheduleRoutes(admin: Hono, deps: AdminDeps): void {
       id,
       channelId,
       cutId,
-      kind: parsed.data.kind,
-      runAt: parsed.data.runAt,
+      kind: parsed.kind,
+      runAt: parsed.runAt,
       createdAt: new Date().toISOString(),
     });
     logger.info({ channelId, action: "schedule-create" }, "Schedule entry saved");
@@ -54,7 +49,7 @@ export function registerScheduleRoutes(admin: Hono, deps: AdminDeps): void {
   });
 
   admin.delete("/channels/:channelId/schedule/:entryId", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
+    const channelId = parseParam(c, "channelId", channelIdSchema);
     const removed = await scheduleRepository.deleteEntry(channelId, c.req.param("entryId"));
     if (!removed) {
       return c.json({ error: "Schedule entry not found" }, 404);

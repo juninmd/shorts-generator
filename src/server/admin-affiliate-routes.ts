@@ -4,6 +4,7 @@ import { z } from "zod";
 import { logger } from "../core/logger.js";
 import { channelIdSchema } from "./admin-schemas.js";
 import type { AdminDeps } from "./admin-helpers.js";
+import { parseParam, parseBody } from "./validation.js";
 
 const affiliateLinkSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -21,17 +22,14 @@ export function registerAffiliateRoutes(admin: Hono, deps: AdminDeps): void {
   });
 
   admin.post("/affiliate-links", async (c) => {
-    const parsed = affiliateLinkSchema.safeParse(await c.req.json());
-    if (!parsed.success) {
-      return c.json({ error: "Invalid request", details: parsed.error.flatten() }, 400);
-    }
+    const parsed = await parseBody(c, affiliateLinkSchema);
     const id = randomUUID();
     const created = await affiliateRepository.addGlobalLink({
       id,
-      name: parsed.data.name,
-      url: parsed.data.url,
+      name: parsed.name,
+      url: parsed.url,
       active: true,
-      position: parsed.data.position ?? 0,
+      position: parsed.position ?? 0,
       createdAt: new Date().toISOString(),
     });
     if (!created) return c.json({ error: "Link already registered" }, 409);
@@ -40,11 +38,8 @@ export function registerAffiliateRoutes(admin: Hono, deps: AdminDeps): void {
   });
 
   admin.patch("/affiliate-links/:linkId", async (c) => {
-    const parsed = activeSchema.safeParse(await c.req.json());
-    if (!parsed.success) {
-      return c.json({ error: "Invalid request", details: parsed.error.flatten() }, 400);
-    }
-    const updated = await affiliateRepository.setGlobalActive(c.req.param("linkId"), parsed.data.active);
+    const parsed = await parseBody(c, activeSchema);
+    const updated = await affiliateRepository.setGlobalActive(c.req.param("linkId"), parsed.active);
     return updated ? c.json({ status: "ok" }) : c.json({ error: "Link not found" }, 404);
   });
 
@@ -56,24 +51,21 @@ export function registerAffiliateRoutes(admin: Hono, deps: AdminDeps): void {
   });
 
   admin.get("/channels/:channelId/affiliate-links", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
+    const channelId = parseParam(c, "channelId", channelIdSchema);
     return c.json(await affiliateRepository.listLinks(channelId));
   });
 
   admin.post("/channels/:channelId/affiliate-links", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
-    const parsed = affiliateLinkSchema.safeParse(await c.req.json());
-    if (!parsed.success) {
-      return c.json({ error: "Invalid request", details: parsed.error.flatten() }, 400);
-    }
+    const channelId = parseParam(c, "channelId", channelIdSchema);
+    const parsed = await parseBody(c, affiliateLinkSchema);
     const id = randomUUID();
     const created = await affiliateRepository.addLink({
       id,
       channelId,
-      name: parsed.data.name,
-      url: parsed.data.url,
+      name: parsed.name,
+      url: parsed.url,
       active: true,
-      position: parsed.data.position ?? 0,
+      position: parsed.position ?? 0,
       createdAt: new Date().toISOString(),
     });
     if (!created) return c.json({ error: "Link already registered" }, 409);
@@ -82,17 +74,14 @@ export function registerAffiliateRoutes(admin: Hono, deps: AdminDeps): void {
   });
 
   admin.patch("/channels/:channelId/affiliate-links/:linkId", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
-    const parsed = activeSchema.safeParse(await c.req.json());
-    if (!parsed.success) {
-      return c.json({ error: "Invalid request", details: parsed.error.flatten() }, 400);
-    }
-    const updated = await affiliateRepository.setActive(channelId, c.req.param("linkId"), parsed.data.active);
+    const channelId = parseParam(c, "channelId", channelIdSchema);
+    const parsed = await parseBody(c, activeSchema);
+    const updated = await affiliateRepository.setActive(channelId, c.req.param("linkId"), parsed.active);
     return updated ? c.json({ status: "ok" }) : c.json({ error: "Link not found" }, 404);
   });
 
   admin.delete("/channels/:channelId/affiliate-links/:linkId", async (c) => {
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
+    const channelId = parseParam(c, "channelId", channelIdSchema);
     const removed = await affiliateRepository.deleteLink(channelId, c.req.param("linkId"));
     if (!removed) return c.json({ error: "Link not found" }, 404);
     logger.info({ channelId, action: "affiliate-delete" }, "Affiliate link removed");

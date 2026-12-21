@@ -1,9 +1,6 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { ffmpegBin } from "./ffmpeg-bin.js";
 import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 /**
  * HDR → SDR for a BT.709 delivery (ffmpeg-skill `color.py --to-sdr`): a PQ or
@@ -46,10 +43,8 @@ export function resetTonemapCache(): void {
 export async function supportsTonemap(): Promise<boolean> {
   if (tonemapSupport !== undefined) return tonemapSupport;
   try {
-    const { stdout } = await execFileAsync(ffmpegBin(), ["-hide_banner", "-filters"], {
+    const { stdout } = await runBinary(ffmpegBin(), ["-hide_banner", "-filters"], {
       maxBuffer: 8 * 1024 * 1024,
-      timeout: ffmpegTimeoutMs(),
-      killSignal: "SIGKILL",
     });
     const supported = hasTonemapFilters(String(stdout));
     // A readable listing is the answer for this binary (either way); a failed listing

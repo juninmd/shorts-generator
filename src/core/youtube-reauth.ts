@@ -1,7 +1,8 @@
 
 
 import { google } from "googleapis";
-import { Bot, InlineKeyboard } from "grammy";
+import { InlineKeyboard } from "grammy";
+import { sendTelegramText } from "./telegram-client.js";
 import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
 
@@ -50,7 +51,6 @@ export async function sendReauthAlert(
 ): Promise<void> {
   if (!config.telegramBotToken || !config.telegramChatId) return;
 
-  const bot = new Bot(config.telegramBotToken);
   const name = channelName || channelId;
   const message = [
     `🔑 <b>TOKEN YOUTUBE EXPIRADO</b>`,
@@ -65,8 +65,7 @@ export async function sendReauthAlert(
   const keyboard = new InlineKeyboard().url("🔗 Autorizar YouTube", authUrl);
 
   try {
-    await bot.api.sendMessage(config.telegramChatId, message, {
-      parse_mode: "HTML",
+    await sendTelegramText(config.telegramBotToken, config.telegramChatId, message, {
       link_preview_options: { is_disabled: true },
       reply_markup: keyboard,
     });

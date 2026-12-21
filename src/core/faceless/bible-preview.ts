@@ -1,9 +1,9 @@
 import fs from "node:fs";
-import { InputFile } from "grammy";
 import { buildApprovalKeyboard, previewId } from "./bible-approval.js";
 import type { PipelineConfig } from "../../types.js";
 import { logger } from "../logger.js";
 import { getBot } from "../telegram-bot.js";
+import { sendTelegramVideo } from "../telegram-client.js";
 import { escapeHtml, escapeHtmlWithin } from "../telegram-formatting.js";
 import { addCommentToVideo, extractYouTubeVideoId } from "../youtube-comment.service.js";
 import { uploadToYouTube } from "../youtube.service.js";
@@ -16,8 +16,7 @@ const sidecarPath = (videoPath: string) => videoPath.replace(/\.mp4$/i, "") + ".
 export async function sendBiblePreview(meta: BibleShortMeta, config: PipelineConfig): Promise<string> {
   const file = sidecarPath(meta.videoPath);
   fs.writeFileSync(file, JSON.stringify(meta, null, 2));
-  const bot = getBot(config);
-  if (!bot) {
+  if (!getBot(config)) {
     logger.warn("Telegram não configurado — prévia salva só no sidecar");
     return file;
   }
@@ -31,8 +30,8 @@ export async function sendBiblePreview(meta: BibleShortMeta, config: PipelineCon
   ].join("\n");
   const budget = CAPTION_MAX_CHARS - head.length - "\n<i></i>\n\n👇 Use os botões abaixo para aprovar".length;
   const caption = `${head}\n<i>${escapeHtmlWithin(meta.commentText, budget)}</i>\n\n👇 Use os botões abaixo para aprovar`;
-  await bot.api.sendVideo(config.telegramChatId!, new InputFile(meta.videoPath), {
-    caption, parse_mode: "HTML", supports_streaming: true, reply_markup: buildApprovalKeyboard(previewId(meta.videoPath)),
+  await sendTelegramVideo(config.telegramBotToken!, config.telegramChatId!, meta.videoPath, {
+    caption, reply_markup: buildApprovalKeyboard(previewId(meta.videoPath)),
   });
   return file;
 }

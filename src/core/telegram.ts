@@ -1,12 +1,12 @@
 
 
-import { InputFile } from "grammy";
 import fs from "node:fs";
 import type { GeneratedShort, PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
 import { withRetry } from "./retry-backoff.js";
 import { buildPresenterTitle } from "./presenter-title.js";
 import { getBot, sendTelegramMessage } from "./telegram-bot.js";
+import { sendTelegramVideo } from "./telegram-client.js";
 import { escapeHtml, escapeHtmlWithin, formatScoreBreakdown } from "./telegram-formatting.js";
 
 /** Telegram allows 1024 caption characters; 1000 leaves room for entity counting. */
@@ -20,8 +20,7 @@ export async function sendFullVideoToTelegram(
   config: PipelineConfig,
   youtubeOutputUrl?: string | null,
 ): Promise<number | undefined> {
-  const bot = getBot(config);
-  if (!bot) {
+  if (!getBot(config)) {
     logger.warn("Telegram not configured, skipping upload");
     return undefined;
   }
@@ -53,9 +52,8 @@ export async function sendFullVideoToTelegram(
       return msg?.message_id;
     }
 
-    const videoFile = new InputFile(video.filePath);
     const msg = await withRetry(
-      () => bot.api.sendVideo(config.telegramChatId!, videoFile, { caption, parse_mode: "HTML", supports_streaming: true }),
+      () => sendTelegramVideo(config.telegramBotToken!, config.telegramChatId!, video.filePath, { caption }),
       { maxAttempts: 2, baseDelayMs: 1000, logMessage: "Telegram sendVideo failed, retrying..." },
     );
     return msg.message_id;
@@ -71,8 +69,7 @@ export async function sendToTelegram(
   youtubeUrl?: string | null,
   pendingRateLimit?: boolean
 ): Promise<number | undefined> {
-  const bot = getBot(config);
-  if (!bot) return undefined;
+  if (!getBot(config)) return undefined;
 
   // Provide fallback for tests that don't pass a proper ShortClip nested object.
 
@@ -115,9 +112,8 @@ export async function sendToTelegram(
       return msg?.message_id;
     }
 
-    const videoFile = new InputFile(short.outputPath);
     const msg = await withRetry(
-      () => bot.api.sendVideo(config.telegramChatId!, videoFile, { caption: finalCaption, parse_mode: "HTML", supports_streaming: true }),
+      () => sendTelegramVideo(config.telegramBotToken!, config.telegramChatId!, short.outputPath, { caption: finalCaption }),
       { maxAttempts: 2, baseDelayMs: 1000, logMessage: "Telegram sendVideo failed, retrying..." },
     );
 

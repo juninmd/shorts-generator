@@ -1,5 +1,3 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import {
   checkDelivery,
   deliveryWarnings,
@@ -9,10 +7,8 @@ import {
 } from "./delivery-check.js";
 import { activeDeliverySpec, type DeliverySpec } from "./delivery-spec.js";
 import { ffprobeBin } from "./ffmpeg-bin.js";
-import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
 import { logger } from "./logger.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 export type ShortProbeMetadata = ProbeMetadata;
 
@@ -24,12 +20,12 @@ const PROBE_ENTRIES = [
 
 /** Probe a rendered file once and return every property the delivery gate checks. */
 export async function probeRenderedShort(filePath: string): Promise<ProbeMetadata> {
-  const { stdout } = await execFileAsync(ffprobeBin(), [
+  const { stdout } = await runBinary(ffprobeBin(), [
     "-v", "error",
     "-show_entries", `format=duration:stream=${PROBE_ENTRIES}`,
     "-of", "json",
     filePath,
-  ], { maxBuffer: 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" });
+  ], { maxBuffer: 1024 * 1024,  });
   return JSON.parse(stdout) as ProbeMetadata;
 }
 

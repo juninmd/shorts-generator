@@ -84,7 +84,9 @@ export async function getVideoInfo(url: string): Promise<VideoInfo | null> {
             // String literals match first so NA inside titles/descriptions is kept
             raw = JSON.parse(trimmed.replace(/("(?:[^"\\]|\\.)*")|([:,]\s*)NA\b/g, (m, str: string | undefined, pre: string | undefined) => str ?? `${pre}null`));
             break;
-          } catch { }
+          } catch (err) {
+            logger.debug({ err }, "Candidate JSON rejected; trying the next strategy");
+          }
         }
       }
 

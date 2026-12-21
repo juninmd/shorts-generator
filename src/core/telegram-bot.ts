@@ -1,8 +1,8 @@
-
 import { Bot } from "grammy";
 import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
 import { withRetry } from "./retry-backoff.js";
+import { sendTelegramText } from "./telegram-client.js";
 
 export function getBot(config: PipelineConfig): Bot | null {
   if (!config.telegramBotToken || !config.telegramChatId) return null;
@@ -14,11 +14,10 @@ export async function sendTelegramMessage(
   text: string,
   options?: any
 ) {
-  const bot = getBot(config);
-  if (!bot) return null;
+  if (!getBot(config)) return null;
 
   return withRetry(
-    () => bot.api.sendMessage(config.telegramChatId!, text, { parse_mode: "HTML", ...options }),
+    () => sendTelegramText(config.telegramBotToken!, config.telegramChatId!, text, options),
     { maxAttempts: 3, baseDelayMs: 2000, logMessage: "Telegram message sending failed, retrying..." }
   );
 }

@@ -17,12 +17,12 @@ import type { PipelineConfig, PipelineProgress } from "../types.js";
 export async function runManagedChannel(channelId: string, baseConfig = loadConfig(), overrides?: Partial<PipelineConfig>): Promise<void> {
   const controlPlaneConfig = loadControlPlaneConfig();
   const db = getControlPlanePool(controlPlaneConfig);
-  const repository = new ChannelBundleRepository(db as any);
-  const runRepository = new ManagedRunRepository(db as any);
-  const resolver = new ChannelConfigResolver(repository, createSecretStore(controlPlaneConfig), new ChannelAffiliateRepository(db as any));
+  const repository = new ChannelBundleRepository(db);
+  const runRepository = new ManagedRunRepository(db);
+  const resolver = new ChannelConfigResolver(repository, createSecretStore(controlPlaneConfig), new ChannelAffiliateRepository(db));
   const runId = randomUUID();
 
-  await runControlPlaneMigrations(db as any);
+  await runControlPlaneMigrations(db);
   const resolved = await resolver.resolveRunConfig(runId, channelId);
   const config = buildManagedPipelineConfig(baseConfig, runId, resolved, overrides);
 
@@ -53,12 +53,12 @@ export async function runManagedChannel(channelId: string, baseConfig = loadConf
 export async function runQuizManagedChannel(channelId: string, quizTopic?: string, baseConfig = loadConfig()): Promise<void> {
   const controlPlaneConfig = loadControlPlaneConfig();
   const db = getControlPlanePool(controlPlaneConfig);
-  const repository = new ChannelBundleRepository(db as any);
-  const runRepository = new ManagedRunRepository(db as any);
-  const resolver = new ChannelConfigResolver(repository, createSecretStore(controlPlaneConfig), new ChannelAffiliateRepository(db as any));
+  const repository = new ChannelBundleRepository(db);
+  const runRepository = new ManagedRunRepository(db);
+  const resolver = new ChannelConfigResolver(repository, createSecretStore(controlPlaneConfig), new ChannelAffiliateRepository(db));
   const runId = randomUUID();
 
-  await runControlPlaneMigrations(db as any);
+  await runControlPlaneMigrations(db);
   const resolved = await resolver.resolveRunConfig(runId, channelId);
   const config = buildManagedPipelineConfig(baseConfig, runId, resolved);
 

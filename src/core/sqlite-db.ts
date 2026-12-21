@@ -4,7 +4,7 @@ import { DatabaseConnectionConfig, SqlClient } from "./control-plane-db.js";
 import { logger } from "./logger.js";
 import Database from "better-sqlite3";
 
-function toSqliteValue(p: any): any {
+function toSqliteValue(p: unknown): unknown {
   if (typeof p === "boolean") return p ? 1 : 0;
   if (typeof p === "object" && p !== null && !(p instanceof Buffer)) return JSON.stringify(p);
   return p;

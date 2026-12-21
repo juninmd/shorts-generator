@@ -1,13 +1,10 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { TranscriptWord } from "../../types.js";
 import type { ComicChapter, NarratedChapter } from "./comic-types.js";
 import { logger } from "../logger.js";
 import { getVideoDuration } from "../video-processor.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "../run-binary.js";
 
 export type TtsEngine = "edge" | "kokoro";
 
@@ -52,7 +49,7 @@ export async function narrateChapter(
 
   const python = process.env.PYTHON_BIN || "python";
   logger.info({ chapterId: chapter.id, engine, voice }, "Synthesizing chapter narration");
-  await execFileAsync(python, [script, textPath, audioPath, wordsPath, voice], {
+  await runBinary(python, [script, textPath, audioPath, wordsPath, voice], {
     timeout: timeoutMs,
     maxBuffer: 8 * 1024 * 1024,
   });

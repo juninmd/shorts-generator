@@ -1,9 +1,5 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { ffmpegBin } from "./ffmpeg-bin.js";
-import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 /** Timestamps (seconds from the section start) of the camera cuts in showinfo's log. */
 export function parseSceneTimes(log: string): number[] {
@@ -20,10 +16,10 @@ export async function detectSceneChanges(
   duration: number,
 ): Promise<number[]> {
   try {
-    const { stderr } = await execFileAsync(ffmpegBin(), [
+    const { stderr } = await runBinary(ffmpegBin(), [
       "-v", "info", "-ss", String(startTime), "-t", String(duration), "-i", inputPath,
       "-vf", "select='gt(scene,0.3)',showinfo", "-an", "-f", "null", "-",
-    ], { maxBuffer: 32 * 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" });
+    ], { maxBuffer: 32 * 1024 * 1024,  });
     return parseSceneTimes(String(stderr));
   } catch {
     return [];

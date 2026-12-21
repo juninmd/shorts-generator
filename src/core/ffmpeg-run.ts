@@ -1,12 +1,9 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
-import { promisify } from "node:util";
 import { buildFontEnv } from "./ffmpeg-env.js";
 import { ffmpegBin } from "./ffmpeg-bin.js";
 import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
-import { currentSignal } from "./run-context.js";
+import { runBinary } from "./run-binary.js";
 
-const execFileAsync = promisify(execFile);
 const STDERR_TAIL = 2000;
 
 export { ffmpegTimeoutMs };
@@ -64,12 +61,10 @@ export async function runFfmpeg(args: string[], options: FfmpegRunOptions = {}):
   const timeoutMs = ffmpegTimeoutMs();
   const startedAt = Date.now();
   try {
-    const { stderr } = await execFileAsync(bin, [...ffmpegBaseArgs(), ...args], {
+    const { stderr } = await runBinary(bin, [...ffmpegBaseArgs(), ...args], {
       env: buildFontEnv(),
       maxBuffer: options.maxBufferBytes ?? 100 * 1024 * 1024,
       timeout: timeoutMs,
-      killSignal: "SIGKILL",
-      signal: currentSignal(),
     });
     return { stderr: String(stderr ?? ""), durationMs: Date.now() - startedAt };
   } catch (error) {

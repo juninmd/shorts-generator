@@ -1,4 +1,4 @@
-import type { PoolClient } from "pg";
+import type { SqlClient } from "./control-plane-db.js";
 import type {
   ChannelFocus,
   FocusKey,
@@ -52,7 +52,7 @@ export type AccountRow = {
 };
 
 export async function replaceChildren<T>(
-  client: PoolClient,
+  client: SqlClient,
   table: "channel_focuses" | "source_targets",
   channelId: string,
   values: readonly T[],

@@ -1,3 +1,4 @@
+import type { TransactionalDb } from "./control-plane-db.js";
 
 import type { Pool, PoolClient } from "pg";
 import type {
@@ -12,7 +13,7 @@ import type {
 import { queryRows, withTransaction } from "./control-plane-db.js";
 import { replaceChildren, buildBundle, type ChannelRow, type ProfileRow, type FocusRow, type SourceRow, type AccountRow } from "./channel-bundle-db.js";
 export class ChannelBundleRepository {
-  constructor(private readonly db: any) {}
+  constructor(private readonly db: TransactionalDb) {}
   async listBundles(): Promise<readonly ManagedChannelBundle[]> {
     const channels = await queryRows<ChannelRow>(this.db, "SELECT * FROM managed_channels ORDER BY name ASC");
     return this.loadBundles(channels.map((channel) => channel.id), channels);

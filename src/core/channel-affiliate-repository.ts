@@ -1,3 +1,4 @@
+import type { TransactionalDb } from "./control-plane-db.js";
 import { queryRows } from "./control-plane-db.js";
 import type { AffiliateLink } from "./affiliate-links.js";
 
@@ -56,7 +57,7 @@ const toGlobalLink = (r: GlobalRow): GlobalAffiliateLink => ({
 });
 
 export class ChannelAffiliateRepository {
-  constructor(private readonly db: any) {}
+  constructor(private readonly db: TransactionalDb) {}
 
   async listLinks(channelId: string): Promise<readonly ChannelAffiliateLink[]> {
     const rows = await queryRows<Row>(

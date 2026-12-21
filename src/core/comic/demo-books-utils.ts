@@ -1,12 +1,9 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { ComicBook } from "./comic-types.js";
 import { buildFontEnv } from "../ffmpeg-env.js";
 import { ffmpegBin } from "../ffmpeg-bin.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "../run-binary.js";
 
 export interface DemoChapter {
   id: string;
@@ -32,7 +29,7 @@ export async function buildColorCardBook(
       "-frames:v", "1",
       imagePath,
     ];
-    await execFileAsync(ffmpegBin(), args, { maxBuffer: 8 * 1024 * 1024, env: buildFontEnv() });
+    await runBinary(ffmpegBin(), args, { maxBuffer: 8 * 1024 * 1024, env: buildFontEnv() });
   }
 
   return {

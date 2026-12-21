@@ -92,6 +92,15 @@ describe('youtube-info', () => {
       expect(info).toBeNull();
     });
 
+    it('falls back to an earlier JSON line when the last one is malformed', async () => {
+      vi.mocked(execYtDlp).mockResolvedValue({
+        stdout: '{"id": "123", "duration": 5}\n{"id": broken}',
+        stderr: ''
+      } as any);
+      const info = await getVideoInfo('https://youtube.com/watch?v=123');
+      expect(info?.duration).toBe(5);
+    });
+
     it('handles NA replacement correctly', async () => {
       vi.mocked(execYtDlp).mockResolvedValue({
         stdout: '{"id": "123", "duration": NA}',
