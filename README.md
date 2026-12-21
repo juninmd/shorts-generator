@@ -77,21 +77,26 @@ bun run web:build          # atalho para o build do painel
 
 Não há linter dedicado; o gate estático é o typecheck TypeScript.
 
-## Screenshot
+## Evidência visual
 
-Screenshot pendente: o painel exige PostgreSQL, `ADMIN_API_TOKEN` e chave de criptografia, que não foram provisionados no ambiente de documentação.
+![Guardrails juninmd/base-actions@main](docs/evidence/base-actions-guardrails.png)
+
+O painel web em si não é capturado aqui porque exige PostgreSQL, `ADMIN_API_TOKEN` e chave de criptografia provisionados; a imagem acima registra a verificação real dos guardrails de CI neste branch.
 
 ## Gates de CI (`.github/workflows`)
+
+Os gates usam os workflows reutilizáveis de `juninmd/base-actions@main` (`validate`, `security-scan`, `sast`, `comments-scan` e `release-drafter`). Higiene aplicada em todos os workflows: `permissions:` explícito no topo (menor privilégio), `timeout-minutes` nos jobs com runner, `concurrency` com `cancel-in-progress` nos fluxos de PR e actions de terceiros fixadas por SHA completo de 40 caracteres com a tag comentada. O `comments-scan.yml` roda apenas por eventos de texto (issues, PRs, reviews e comentários) e `workflow_dispatch`, sem cron próprio.
 
 | Workflow | O que checa |
 |---|---|
 | `validate.yml` | PRs e push em main/master: bloqueia arquivos de segredo versionados, gitleaks, `bun install --frozen-lockfile`, `bun run build` (typecheck), `bun run test` (Bun) e `bun run test:coverage` (Node, 100%) |
-| `central-validate.yml` | PRs: validação central via `juninmd/base-actions` (inclui FFmpeg para os testes de render) |
-| `security.yml` | Gitleaks via workflow reutilizável (push em main/master e manual) |
-| `sast.yml` | Semgrep SAST via workflow reutilizável (push em main/master e manual; ainda não bloqueante) |
-| `deploy.yml` | Build e push da imagem Docker no GHCR a cada push em main/master |
+| `central-validate.yml` | PRs: validação central via `reusable-validate.yml@main` (inclui FFmpeg para os testes de render) |
+| `security.yml` | Gitleaks/TruffleHog via `reusable-security-scan.yml@main` (push em main/master e manual) |
+| `sast.yml` | SAST via `reusable-sast.yml@main` (push em main/master e manual; Semgrep ainda não bloqueante) |
+| `comments-scan.yml` | Varredura de segredos em issues, PRs, reviews e comentários via `reusable-comments-scan.yml@main`; sem cron, só eventos + dispatch |
+| `deploy.yml` | Build e push da imagem Docker no GHCR a cada push em main/master via `reusable-docker-build.yml@main` |
 | `update-yt-dlp.yml` | Diário: atualiza a versão do yt-dlp em `tests/yt-download` |
-| `release-drafter.yml` | Mantém o rascunho de release |
+| `release-drafter.yml` | Mantém o rascunho de release e labels em PRs via `reusable-release-drafter.yml@main` |
 
 ## Deploy
 
