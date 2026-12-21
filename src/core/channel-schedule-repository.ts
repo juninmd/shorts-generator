@@ -1,3 +1,4 @@
+import type { TransactionalDb } from "./control-plane-db.js";
 import { queryRows } from "./control-plane-db.js";
 
 export interface ScheduleEntry {
@@ -28,7 +29,7 @@ const toEntry = (row: ScheduleRow): ScheduleEntry => ({
 });
 
 export class ChannelScheduleRepository {
-  constructor(private readonly db: any) {}
+  constructor(private readonly db: TransactionalDb) {}
 
   async listEntries(channelId: string, fromIso: string, toIso: string): Promise<readonly ScheduleEntry[]> {
     const rows = await queryRows<ScheduleRow>(

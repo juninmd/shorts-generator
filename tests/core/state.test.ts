@@ -17,7 +17,7 @@ import { getOptionalPool, queryRows } from "../../src/core/control-plane-db.js";
 
 vi.mock("node:fs");
 vi.mock("../../src/core/logger.js", () => ({
-  logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn() },
+  logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
 const mockPool = {

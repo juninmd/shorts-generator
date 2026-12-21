@@ -1,3 +1,4 @@
+import type { TransactionalDb } from "./control-plane-db.js";
 import type { Pool } from "pg";
 import type { PipelineProgress, PipelineResult } from "../types.js";
 import { queryRows } from "./control-plane-db.js";
@@ -27,7 +28,7 @@ interface RunRow {
 }
 
 export class ManagedRunRepository {
-  constructor(private readonly db: any) {}
+  constructor(private readonly db: TransactionalDb) {}
 
   async createRun(runId: string, channelId: string, requestedBy: string, snapshot: unknown): Promise<void> {
     await this.db.query(

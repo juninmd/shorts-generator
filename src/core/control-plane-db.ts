@@ -35,13 +35,20 @@ export async function queryRows<Row extends QueryResultRow>(
   return result.rows;
 }
 
+/** A pool that can open a client (pg), or the local SQLite proxy that runs the transaction itself. */
+export type TransactionalDb = SqlClient & {
+  connect?: () => Promise<PoolClient>;
+  withTransaction?: <R>(work: (client: SqlClient) => Promise<R>) => Promise<R>;
+};
+
 export async function withTransaction<T>(
-  db: any,
-  work: (client: any) => Promise<T>,
+  db: TransactionalDb,
+  work: (client: SqlClient) => Promise<T>,
 ): Promise<T> {
   if (db.withTransaction) {
     return db.withTransaction(work);
   }
+  if (!db.connect) throw new Error("Database handle cannot open a transaction");
   const client = await db.connect();
   try {
     await client.query("BEGIN");

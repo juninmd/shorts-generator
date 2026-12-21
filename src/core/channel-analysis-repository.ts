@@ -1,3 +1,4 @@
+import type { TransactionalDb } from "./control-plane-db.js";
 import { queryRows } from "./control-plane-db.js";
 
 export interface SourceAnalysis {
@@ -31,7 +32,7 @@ interface AnalysisRow {
 }
 
 export class ChannelAnalysisRepository {
-  constructor(private readonly db: any) {}
+  constructor(private readonly db: TransactionalDb) {}
 
   async getAnalysis(channelId: string, sourceVideoId: string): Promise<SourceAnalysis | null> {
     const rows = await queryRows<AnalysisRow>(

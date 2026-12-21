@@ -63,7 +63,8 @@ function readDailyState(): DailyUploadState {
       const data = JSON.parse(fs.readFileSync(DAILY_UPLOADS_PATH, "utf-8")) as DailyUploadState;
       if (data.date === todayISO()) return data;
     }
-  } catch {
+  } catch (error) {
+    logger.warn({ error }, "Daily upload state unreadable; starting the day at zero");
   }
   return { date: todayISO(), count: 0 };
 }

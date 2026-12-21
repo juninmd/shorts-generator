@@ -1,3 +1,4 @@
+import type { TransactionalDb } from "./control-plane-db.js";
 import { queryRows } from "./control-plane-db.js";
 
 export interface ManualCut {
@@ -31,7 +32,7 @@ const toCut = (row: CutRow): ManualCut => ({
 });
 
 export class ChannelCutsRepository {
-  constructor(private readonly db: any) {}
+  constructor(private readonly db: TransactionalDb) {}
 
   async listCuts(channelId: string): Promise<readonly ManualCut[]> {
     const rows = await queryRows<CutRow>(
