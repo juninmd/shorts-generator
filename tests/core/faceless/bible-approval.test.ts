@@ -37,6 +37,7 @@ import {
   buildApprovalKeyboard, metaPathFor, previewId, publishApproved, registerApprovalHandlers, startBibleApproval,
 } from "../../../src/core/faceless/bible-approval.js";
 import { Bot } from "grammy";
+import { logger } from "../../../src/core/logger.js";
 
 const ctxFor = (action: string, chatId: number | null = 42) => ({
   match: [`bible:${action}:bible-abc`, action, "bible-abc"],
@@ -111,6 +112,18 @@ describe("approval callbacks", () => {
     expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({ text: "Publicando…" });
     expect(publish).toHaveBeenCalledWith(expect.stringMatching(/bible-abc\.publish\.json$/));
     expect(ctx.reply).toHaveBeenLastCalledWith("✅ Publicado: https://youtube.com/shorts/ok");
+  });
+
+  it("still reports the publish failure when the button restore is rejected too", async () => {
+    existsMock.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    publish.mockRejectedValueOnce(new Error("quota"));
+    const ctx = ctxFor("pub");
+    // First edit removes the buttons; the restore after the failure is rejected (message deleted meanwhile).
+    ctx.editMessageReplyMarkup.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("message to edit not found"));
+    await handlerFor()(ctx);
+    expect(ctx.reply).toHaveBeenLastCalledWith("❌ Falha ao publicar: quota");
+    expect(logger.error).toHaveBeenCalledWith(expect.objectContaining({ id: "bible-abc" }), "Bible preview publish failed");
+    expect(logger.warn).toHaveBeenCalledWith(expect.objectContaining({ id: "bible-abc" }), "Failed to restore approval buttons");
   });
 
   it("releases the marker and reports when publishing fails", async () => {
