@@ -4,6 +4,7 @@ import { logger } from "../core/logger.js";
 import { channelIdSchema } from "./admin-schemas.js";
 import { signState } from "../core/oauth-state.js";
 import type { AdminDeps } from "./admin-helpers.js";
+import { parseParam } from "./validation.js";
 
 function getYouTubeOAuth2Client(clientId: string, clientSecret: string, redirectUri: string) {
   return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
@@ -19,7 +20,7 @@ export function registerYouTubeAuthUrlRoute(admin: Hono, deps: AdminDeps): void 
 
   admin.get("/channels/:channelId/youtube/auth-url", async (c) => {
     const adminId = "system";
-    const channelId = channelIdSchema.parse(c.req.param("channelId"));
+    const channelId = parseParam(c, "channelId", channelIdSchema);
     try {
       const bundle = await repository.getBundle(channelId);
       if (!bundle) {

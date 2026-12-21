@@ -3,14 +3,11 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { nanoid } from "nanoid";
-import fs from "node:fs";
-import path from "node:path";
 import { z } from "zod";
 import { loadConfig } from "../core/config.js";
 import { runPipeline } from "../core/pipeline.js";
 import { logger } from "../core/logger.js";
 import { assertPublicUrl } from "../core/network-policy.js";
-import { videoFileResponse } from "./video-response.js";
 import { cancelJob } from "../core/run-context.js";
 import { startJob } from "./job-runner.js";
 import { registerAdminRoutes } from "./admin-routes.js";
@@ -18,6 +15,8 @@ import { registerDashboardRoutes } from "./dashboard-routes.js";
 import { registerSocialMediaRoutes } from "./social-media-routes.js";
 import { registerYoutubeOAuthRoutes } from "./youtube-oauth-routes.js";
 import { createApiTokenMiddleware } from "./auth-middleware.js";
+import { routeErrorResponse } from "./validation.js";
+import { registerShortsRoutes } from "./shorts-routes.js";
 import {
   createJob,
   getJob,
@@ -25,11 +24,12 @@ import {
   completeJob,
   failJob,
   listJobs,
-  getAllShorts,
   deleteJob,
 } from "./job-store.js";
 
 export const app = new Hono();
+
+app.onError(routeErrorResponse);
 
 const apiAllowedOrigins = (process.env.ADMIN_ALLOWED_ORIGINS ?? "http://localhost:5173")
   .split(",").map((o) => o.trim()).filter(Boolean);
@@ -49,9 +49,6 @@ const GenerateBodySchema = z.object({
   channels: z.array(z.string()).optional().default([]),
   videoLimit: z.number().int().positive().max(50).optional().default(3),
 });
-
-/** Video and clip ids are nanoid-like; anything else is a traversal attempt. */
-const SAFE_PATH_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 app.get("/api/health", (c) => c.json({ status: "ok", timestamp: new Date().toISOString() }));
 
@@ -131,29 +128,7 @@ app.delete("/api/jobs/:jobId", async (c) => {
   return c.json({ status: "deleted" });
 });
 
-app.get("/api/shorts/:videoId/:clipId", async (c) => {
-  const { videoId, clipId } = c.req.param();
-  // Hono decodes params: reject separators before they reach the filesystem.
-  if (!SAFE_PATH_ID.test(videoId) || !SAFE_PATH_ID.test(clipId)) {
-    return c.json({ error: "Short not found" }, 404);
-  }
-  const config = loadConfig();
-  const outputRoot = path.resolve(config.outputDir);
-  const filePath = path.resolve(outputRoot, videoId, `${clipId}.mp4`);
-
-  if (!filePath.startsWith(outputRoot + path.sep) || !fs.existsSync(filePath)) {
-    return c.json({ error: "Short not found" }, 404);
-  }
-
-  return videoFileResponse(filePath, {
-    "Content-Disposition": `attachment; filename="${clipId}.mp4"`,
-  });
-});
-
-app.get("/api/shorts", async (c) => {
-  return c.json(await getAllShorts());
-});
-
+registerShortsRoutes(app);
 registerAdminRoutes(app);
 registerDashboardRoutes(app);
 registerYoutubeOAuthRoutes(app);

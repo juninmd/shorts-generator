@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
+import { routeErrorResponse } from "../../src/server/validation.js";
 import { registerCutRoutes } from "../../src/server/admin-cut-routes.js";
 
 const validCut = { sourceVideoId: "abc123xyz", title: "Perdão", startSec: 10, endSec: 40 };
@@ -9,7 +10,7 @@ describe("Admin Cut Routes", () => {
   let deps: any;
 
   beforeEach(() => {
-    app = new Hono();
+    app = new Hono().onError(routeErrorResponse);
     deps = {
       cutsRepository: {
         listCuts: vi.fn().mockResolvedValue([{ id: "c1" }]),

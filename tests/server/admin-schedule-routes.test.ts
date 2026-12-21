@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
+import { routeErrorResponse } from "../../src/server/validation.js";
 import { registerScheduleRoutes } from "../../src/server/admin-schedule-routes.js";
 
 describe("Admin Schedule Routes", () => {
@@ -13,7 +14,7 @@ describe("Admin Schedule Routes", () => {
     });
 
   beforeEach(() => {
-    app = new Hono();
+    app = new Hono().onError(routeErrorResponse);
     deps = {
       scheduleRepository: {
         listEntries: vi.fn().mockResolvedValue([]),
@@ -73,6 +74,12 @@ describe("Admin Schedule Routes", () => {
   it("POST manual entry with an owned cut is stored", async () => {
     const res = await post({ runAt: "2026-11-12T09:00:00.000Z", kind: "manual", cutId: "c1" });
     expect(res.status).toBe(201);
+  });
+
+  it("DELETE with an invalid channel id is a 400, not a 500", async () => {
+    const res = await app.request("/channels/ab/schedule/e1", { method: "DELETE" });
+    expect(res.status).toBe(400);
+    expect(deps.scheduleRepository.deleteEntry).not.toHaveBeenCalled();
   });
 
   it("POST rejects a malformed date", async () => {

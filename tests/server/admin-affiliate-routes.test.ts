@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
+import { routeErrorResponse } from "../../src/server/validation.js";
 import { registerAffiliateRoutes } from "../../src/server/admin-affiliate-routes.js";
 
 const valid = { name: "Kindle Colorsoft 16GB", url: "https://link.amazon/B04ZoZmTw" };
@@ -14,7 +15,7 @@ describe("Admin Affiliate Routes", () => {
   let repo: any;
 
   beforeEach(() => {
-    app = new Hono();
+    app = new Hono().onError(routeErrorResponse);
     repo = {
       listLinks: vi.fn().mockResolvedValue([{ id: "l1" }]),
       addLink: vi.fn().mockResolvedValue(true),
