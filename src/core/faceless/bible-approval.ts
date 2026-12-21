@@ -48,6 +48,8 @@ export function registerApprovalHandlers(bot: Bot, deps: ApprovalDeps): void {
       await ctx.reply(`✅ Publicado: ${await deps.publish(metaFile)}`);
     } catch (error) {
       fs.rmSync(marker, { force: true });
+      // The buttons were removed above; restore them so a failed publish can be retried from the chat.
+      await ctx.editMessageReplyMarkup({ reply_markup: buildApprovalKeyboard(id!) });
       logger.error({ error, id }, "Bible preview publish failed");
       await ctx.reply(`❌ Falha ao publicar: ${error instanceof Error ? error.message : String(error)}`);
     }

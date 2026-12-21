@@ -120,6 +120,10 @@ describe("approval callbacks", () => {
       const ctx = ctxFor("pub");
       await handlerFor()(ctx);
       expect(rmMock).toHaveBeenCalledWith(expect.stringMatching(/bible-abc\.done$/), { force: true });
+      // Buttons were removed before publishing; a failed publish must bring them back so the approver can retry.
+      expect(ctx.editMessageReplyMarkup).toHaveBeenLastCalledWith({
+        reply_markup: expect.objectContaining({ rows: [["✅ Publicar no YouTube", "bible:pub:bible-abc"], ["🗑 Descartar", "bible:rej:bible-abc"]] }),
+      });
       expect(ctx.reply).toHaveBeenLastCalledWith(`❌ Falha ao publicar: ${failure instanceof Error ? failure.message : failure}`);
     }
   });
