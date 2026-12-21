@@ -1,0 +1,25 @@
+name: Comments Scan
+
+# Sem cron de proposito: a varredura roda sob demanda e nos eventos de texto
+# (issues, PRs, reviews e comentarios), sem custo recorrente de schedule.
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comments:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: juninmd/base-actions/.github/workflows/reusable-comments-scan.yml@main

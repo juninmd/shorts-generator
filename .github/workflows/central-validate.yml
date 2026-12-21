@@ -3,12 +3,15 @@ name: Central Validate PR
 on:
   pull_request:
 
+concurrency:
+  group: central-validate-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   validate:
-    # Temporary: pinned to the base-actions branch until its PR is merged, then back to @main.
     uses: juninmd/base-actions/.github/workflows/reusable-validate.yml@main
     with:
       # Opt in: the render tests call ffmpeg for real.
