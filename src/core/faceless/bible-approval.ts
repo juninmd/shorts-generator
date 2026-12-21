@@ -49,7 +49,12 @@ export function registerApprovalHandlers(bot: Bot, deps: ApprovalDeps): void {
     } catch (error) {
       fs.rmSync(marker, { force: true });
       // The buttons were removed above; restore them so a failed publish can be retried from the chat.
-      await ctx.editMessageReplyMarkup({ reply_markup: buildApprovalKeyboard(id!) });
+      // A rejected restore (e.g. message deleted mid-upload) must not skip the failure log and notice below.
+      try {
+        await ctx.editMessageReplyMarkup({ reply_markup: buildApprovalKeyboard(id!) });
+      } catch (restoreError) {
+        logger.warn({ error: restoreError, id }, "Failed to restore approval buttons");
+      }
       logger.error({ error, id }, "Bible preview publish failed");
       await ctx.reply(`❌ Falha ao publicar: ${error instanceof Error ? error.message : String(error)}`);
     }
