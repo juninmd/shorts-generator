@@ -1,8 +1,4 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 /** ffmpeg binary; override with FFMPEG_PATH. */
 export function ffmpegBin(): string {
@@ -21,10 +17,10 @@ export interface ProbedFormat {
 
 /** Read container-level metadata (duration, start_time) via ffprobe. */
 export async function probeFormat(filePath: string): Promise<ProbedFormat> {
-  const { stdout } = await execFileAsync(
+  const { stdout } = await runBinary(
     ffprobeBin(),
     ["-v", "error", "-show_entries", "format=duration,start_time", "-of", "json", filePath],
-    { maxBuffer: 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" },
+    { maxBuffer: 1024 * 1024,  },
   );
   return (JSON.parse(stdout) as { format?: ProbedFormat }).format ?? {};
 }
@@ -45,14 +41,14 @@ export interface ProbedVideoStream {
  */
 export async function probeVideoStream(filePath: string): Promise<ProbedVideoStream> {
   try {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await runBinary(
       ffprobeBin(),
       [
         "-v", "error", "-select_streams", "v:0",
         "-show_entries", "stream=codec_name,width,height,color_space,color_transfer,color_primaries",
         "-of", "json", filePath,
       ],
-      { maxBuffer: 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" },
+      { maxBuffer: 1024 * 1024,  },
     );
     const streams = (JSON.parse(stdout) as { streams?: ProbedVideoStream[] }).streams ?? [];
     return streams[0] ?? {};

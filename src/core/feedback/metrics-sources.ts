@@ -1,11 +1,8 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { google } from "googleapis";
 import type { PipelineConfig } from "../../types.js";
 import { getYouTubeAuth } from "../youtube-auth.service.js";
 import type { SnapshotInput } from "./snapshot-repository.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "../run-binary.js";
 
 export type MetricsResult =
   | { readonly status: "ok"; readonly metrics: Map<string, SnapshotInput> }
@@ -60,7 +57,7 @@ export const analyticsSource: MetricsSource = async (videoIds, config) => {
 export const publicSource: MetricsSource = async (videoIds) => {
   if (videoIds.length === 0) return { status: "ok", metrics: new Map() };
   try {
-    const { stdout } = await execFileAsync("yt-dlp", [
+    const { stdout } = await runBinary("yt-dlp", [
       "--skip-download", "--no-warnings", "--ignore-errors",
       "--print", "%(id)s|%(view_count)s|%(like_count)s|%(comment_count)s",
       ...videoIds.slice(0, 50).map((id) => `https://www.youtube.com/shorts/${id}`),

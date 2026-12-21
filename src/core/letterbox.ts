@@ -1,9 +1,5 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { ffmpegBin } from "./ffmpeg-bin.js";
-import { ffmpegTimeoutMs } from "./ffmpeg-timeout.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 export interface CropBox {
   width: number;
@@ -54,10 +50,10 @@ export async function detectLetterbox(
 ): Promise<LetterboxInfo | null> {
   if (process.env.AUTO_CROP === "false") return null;
   try {
-    const { stderr } = await execFileAsync(ffmpegBin(), [
+    const { stderr } = await runBinary(ffmpegBin(), [
       "-v", "info", "-ss", String(startTime + Math.min(2, duration / 4)), "-t", "4", "-i", inputPath,
       "-vf", "fps=4,cropdetect=limit=24:round=2:reset=0", "-an", "-f", "null", "-",
-    ], { maxBuffer: 16 * 1024 * 1024, timeout: ffmpegTimeoutMs(), killSignal: "SIGKILL" });
+    ], { maxBuffer: 16 * 1024 * 1024,  });
     const log = String(stderr);
     const box = parseCropDetect(log);
     const sourceWidth = parseSourceWidth(log);

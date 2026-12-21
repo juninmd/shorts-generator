@@ -1,4 +1,4 @@
-import { Bot, InputFile } from "grammy";
+import { sendTelegramText, sendTelegramVideo } from "../telegram-client.js";
 import fs from "node:fs";
 import path from "node:path";
 import type { PipelineConfig } from "../../types.js";
@@ -69,9 +69,8 @@ export const runQuizPipeline = async (
     if (config.telegramBotToken && config.telegramChatId) {
       await onProgress?.({ stage: "publishing_telegram", progress: 80, message: "Publicando vídeo no Telegram..." });
       try {
-        const bot = new Bot(config.telegramBotToken);
         const caption = buildTelegramCaption(quiz, watermarkText);
-        await bot.api.sendVideo(config.telegramChatId, new InputFile(outputPath), {
+        await sendTelegramVideo(config.telegramBotToken, config.telegramChatId, outputPath, {
           caption: `🎬 <b>NOVO QUIZ GERADO</b>\n` +
                    `──────────────────────\n` +
                    `${caption}\n\n` +
@@ -112,10 +111,7 @@ export const runQuizPipeline = async (
       }
       if (youtubeUrl && config.telegramBotToken && config.telegramChatId) {
         try {
-          const bot = new Bot(config.telegramBotToken);
-          await bot.api.sendMessage(config.telegramChatId, buildYoutubeRelayCaption(quiz, youtubeUrl), {
-            parse_mode: "HTML",
-          });
+          await sendTelegramText(config.telegramBotToken, config.telegramChatId, buildYoutubeRelayCaption(quiz, youtubeUrl));
         } catch (err: any) {
           logger.error({ error: err.message }, "❌ Erro ao enviar link do YouTube para o Telegram");
         }
@@ -141,7 +137,9 @@ export const runQuizPipeline = async (
     // Cleanup workspace on failure
     try {
       fs.rmSync(jobWorkspace, { recursive: true, force: true });
-    } catch {}
+    } catch (cleanupError) {
+      logger.warn({ error: cleanupError, jobWorkspace }, "Failed to remove quiz workspace after failure");
+    }
     throw error;
   }
 };

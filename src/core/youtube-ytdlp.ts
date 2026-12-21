@@ -1,13 +1,10 @@
-
-
-import { execFile, type ExecFileOptions } from "node:child_process";
-import { promisify } from "node:util";
+import type { ExecFileOptions } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 export function getYtDlpBaseArgs(config?: PipelineConfig, tempCookieFile?: string): string[] {
   const browser = config?.youtubeCookiesBrowser || process.env.YOUTUBE_COOKIES_BROWSER;
   const file = tempCookieFile || config?.youtubeCookiesFile || process.env.YOUTUBE_COOKIES_FILE;
@@ -71,7 +68,7 @@ export async function execYtDlp(args: string[], options: ExecFileOptions = {}): 
       ...(options as { env?: NodeJS.ProcessEnv }).env,
       YTDLP_JS_EXECUTABLE: "node",
     };
-    return (await execFileAsync("yt-dlp", args, { ...options, env: spawnEnv, encoding: "utf8", maxBuffer: 10 * 1024 * 1024 })) as unknown as {
+    return (await runBinary("yt-dlp", args, { ...options, timeout: 0, env: spawnEnv, encoding: "utf8", maxBuffer: 10 * 1024 * 1024 })) as unknown as {
       stdout: string;
       stderr: string;
     };

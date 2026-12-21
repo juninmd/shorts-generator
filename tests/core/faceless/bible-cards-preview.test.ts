@@ -24,7 +24,10 @@ vi.mock("node:fs", () => {
 });
 vi.mock("../../../src/core/faceless/stock-footage.js", () => ({ searchFootageCandidates: searchMock, downloadFootage: downloadMock }));
 vi.mock("nanoid", () => ({ nanoid: () => "abc123" }));
-vi.mock("grammy", () => ({ InputFile: class { constructor(public path: string) {} } }));
+vi.mock("grammy", () => ({
+  InputFile: class { constructor(public path: string) {} },
+  Bot: class { api = { sendVideo }; constructor(public token: string) {} },
+}));
 vi.mock("../../../src/core/faceless/bible-approval.js", () => ({ buildApprovalKeyboard: (id: string) => `kb:${id}`, previewId: () => "v" }));
 vi.mock("../../../src/core/ffmpeg-bin.js", () => ({ ffmpegBin: () => "ffmpeg" }));
 vi.mock("../../../src/core/ffmpeg-env.js", () => ({ buildFontEnv: () => ({}) }));

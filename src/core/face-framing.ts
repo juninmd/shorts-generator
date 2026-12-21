@@ -1,14 +1,11 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { ShortClip } from "../types.js";
 import { logger } from "./logger.js";
 import {
   buildFocusExpression, parseTrackerOutput, simplifyKeyframes, type FocusKeyframe,
 } from "./focus-keyframes.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "./run-binary.js";
 
 /** Centered crop. Used when detection is disabled or fails. */
 export const CENTER_FOCUS = 0.5;
@@ -34,7 +31,7 @@ export async function detectSpeakerFocusX(
 
   const python = process.env.PYTHON_BIN || "python3";
   try {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await runBinary(
       python,
       [script, inputPath, String(clip.startTime), String(clip.duration)],
       { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 },
@@ -68,7 +65,7 @@ export async function trackSpeakerFocus(
   const script = path.resolve(process.cwd(), "scripts", "track_speaker.py");
   if (!fs.existsSync(script)) return [];
   try {
-    const { stdout } = await execFileAsync(
+    const { stdout } = await runBinary(
       process.env.PYTHON_BIN || "python3",
       [script, inputPath, String(clip.startTime), String(clip.duration)],
       { timeout: 120_000, maxBuffer: 4 * 1024 * 1024 },

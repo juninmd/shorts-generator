@@ -1,7 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { nanoid } from "nanoid";
 import type { ComicBook, ComicChapter } from "../comic/comic-types.js";
 import { ffmpegBin } from "../ffmpeg-bin.js";
@@ -12,8 +10,7 @@ import { wrapText } from "../quiz/quiz-assets.service.js";
 import type { BibleAct, BibleScript } from "./bible-script.js";
 import { downloadFootage, searchFootageCandidates } from "./stock-footage.js";
 import { isBlockedFootage, type FootageJudge, type FootageScene } from "./footage-judge.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "../run-binary.js";
 
 /** Fundo por ato: cálido no gancho, escuro no contexto, dourado na virada (cor segue a emoção da cena). */
 export const ACT_BACKGROUND: Record<BibleAct, string> = {
@@ -91,7 +88,7 @@ export async function findFootage(
 }
 
 async function ffmpeg(args: string[]): Promise<void> {
-  await execFileAsync(ffmpegBin(), args, { maxBuffer: 8 * 1024 * 1024, env: buildFontEnv() });
+  await runBinary(ffmpegBin(), args, { maxBuffer: 8 * 1024 * 1024, env: buildFontEnv() });
 }
 
 /**

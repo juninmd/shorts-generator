@@ -1,11 +1,8 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import type { NarratedChapter } from "../comic/comic-types.js";
 import type { StickChapter, StickStyle } from "./animated-types.js";
-
-const execFileAsync = promisify(execFile);
+import { runBinary } from "../run-binary.js";
 
 export interface FrameSize {
   width: number;
@@ -22,7 +19,7 @@ async function runRenderer(spec: Record<string, unknown>, specPath: string): Pro
   fs.writeFileSync(specPath, JSON.stringify(spec), "utf-8");
   try {
     const python = process.env.PYTHON_BIN || "python";
-    await execFileAsync(python, [scriptPath(), specPath], {
+    await runBinary(python, [scriptPath(), specPath], {
       timeout: 1_800_000,
       maxBuffer: 8 * 1024 * 1024,
     });
