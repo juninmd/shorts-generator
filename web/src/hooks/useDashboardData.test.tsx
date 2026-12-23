@@ -56,10 +56,17 @@ describe('useDashboardData', () => {
     expect(result.current.error).toBe('fetch failed');
   });
 
-  it('handles unmount cleanly', async () => {
+  it('stops polling after unmount', async () => {
     vi.mocked(api.fetchDashboardData).mockResolvedValue({} as any);
     const { unmount } = renderHook(() => useDashboardData('tok'));
+    expect(api.fetchDashboardData).toHaveBeenCalledTimes(1);
     unmount();
-    // Ensures clean interval clearance
+
+    await act(async () => {
+      vi.advanceTimersByTime(180000);
+      await Promise.resolve();
+    });
+
+    expect(api.fetchDashboardData).toHaveBeenCalledTimes(1);
   });
 });
