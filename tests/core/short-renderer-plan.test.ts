@@ -67,7 +67,7 @@ describe("renderShort with an edit plan", () => {
     expect(args[args.indexOf("-t") + 1]).toBe("2.6");
     // the tracker analysed the original 12s, scene cuts included
     const python = vi.mocked(execFile).mock.calls.find((c) => (c[1] as string[]).some((a) => a.endsWith("track_speaker.py")))![1] as string[];
-    expect(python.slice(-2)).toEqual(["5", "12"]);
+    expect(python.slice(-3)).toEqual(["5", "12", "1.500"]);
     expect(graph).toContain("if(lt(t\\,");
   });
 
@@ -94,6 +94,30 @@ describe("renderShort with an edit plan", () => {
     expect(vi.mocked(execFile).mock.calls.some((c) => (c[1] as string[]).join(" ").includes("showinfo"))).toBe(false);
     expect(graphOf()).toContain("(in_w-1080)*0.3000");
     expect(graphOf()).not.toContain("crop=640:360");
+  });
+});
+
+describe("renderShort wide fallback", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.statSync).mockReturnValue({ size: 500 * 1024 } as any);
+  });
+
+  it("shows the shots with nobody to follow wide, on the edited timeline", async () => {
+    dispatch({ tracker: "[[0.25,0.5],[0.75,0.5],[1.25,0.5],[1.75,null],[2.25,null],[2.75,0.9]]" });
+    await renderShort("in.mp4", "out.mp4", "sub.ass", clip, config, {
+      ranges: [{ start: 0, end: 1 }, { start: 1.2, end: 8 }], sourceDuration: 12, broll: [],
+    });
+    // the wide stretch starts at the 1.5s camera cut (1.3s after the 0.2s cut) and ends at the next midpoint
+    expect(graphOf()).toContain("overlay=0:0:enable='between(t\\,1.300\\,2.300)'");
+  });
+
+  it("shows the whole clip wide when neither detector finds a face", async () => {
+    dispatch({ tracker: null, faceX: "" });
+    await renderShort("in.mp4", "out.mp4", "sub.ass", clip, config);
+    expect(graphOf()).toContain("split=2[wfg][wbg]");
+    expect(graphOf()).not.toContain("(in_w-1080)*");
   });
 });
 
