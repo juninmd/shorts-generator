@@ -10,6 +10,7 @@ import { detectLetterbox, focusInBox, type LetterboxInfo } from "./letterbox.js"
 import { detectSceneChanges } from "./scene-changes.js";
 import { buildSafeFramingFilter } from "./short-framing.js";
 import { remapKeyframes, type KeepRange } from "./silence-cuts.js";
+import { remapSpans } from "./wide-spans.js";
 import { finishDelivery } from "./short-delivery.js";
 import { activeDeliverySpec } from "./delivery-spec.js";
 import { buildAudioEncoderArgs, buildVideoEncoderArgs } from "./encode-settings.js";
@@ -56,7 +57,8 @@ export async function renderShort(
   const analysed = { startTime: clip.startTime, duration: plan.sourceDuration };
   const cuts = process.env.SPEAKER_TRACKING === "false" ? [] : await detectSceneChanges(inputPath, analysed.startTime, analysed.duration);
   const letterbox = await detectLetterbox(inputPath, analysed.startTime, analysed.duration);
-  const focus = adaptFocus(await resolveSpeakerFocus(inputPath, analysed, cuts), letterbox, plan.ranges);
+  const speaker = await resolveSpeakerFocus(inputPath, analysed, cuts);
+  const focus = adaptFocus(speaker.focus, letterbox, plan.ranges);
   const musicIndex = logoPath ? 2 : 1;
   const audio = buildAudioRouting(clip.duration, pickBackgroundMusic(), musicIndex, plan.ranges ? "[ca]" : "[0:a]");
   const brollIndex = musicIndex + (audio.inputArgs.length > 0 ? 1 : 0);
@@ -70,6 +72,7 @@ export async function renderShort(
     colorFilter: colour.filter,
     broll: { items: plan.broll, firstInputIndex: brollIndex },
     zoomCuts: planZoomCuts(clip),
+    wide: remapSpans(speaker.wide, plan.ranges),
   });
   const graph = [plan.ranges ? buildCutGraph(plan.ranges) : "", video, audio.graph].filter(Boolean).join(";");
   const args = [

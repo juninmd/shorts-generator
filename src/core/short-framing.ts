@@ -3,6 +3,8 @@ import type { FocusKeyframe } from "./focus-keyframes.js";
 import { buildBrollGraph, type ResolvedBroll } from "./broll.js";
 import type { CropBox } from "./letterbox.js";
 import { punchInFilter } from "./zoom-cuts.js";
+import { buildWideAwareFraming } from "./wide-layout.js";
+import type { WideSpan } from "./wide-spans.js";
 
 export interface FramingLayout {
   /** Video input label; "[cv]" when silence cuts were concatenated first. */
@@ -15,6 +17,8 @@ export interface FramingLayout {
   broll?: { items: ResolvedBroll[]; firstInputIndex: number };
   /** Edited-timeline instants where the zoom-cut framing flips (zoom-cuts.ts). */
   zoomCuts?: number[];
+  /** Stretches shown as the whole frame over a blurred copy (nobody to crop to). */
+  wide?: WideSpan[];
 }
 
 export function escapeFilterPath(filePath: string): string {
@@ -37,7 +41,9 @@ export function buildSafeFramingFilter(
   // breathing punch-in (PUNCH_IN=true); see zoom-cuts.ts.
   const punchIn = punchInFilter(width, height, layout.zoomCuts);
   const box = layout.cropBox ? `crop=${layout.cropBox.width}:${layout.cropBox.height}:${layout.cropBox.x}:${layout.cropBox.y},` : "";
-  const framed = `${layout.videoInput ?? "[0:v]"}${box}${layout.colorFilter ?? ""}scale=w='if(gt(iw/ih,${width}/${height}),-2,${width})':h='if(gt(iw/ih,${width}/${height}),${height},-2)':flags=lanczos+accurate_rnd,${edgePadFilter(width)},crop=${width}:${height}:${cropX}:(in_h-${height})/2${punchIn},hqdn3d=1.5:1.5:3:3,unsharp=3:3:0.5:3:3:0.5,setsar=1`;
+  const source = `${layout.videoInput ?? "[0:v]"}${box}${layout.colorFilter ?? ""}`;
+  const crop = `scale=w='if(gt(iw/ih,${width}/${height}),-2,${width})':h='if(gt(iw/ih,${width}/${height}),${height},-2)':flags=lanczos+accurate_rnd,${edgePadFilter(width)},crop=${width}:${height}:${cropX}:(in_h-${height})/2${punchIn}`;
+  const framed = `${buildWideAwareFraming(source, crop, width, height, layout.wide)},hqdn3d=1.5:1.5:3:3,unsharp=3:3:0.5:3:3:0.5,setsar=1`;
   const subtitled = `ass='${assPath}'[base]`;
   const items = layout.broll?.items ?? [];
   const baseVideo = items.length === 0
