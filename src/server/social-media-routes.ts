@@ -17,6 +17,6 @@ export function registerSocialMediaRoutes(app: Hono): void {
     const { name } = c.req.param();
     const file = PUBLIC_NAME.test(name) ? path.join(socialDir(loadConfig()), name) : null;
     if (!file || !fs.existsSync(file)) return c.json({ error: "Not found" }, 404);
-    return videoFileResponse(file, { "Cache-Control": "public, max-age=3600" });
+    return videoFileResponse(file, { "Cache-Control": "public, max-age=3600" }, c.req.header("range"));
   });
 }
