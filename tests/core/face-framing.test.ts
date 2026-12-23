@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import {
-  detectSpeakerFocusX, CENTER_FOCUS, trackSpeakerFocus, resolveSpeakerFocus, buildCropXExpression, edgePadFilter,
+  detectSpeakerFocusX, CENTER_FOCUS, trackSpeakerFocus, buildCropXExpression, edgePadFilter,
 } from "../../src/core/face-framing.js";
 
 vi.mock("node:child_process", () => ({ execFile: vi.fn() }));
@@ -74,6 +74,8 @@ describe("detectSpeakerFocusX", () => {
   });
 });
 
+const none = { keyframes: [], wide: [] };
+
 describe("trackSpeakerFocus", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -88,62 +90,45 @@ describe("trackSpeakerFocus", () => {
 
   it("returns simplified keyframes from the tracker output", async () => {
     mockExec({ stdout: "[[0.25,0.2],[0.75,0.2],[1.25,0.8],[1.75,0.8],[2.25,0.8]]" });
-    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual([
-      { t: 0.25, x: 0.2 }, { t: 0.95, x: 0.2 }, { t: 1.25, x: 0.8 },
-    ]);
+    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual({
+      keyframes: [{ t: 0.25, x: 0.2 }, { t: 0.95, x: 0.2 }, { t: 1.25, x: 0.8 }],
+      wide: [],
+    });
+  });
+
+  it("passes the camera cuts to the tracker and reports the shots with nobody to follow", async () => {
+    mockExec({ stdout: "[[0.25,0.5],[0.75,0.5],[1.25,null],[1.75,null],[2.25,0.8]]" });
+    const tracked = await trackSpeakerFocus("in.mp4", clip, [1.1, 2.0]);
+    expect(vi.mocked(execFile).mock.calls[0]![1]).toEqual(expect.arrayContaining(["10", "20", "1.100,2.000"]));
+    expect(tracked.wide).toEqual([{ start: 1.1, end: 2.0 }]);
+    // the hidden crop jumps to the next speaker at the cut, so it is in place when the wide shot ends
+    expect(tracked.keyframes).toContainEqual({ t: 1.1, x: 0.8 });
   });
 
   it.each(["SPEAKER_FOCUS", "SPEAKER_TRACKING"])("is disabled by %s=false", async (name) => {
     process.env[name] = "false";
-    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual([]);
+    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual(none);
     expect(execFile).not.toHaveBeenCalled();
   });
 
   it("is empty when the tracker script is missing", async () => {
     vi.mocked(fs.existsSync).mockReturnValue(false);
-    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual([]);
+    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual(none);
   });
 
-  it("is empty when the tracker fails (no OpenCV, no face)", async () => {
+  it("is empty when the tracker fails (no OpenCV)", async () => {
     mockExec({ err: new Error("exit 1") });
-    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual([]);
+    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual(none);
   });
 
   it("is empty when the tracker prints junk or a non-Error is thrown", async () => {
     mockExec({ stdout: "not json" });
-    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual([]);
+    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual(none);
     vi.mocked(execFile).mockImplementation((_f: any, _a: any, _o: any, cb?: any) => {
       (cb || _o)("boom", { stdout: "", stderr: "" });
       return {} as any;
     });
-    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual([]);
-  });
-});
-
-describe("resolveSpeakerFocus", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    delete process.env.SPEAKER_FOCUS;
-    delete process.env.SPEAKER_TRACKING;
-    vi.mocked(fs.existsSync).mockReturnValue(true);
-  });
-
-  it("prefers tracked keyframes", async () => {
-    mockExec({ stdout: "[[0.25,0.3]]" });
-    expect(await resolveSpeakerFocus("in.mp4", clip)).toEqual([{ t: 0.25, x: 0.3 }]);
-  });
-
-  it("passes camera cuts to the keyframe simplifier", async () => {
-    mockExec({ stdout: "[[0.25,0.2],[0.75,0.2],[1.25,0.2],[1.75,0.8],[2.25,0.8]]" });
-    const frames = await resolveSpeakerFocus("in.mp4", clip, [1.5]) as { t: number; x: number }[];
-    expect(frames.map((f) => f.t)).toContain(1.5);
-  });
-
-  it("falls back to the static single-position focus", async () => {
-    process.env.SPEAKER_TRACKING = "false";
-    mockExec({ stdout: "0.6" });
-    expect(await resolveSpeakerFocus("in.mp4", clip)).toBeCloseTo(0.6);
-    delete process.env.SPEAKER_TRACKING;
+    expect(await trackSpeakerFocus("in.mp4", clip)).toEqual(none);
   });
 });
 

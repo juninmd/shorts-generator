@@ -67,7 +67,7 @@ async function checkDirectories() {
 
 /** Encoders and filters a delivery render needs (ffmpeg-skill's `doctor`, reduced to what we use). */
 const REQUIRED_ENCODERS = ["libx264", "aac"];
-const REQUIRED_FILTERS = ["ass", "loudnorm", "colorspace", "hqdn3d", "unsharp", "sidechaincompress"];
+const REQUIRED_FILTERS = ["ass", "loudnorm", "colorspace", "hqdn3d", "unsharp", "sidechaincompress", "boxblur", "eq"];
 
 const listed = (listing: string, name: string): boolean => new RegExp(`(^|\\s)${name}(\\s|$)`, "m").test(listing);
 

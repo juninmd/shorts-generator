@@ -1,3 +1,9 @@
+/** One tracker sample; `x` is null where the shot showed nobody to follow (wide fallback). */
+export interface TrackerSample {
+  t: number;
+  x: number | null;
+}
+
 export interface FocusKeyframe {
   /** Seconds from the start of the clip. */
   t: number;
@@ -61,15 +67,15 @@ export function simplifyKeyframes(samples: FocusKeyframe[], cuts: number[] = [])
   return kept;
 }
 
-/** Parses the tracker's JSON output; any malformed entry invalidates it. */
-export function parseTrackerOutput(raw: string): FocusKeyframe[] {
+/** Parses the tracker's JSON output (`[t, x | null]` pairs); any malformed entry invalidates it. */
+export function parseTrackerOutput(raw: string): TrackerSample[] {
   const data: unknown = JSON.parse(raw);
   if (!Array.isArray(data)) return [];
-  const samples: FocusKeyframe[] = [];
+  const samples: TrackerSample[] = [];
   for (const entry of data) {
     const [t, x] = Array.isArray(entry) ? entry : [];
-    if (!Number.isFinite(t) || !Number.isFinite(x)) return [];
-    samples.push({ t, x: Math.max(0, Math.min(1, x)) });
+    if (!Number.isFinite(t) || (x !== null && !Number.isFinite(x))) return [];
+    samples.push({ t, x: x === null ? null : Math.max(0, Math.min(1, x)) });
   }
   return samples;
 }

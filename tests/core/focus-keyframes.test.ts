@@ -81,6 +81,10 @@ describe("parseTrackerOutput", () => {
       .toEqual([at(0.25, 0.4), at(0.75, 1), at(1.25, 0)]);
   });
 
+  it("keeps null positions: shots with nobody to follow", () => {
+    expect(parseTrackerOutput("[[0.25, null], [0.75, 0.4]]")).toEqual([{ t: 0.25, x: null }, at(0.75, 0.4)]);
+  });
+
   it("rejects non-array output", () => {
     expect(parseTrackerOutput('{"a":1}')).toEqual([]);
   });
@@ -88,6 +92,7 @@ describe("parseTrackerOutput", () => {
   it("rejects malformed entries", () => {
     expect(parseTrackerOutput('[[0.25, "x"]]')).toEqual([]);
     expect(parseTrackerOutput("[5]")).toEqual([]);
+    expect(parseTrackerOutput("[[null, 0.4]]")).toEqual([]);
   });
 });
 

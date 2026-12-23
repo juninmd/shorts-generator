@@ -6,6 +6,9 @@ import {
   buildFocusExpression, parseTrackerOutput, simplifyKeyframes, type FocusKeyframe,
 } from "./focus-keyframes.js";
 import { runBinary } from "./run-binary.js";
+import {
+  WHOLE_CLIP, followedKeyframes, wideFallbackEnabled, wideSpans, type WideSpan,
+} from "./wide-spans.js";
 
 /** Centered crop. Used when detection is disabled or fails. */
 export const CENTER_FOCUS = 0.5;
@@ -50,46 +53,68 @@ export async function detectSpeakerFocusX(
   }
 }
 
+/** Where the vertical crop looks, and the stretches shown wide because nobody could be followed. */
+export interface SpeakerFocus {
+  focus: number | FocusKeyframe[];
+  wide: WideSpan[];
+}
+
 /**
  * Follow the active speaker through the clip: face detection plus mouth-motion
- * analysis (scripts/track_speaker.py) yields focus keyframes so the vertical
- * crop pans between people as they take turns. Returns [] when tracking is
- * disabled or unavailable so the caller falls back to the static focus.
+ * analysis per camera shot (scripts/track_speaker.py, which also gets the
+ * camera cuts) yields focus keyframes so the vertical crop pans between people
+ * as they take turns, plus the stretches where nobody could be followed.
+ * Empty keyframes when tracking is disabled or unavailable.
  */
 export async function trackSpeakerFocus(
   inputPath: string,
   clip: Pick<ShortClip, "startTime" | "duration">,
   cuts: number[] = [],
-): Promise<FocusKeyframe[]> {
-  if (process.env.SPEAKER_FOCUS === "false" || process.env.SPEAKER_TRACKING === "false") return [];
+): Promise<{ keyframes: FocusKeyframe[]; wide: WideSpan[] }> {
+  const none = { keyframes: [], wide: [] };
+  if (process.env.SPEAKER_FOCUS === "false" || process.env.SPEAKER_TRACKING === "false") return none;
   const script = path.resolve(process.cwd(), "scripts", "track_speaker.py");
-  if (!fs.existsSync(script)) return [];
+  if (!fs.existsSync(script)) return none;
+  const cutArg = cuts.length > 0 ? [cuts.map((cut) => cut.toFixed(3)).join(",")] : [];
   try {
     const { stdout } = await runBinary(
       process.env.PYTHON_BIN || "python3",
-      [script, inputPath, String(clip.startTime), String(clip.duration)],
+      [script, inputPath, String(clip.startTime), String(clip.duration), ...cutArg],
       { timeout: 120_000, maxBuffer: 4 * 1024 * 1024 },
     );
-    const keyframes = simplifyKeyframes(parseTrackerOutput(String(stdout)), cuts);
-    logger.info({ inputPath, keyframes: keyframes.length }, "Speaker tracked, panning crop");
-    return keyframes;
+    const samples = parseTrackerOutput(String(stdout));
+    const keyframes = simplifyKeyframes(followedKeyframes(samples), cuts);
+    const wide = wideSpans(samples, cuts);
+    logger.info({ inputPath, keyframes: keyframes.length, wide: wide.length },
+      keyframes.length > 0 ? "Speaker tracked, panning crop" : "Speaker tracker found nobody to follow");
+    return { keyframes, wide };
   } catch (err) {
     logger.debug(
       { err: err instanceof Error ? err.message : String(err) },
       "Speaker tracking unavailable, using static focus",
     );
-    return [];
+    return none;
   }
 }
 
-/** Tracked keyframes when available, otherwise the static single-position focus. */
+/**
+ * Tracked keyframes when available, otherwise the static single-position focus.
+ * With WIDE_FALLBACK on (default), stretches with nobody to follow are shown
+ * wide, and so is the whole clip when the tracker ran and found nobody at all.
+ * When tracking is unavailable (no OpenCV, timeout) the static focus, then the
+ * centred crop, are used as before. SPEAKER_FOCUS=false keeps the centred crop.
+ */
 export async function resolveSpeakerFocus(
   inputPath: string,
   clip: Pick<ShortClip, "startTime" | "duration">,
   cuts: number[] = [],
-): Promise<number | FocusKeyframe[]> {
-  const keyframes = await trackSpeakerFocus(inputPath, clip, cuts);
-  return keyframes.length > 0 ? keyframes : detectSpeakerFocusX(inputPath, clip);
+): Promise<SpeakerFocus> {
+  if (process.env.SPEAKER_FOCUS === "false") return { focus: CENTER_FOCUS, wide: [] };
+  const wideOn = wideFallbackEnabled();
+  const tracked = await trackSpeakerFocus(inputPath, clip, cuts);
+  if (tracked.keyframes.length > 0) return { focus: tracked.keyframes, wide: wideOn ? tracked.wide : [] };
+  if (wideOn && tracked.wide.length > 0) return { focus: CENTER_FOCUS, wide: WHOLE_CLIP };
+  return { focus: await detectSpeakerFocusX(inputPath, clip), wide: [] };
 }
 
 /**
