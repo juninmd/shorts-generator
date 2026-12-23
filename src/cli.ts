@@ -79,6 +79,12 @@ async function main() {
       break;
     }
 
+    case "generate:achados": {
+      const { runAchadosCommand } = await import("./cli-commands/cli-achados.js");
+      await runAchadosCommand(args);
+      break;
+    }
+
     case "generate:bible": {
       const { runBibleCommand } = await import("./cli-commands/cli-bible.js");
       await runBibleCommand(args);

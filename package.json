@@ -17,6 +17,7 @@
     "generate:top": "bun src/cli.ts generate:top",
     "generate:quiz": "bun src/cli.ts generate:quiz",
     "generate:metrics-digest": "bun src/cli.ts generate:metrics-digest",
+    "generate:achados": "bun src/cli.ts generate:achados",
     "generate:url": "bun src/cli.ts generate --url",
     "test": "bun --bun run vitest run",
     "test:watch": "vitest",

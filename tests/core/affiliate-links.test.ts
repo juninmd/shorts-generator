@@ -147,3 +147,14 @@ describe("ChannelAffiliateRepository", () => {
     expect(await noCount.deleteLink("ch", "1")).toBe(false);
   });
 });
+
+describe("product link block (achados)", () => {
+  it("puts the paid-link disclosure first and adds the Amazon sentence only for Amazon hosts", async () => {
+    const { AFFILIATE_DISCLOSURE, buildProductLinkBlock, isAmazonUrl } = await import("../../src/core/affiliate-links.js");
+    expect(buildProductLinkBlock("Garrafa", "https://exemplo.com/p")).toBe(`${AFFILIATE_DISCLOSURE}\n🛒 Garrafa → https://exemplo.com/p`);
+    expect(buildProductLinkBlock("Kindle", "https://www.amazon.com.br/dp/X").split("\n")[2]).toBe(AMAZON_DISCLOSURE);
+    expect(isAmazonUrl("https://amzn.to/abc")).toBe(true);
+    expect(isAmazonUrl("https://notamazon.com/x")).toBe(false);
+    expect(isAmazonUrl("not a url")).toBe(false);
+  });
+});
