@@ -1,5 +1,7 @@
 import type { SqlClient } from "../control-plane-db.js";
 import { logger } from "../logger.js";
+import { tryLoadControlPlaneConfig } from "../control-plane-config.js";
+import { signDashboardLinkToken } from "../dashboard-link-token.js";
 import { sendTelegramMessage } from "../telegram-bot.js";
 import type { PipelineConfig } from "../../types.js";
 import { buildDashboardData, summarizeDashboard } from "./dashboard-service.js";
@@ -9,12 +11,16 @@ function todayKey(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-function dashboardUrl(): string | null {
+/**
+ * The link goes to a Telegram chat, so it never carries ADMIN_API_TOKEN: only a
+ * read-only dashboard token that expires (DASHBOARD_LINK_TTL_HOURS, 24 h).
+ */
+function dashboardUrl(now: Date): string | null {
   const base = process.env.PUBLIC_BASE_URL?.trim();
-  const token = process.env.ADMIN_API_TOKEN?.trim();
   if (!base) return null;
   const path = "/dashboard";
-  return token ? `${base}${path}?token=${encodeURIComponent(token)}` : `${base}${path}`;
+  const key = tryLoadControlPlaneConfig()?.encryptionKey;
+  return key ? `${base}${path}?t=${signDashboardLinkToken(key, now.getTime())}` : `${base}${path}`;
 }
 
 /** Reserves today's slot atomically; returns false if another process already sent it. */
@@ -33,7 +39,7 @@ async function claimToday(db: SqlClient, now: Date, channelCount: number): Promi
  * unique constraint on sent_date is the source of truth, not the caller's clock.
  */
 export async function sendDailyDashboardDigest(db: SqlClient, config: PipelineConfig, now = new Date()): Promise<"sent" | "skipped" | "no_url" | "no_telegram"> {
-  const url = dashboardUrl();
+  const url = dashboardUrl(now);
   if (!url) return "no_url";
   if (!config.telegramBotToken || !config.telegramChatId) return "no_telegram";
 

@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { MiddlewareHandler } from "hono";
 import type { ControlPlaneConfig } from "../core/control-plane-config.js";
 import { logger } from "../core/logger.js";
+import { verifyDashboardLinkToken } from "../core/dashboard-link-token.js";
 
 export function createAdminAuthMiddleware(
   config: ControlPlaneConfig,
@@ -27,13 +28,19 @@ export function createAdminAuthMiddleware(
 
 /**
  * Same-origin check is dropped: this guards links shared outside the browser
- * (Telegram), which carry the token as a query param instead of a header.
- * Constant-time compare only — do not reuse for origin-sensitive routes.
+ * (Telegram), which cannot send a header. The admin token is accepted only as a
+ * Bearer header; a URL may carry nothing but a short-lived, read-only link
+ * token (`?t=`, see dashboard-link-token.ts). `?token=` is refused.
+ * Do not reuse for origin-sensitive routes.
  */
 export function createLinkAuthMiddleware(config: ControlPlaneConfig): MiddlewareHandler {
   return async (c, next) => {
-    const token = extractBearerToken(c.req.header("authorization")) ?? c.req.query("token") ?? null;
-    if (!token || !tokensMatch(token, config.adminToken)) {
+    const bearer = extractBearerToken(c.req.header("authorization"));
+    const linkToken = c.req.query("t");
+    const allowed = bearer
+      ? tokensMatch(bearer, config.adminToken)
+      : Boolean(linkToken) && verifyDashboardLinkToken(linkToken!, config.encryptionKey);
+    if (!allowed) {
       return c.json({ error: "Unauthorized" }, 401);
     }
     await next();
