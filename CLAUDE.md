@@ -17,6 +17,8 @@ bun run cli generate:news --demo          # Narrate the built-in news-digest smo
 bun run cli generate:book --demo          # Narrate the built-in book-recap smoke-test book (Dom Casmurro)
 bun run cli generate:<kind> --book <path.json>  # Any kind: narrate a custom ComicBook definition
 bun run cli generate:faceless --topic "assunto"  # Faceless short: LLM script + Pexels stock footage + edge-tts narration
+bun run cli generate:achados --demo         # Shopping-find short for an affiliate link (fictional demo product, offline)
+bun run cli generate:achados --product <produto.json> [--template]  # Your product: LLM script held to your facts
 bun run cli generate:trending              # Weekly short from the GitHub repo trending this week (never repeats; see docs/TRENDING_SHORTS.md)
 
 # Testing
@@ -80,6 +82,10 @@ ComicBook { id, title, chapters: [{ id, title, imagePath, narrationText }] }
 ### Faceless Mode (`src/core/faceless/`)
 
 `bun run cli generate:faceless --topic "..." [--lang pt-BR]` — topic in, finished short out, no source video. It reuses the narrated-story engine: `faceless-script.ts` (LLM → scenes of narration + English stock-footage keywords) → `stock-footage.ts` (Pexels portrait clips via `PEXELS_API_KEY`; plain color cards when there is no key/match) → `faceless-pipeline.ts` builds a `ComicBook` whose chapters carry `videoPath` and hands it to `runComicPipeline`. Narration is edge-tts; captions are karaoke; `BGM_FILE`/`BGM_DIR` adds ducked background music.
+
+### Achados Mode (`src/core/achados/`)
+
+`generate:achados --product <produto.json>` turns one product (name, category, affiliate URL, photos/clips, the owner's real features; optional price as seen, audience, hook) into a 20-35 s short: hook (≤ 9 words, no greeting) → 2-3 benefits each citing a feature index → proof over the media → CTA ("link na descrição / comentário fixado"). `achados-llm.ts` asks LiteLLM under strict honesty rules and `achados-script.ts` validates with zod: wrong scene order, an uncited feature, or any number, price or sales claim (`achados-honesty.ts`: desconto, promoção, estrelas, mais vendido, só hoje…) not present in the owner's text rejects the reply; on failure (or `--demo`/`--template`) `achados-template.ts` builds the script from the owner's sentences only. `achados-media.ts` frames photos on a blurred cover of themselves (no crop) and cycles media so every scene cuts; the comic engine narrates (edge-tts or `TTS_ENGINE=kokoro`), with brand karaoke captions, ducked `BGM_FILE`, an always-on "PUBLICIDADE · LINK DE AFILIADO" badge and per-scene headings (`achados-overlays.ts`, inside the 10%/20% safe zones). `achados-description.ts` writes `<id>.publish.json` (title, description opening with the paid-link disclosure and the link, plus the Amazon Associates sentence for Amazon hosts via `affiliate-links.ts`, pinned comment). Local output only, never uploaded.
 
 ### Captions, Speaker Tracking, Ducking
 

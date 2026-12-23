@@ -7,6 +7,24 @@ export interface AffiliateLink {
 
 export const AFFILIATE_PER_COMMENT = 2;
 export const AMAZON_DISCLOSURE = "Como Associado da Amazon, eu ganho com compras qualificadas.";
+/** Paid-link disclosure (CONAR / YouTube paid promotion) for a video that sells through one link. */
+export const AFFILIATE_DISCLOSURE =
+  "Publicidade · link de afiliado: se você comprar por este link, eu posso ganhar uma comissão, sem custo extra para você.";
+
+const AMAZON_HOST = /(^|\.)(amazon\.[a-z.]+|amzn\.to|a\.co)$/i;
+
+/** True for Amazon store and short-link hosts, which also need the Amazon Associates sentence. */
+export const isAmazonUrl = (url: string): boolean => {
+  try {
+    return AMAZON_HOST.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+};
+
+/** Disclosure first, then the link, then the Amazon sentence when the link is Amazon's. */
+export const buildProductLinkBlock = (name: string, url: string): string =>
+  [AFFILIATE_DISCLOSURE, `🛒 ${name} → ${url}`, isAmazonUrl(url) ? AMAZON_DISCLOSURE : ""].filter(Boolean).join("\n");
 
 const hashSeed = (seed: string): number => {
   let h = 0;

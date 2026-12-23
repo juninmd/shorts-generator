@@ -57,12 +57,33 @@ bun run generate --channel "@Handle" --limit 1 --clips 1     # shorts a partir d
 bun run generate:top --clips 3                               # vídeo mais popular ainda não postado
 bun run generate:quiz --prompt "Curiosidades sobre o Espaço" # quiz
 bun run generate:metrics-digest
+bun run generate:achados --demo                              # short de achados (produto fictício, offline)
+bun run generate:achados --product produto.json              # short de achados do seu produto + link de afiliado
 bun run queue:process               # drena a fila BullMQ (CronJob no cluster)
 bun run smoke-test                  # valida FFmpeg e o provedor de IA
 bun run diagnose:cluster
 ```
 
-Depois do bootstrap, abra o painel, salve as credenciais de publicação do canal e dispare o run por lá. A saída de `bun run cli --help` está em [`docs/terminal.txt`](docs/terminal.txt). Os modos narrados (`generate:comic|movie|series|bio|news|book --demo`, `generate:faceless --topic`) e o detalhamento da arquitetura estão em [`CLAUDE.md`](CLAUDE.md). Setup auxiliar: [`QUICKSTART.md`](QUICKSTART.md), [`WHISPER_SETUP.md`](WHISPER_SETUP.md), [`docs/`](docs/). Renovação de tokens do YouTube: [`AGENTS.md`](AGENTS.md).
+Depois do bootstrap, abra o painel, salve as credenciais de publicação do canal e dispare o run por lá. A saída de `bun run cli --help` está em [`docs/terminal.txt`](docs/terminal.txt). Os modos narrados (`generate:comic|movie|series|bio|news|book --demo`, `generate:faceless --topic`, `generate:achados`) e o detalhamento da arquitetura estão em [`CLAUDE.md`](CLAUDE.md). Setup auxiliar: [`QUICKSTART.md`](QUICKSTART.md), [`WHISPER_SETUP.md`](WHISPER_SETUP.md), [`docs/`](docs/). Renovação de tokens do YouTube: [`AGENTS.md`](AGENTS.md).
+
+### Canal de achados (`generate:achados`)
+
+Um JSON por produto, com fotos/vídeos seus e só fatos reais (o roteiro nunca inventa preço, desconto, avaliação ou urgência):
+
+```json
+{
+  "name": "Clipe magnético de cabos",
+  "category": "Organização",
+  "affiliateUrl": "https://exemplo.com/produto-demo",
+  "media": ["fotos/frente.jpg", "fotos/na-mesa.jpg", "video/uso.mp4"],
+  "features": ["segura até 3 cabos de uma vez", "cola na mesa e sai sem deixar marca"],
+  "price": { "text": "R$ 29,90", "seenAt": "loja X", "seenOn": "22/12/2026" },
+  "audience": "quem vive caçando o carregador atrás da mesa",
+  "hook": "Seu carregador some atrás da mesa todo dia?"
+}
+```
+
+`price`, `audience` e `hook` são opcionais; as mídias são relativas ao JSON. Saída local (nada é publicado): o MP4 em `OUTPUT_DIR/comics/<id>/` com o selo "Publicidade · link de afiliado" o vídeo todo, e o `<id>.publish.json` com título, descrição (aviso de publicidade e link no topo) e comentário fixado. `--template` dispensa o LLM; voz local sem internet: `TTS_ENGINE=kokoro` (ver `.claude/skills/shorts-video-director`); trilha: `BGM_FILE`.
 
 ## Testes, lint e build
 
