@@ -54,6 +54,7 @@ bun run smoke-test              # run when the pipeline changes (not in CI)
 - Migrations run automatically when `ADMIN_API_TOKEN`, `DATABASE_URL`, and `CONTROL_PLANE_ENCRYPTION_KEY` are set.
 - `CHANNEL_FLOW_MODE=cuts` and `VITE_CHANNEL_FLOW_MODE=cuts` block quiz runs and creation (cluster mode).
 - Per-channel YouTube tokens live encrypted in `publishing_accounts`. Never call `saveBundle` with only some providers: it deletes the accounts missing from the bundle. Use `upsertPublishingAccount` (`src/core/publishing-accounts.ts`).
+- The Docker image runs as uid/gid 10001 (`USER 10001:10001`); Python deps come from `tests/yt-download/uv.lock` (`uv sync --frozen`). The k8s jobs that mount `shorts-output-pvc` set `runAsUser: 0` until that volume is `chown -R 10001:10001` once.
 - `/api/youtube/callback` must stay public. It is reached by a browser redirect with no `Authorization` header, so a 401 means auth middleware is intercepting it.
 
 ### YouTube token renewal

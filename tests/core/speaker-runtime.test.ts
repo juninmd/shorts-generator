@@ -8,7 +8,8 @@ const dockerfile = fs.readFileSync(path.resolve(__dirname, "../../Dockerfile"), 
 
 describe("speaker tracking runtime (Docker image)", () => {
   it("installs opencv into the venv that is first on PATH", () => {
-    expect(dockerfile).toMatch(/uv pip install "opencv-python-headless<5" --python tests\/yt-download\/\.venv/);
+    // Exact 4.x pin: same major the image always used (<5), now reproducible.
+    expect(dockerfile).toMatch(/uv pip install [^\n]*--python \/app\/tests\/yt-download\/\.venv "opencv-python-headless==4\.\d+\.\d+\.\d+"/);
     expect(dockerfile).toMatch(/ENV PATH="\/app\/tests\/yt-download\/.venv\/bin:\$PATH"/);
   });
 
