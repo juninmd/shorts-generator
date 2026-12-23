@@ -50,6 +50,7 @@ bun run smoke-test              # run when the pipeline changes (not in CI)
 ## Gotchas
 
 - Env var names are in `.env.example`; values never go in the repo. The control plane needs `PORT`, `DATABASE_URL`, `ADMIN_API_TOKEN`, `ADMIN_ALLOWED_ORIGINS`, `CONTROL_PLANE_ENCRYPTION_KEY` (base64 of 32 bytes), and `CONTROL_PLANE_ENCRYPTION_KEY_VERSION`.
+- Key rotation: set the new key in `CONTROL_PLANE_ENCRYPTION_KEY` with a new `CONTROL_PLANE_ENCRYPTION_KEY_VERSION` (e.g. `v2`) and keep the old ones in `CONTROL_PLANE_ENCRYPTION_KEYS` (`v1:<base64>`). Secrets are decrypted by their stored `keyVersion`; new writes use the active version. Remove an old key only after no `publishing_accounts.token_key_version` uses it.
 - Migrations run automatically when `ADMIN_API_TOKEN`, `DATABASE_URL`, and `CONTROL_PLANE_ENCRYPTION_KEY` are set.
 - `CHANNEL_FLOW_MODE=cuts` and `VITE_CHANNEL_FLOW_MODE=cuts` block quiz runs and creation (cluster mode).
 - Per-channel YouTube tokens live encrypted in `publishing_accounts`. Never call `saveBundle` with only some providers: it deletes the accounts missing from the bundle. Use `upsertPublishingAccount` (`src/core/publishing-accounts.ts`).

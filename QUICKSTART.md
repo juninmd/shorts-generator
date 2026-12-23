@@ -105,6 +105,8 @@ ADMIN_API_TOKEN=troque-este-token
 ADMIN_ALLOWED_ORIGINS=http://localhost:5173
 CONTROL_PLANE_ENCRYPTION_KEY=base64-da-chave-de-32-bytes
 CONTROL_PLANE_ENCRYPTION_KEY_VERSION=v1
+# Ao rotacionar: chave nova acima com versão v2, e a antiga aqui
+# CONTROL_PLANE_ENCRYPTION_KEYS=v1:base64-da-chave-antiga
 ```
 
 Para criar um canal inicial sem token em texto puro:

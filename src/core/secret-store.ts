@@ -24,7 +24,7 @@ export function createSecretStore(config: ControlPlaneConfig): SecretStore {
       ]);
       const authTag = cipher.getAuthTag();
 
-      logger.info(
+      logger.debug(
         { channelId, accountId, keyVersion: config.encryptionKeyVersion },
         "Secret encrypted",
       );
@@ -38,12 +38,11 @@ export function createSecretStore(config: ControlPlaneConfig): SecretStore {
     },
 
     decryptToken(channelId: string, accountId: string, secret: PublishingAccountSecret): string {
+      // Unknown versions fall back to the active key, as before the keyring existed.
+      const versionKey = keyFor(config, secret.keyVersion);
+      const key = versionKey ?? config.encryptionKey;
       try {
-        const decipher = createDecipheriv(
-          ALGORITHM,
-          config.encryptionKey,
-          Buffer.from(secret.iv, "base64"),
-        );
+        const decipher = createDecipheriv(ALGORITHM, key, Buffer.from(secret.iv, "base64"));
         decipher.setAAD(buildContext(channelId, accountId));
         decipher.setAuthTag(Buffer.from(secret.authTag, "base64"));
 
@@ -52,7 +51,7 @@ export function createSecretStore(config: ControlPlaneConfig): SecretStore {
           decipher.final(),
         ]);
 
-        logger.info(
+        logger.debug(
           { channelId, accountId, keyVersion: secret.keyVersion },
           "Secret decrypted",
         );
@@ -63,10 +62,19 @@ export function createSecretStore(config: ControlPlaneConfig): SecretStore {
           { error, channelId, accountId, keyVersion: secret.keyVersion },
           "Secret decrypt failed",
         );
-        throw new Error("Failed to decrypt publishing account token");
+        throw new Error(
+          versionKey
+            ? "Failed to decrypt publishing account token"
+            : `Failed to decrypt publishing account token: key ${secret.keyVersion} is missing from CONTROL_PLANE_ENCRYPTION_KEYS`,
+        );
       }
     },
   };
+}
+
+function keyFor(config: ControlPlaneConfig, version: string): Buffer | undefined {
+  if (config.encryptionKeys) return config.encryptionKeys.get(version);
+  return version === config.encryptionKeyVersion ? config.encryptionKey : undefined;
 }
 
 function buildContext(channelId: string, accountId: string): Buffer {
