@@ -239,6 +239,27 @@ describe("youtube-oauth-routes", () => {
       }));
     });
 
+    it("escapes a hostile channel title in the page and the Telegram message, and sends no-script headers", async () => {
+      const evil = '<img src=x onerror=alert(1)>';
+      mockList.mockResolvedValueOnce({ data: { items: [{ snippet: { title: evil }, id: "auth1" }] } });
+      mockGetBundle.mockResolvedValueOnce({
+        channel: { name: evil },
+        publishingAccounts: [{ provider: "youtube", id: "existing1", encryptedToken: "old" }],
+      });
+      process.env.TELEGRAM_BOT_TOKEN = "global-token";
+      process.env.TELEGRAM_CHAT_ID = "global-chat";
+
+      const res = await app.request(`/api/youtube/callback?code=123&state=${signedState()}`);
+      const page = await res.text();
+      expect(page).toContain("&lt;img src=x onerror=alert(1)&gt;");
+      expect(page).not.toContain("<img");
+      const telegramText = String(mockSendMessage.mock.calls[0]?.[1]);
+      expect(telegramText).toContain("&lt;img src=x onerror=alert(1)&gt;");
+      expect(telegramText).not.toContain("<img");
+      expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    });
+
     it("creates new account and notifies via channel specific telegram, handles missing channel info", async () => {
       mockList.mockRejectedValueOnce(new Error("fetch error"));
 

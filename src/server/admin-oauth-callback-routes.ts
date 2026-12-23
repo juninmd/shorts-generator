@@ -5,6 +5,7 @@ import type { AdminDeps } from "./admin-helpers.js";
 import { verifyState } from "../core/oauth-state.js";
 import { sendTelegramText } from "../core/telegram-client.js";
 import { escapeHtml } from "./html-escape.js";
+import { oauthPageHeaders } from "./oauth-page-headers.js";
 
 function getYouTubeOAuth2Client(clientId: string, clientSecret: string, redirectUri: string) {
   return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
@@ -31,7 +32,7 @@ function readStateHint(state: string): { channelId: string; accountId: string } 
 export function registerYouTubeOAuthCallbackRoute(app: Hono, deps: AdminDeps): void {
   const { repository, secretStore, resolver } = deps;
 
-  app.get("/oauth/callback", async (c) => {
+  app.get("/oauth/callback", oauthPageHeaders, async (c) => {
     const adminId = "system";
     const code = c.req.query("code");
     const state = c.req.query("state");
@@ -101,13 +102,15 @@ export function registerYouTubeOAuthCallbackRoute(app: Hono, deps: AdminDeps): v
             <p>Canal: ${escapeHtml(bundle.channel.name)}</p>
             <p>Conta: ${escapeHtml(youtubeAccount.label)}</p>
             <p>Agora os uploads para o YouTube devem funcionar normalmente.</p>
-            <script>setTimeout(() => window.close(), 3000);</script>
+            <p>Você pode fechar esta aba.</p>
           </body>
         </html>
       `);
     } catch (err) {
       logger.error({ adminId, error: err }, "OAuth callback failed");
-      return c.text(`Authentication failed: ${err instanceof Error ? err.message : String(err)}`, 500);
+      // The detail stays in the log: this route is public and the message can
+      // carry googleapis or database internals.
+      return c.text("Authentication failed", 500);
     }
   });
 }
