@@ -7,6 +7,7 @@ import {
   escapeAssText, formatASSTime, groupWords, resolveSubtitleStyle, type SubtitleStyle,
 } from "./subtitle-format.js";
 import { ctaEvent, hookEvent, lowerThirdEvent } from "./subtitle-overlays.js";
+import { hookText } from "./hook-line.js";
 
 function wordEvents(words: TranscriptWord[]): string {
   return groupWords(words).flatMap((phrase) => phrase.map((word, index) => {
@@ -45,10 +46,11 @@ function estimatedWords(clip: ShortClip): TranscriptWord[] {
   });
 }
 
-/** Title card, presenter name tag and closing CTA, as enabled by the brand template. */
+/** Hook card (hook line or title), presenter name tag and closing CTA, as enabled by the brand template. */
 function overlayEvents(clip: ShortClip, height: number, brand: BrandTemplate): string[] {
+  const hook = hookText(clip);
   return [
-    brand.hook && clip.title ? hookEvent(clip.title, brand) : "",
+    brand.hook && hook ? hookEvent(hook, brand) : "",
     brand.lowerThird && clip.presenter ? lowerThirdEvent(clip.presenter, height) : "",
     brand.cta && clip.duration > 8 ? ctaEvent(clip.duration, brand) : "",
   ].filter(Boolean);

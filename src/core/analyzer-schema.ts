@@ -5,6 +5,7 @@ export const ClipItemSchema = z.object({
   presenter: z.string().optional().describe("Nome (ou sobrenome) da pessoa que está falando/apresentando neste trecho, se identificável. Deixe vazio se desconhecido."),
   description: z.string().describe("Breve resumo do conteúdo deste clipe"),
   contentValue: z.string().describe("Explique o valor deste trecho (ex: uma oração, um ensinamento, uma reflexão profunda)"),
+  hookLine: z.string().optional().describe("Gancho na tela: pergunta ou aposta curta (até 7 palavras) tirada do que é dito no corte"),
   hookText: z.string().optional().describe("Primeira frase literal do corte"),
   payoffText: z.string().optional().describe("Última frase literal do corte"),
   hookSegment: z.number().int().optional().describe("Índice do segmento (resolvido localmente) que contém o gancho"),

@@ -43,7 +43,7 @@ OBRIGATÓRIO:
 - Primeira frase = gancho; última frase = payoff
 - Termine exatamente quando a ideia fechar, sem enrolação pós-clímax
 - O corte deve ser compreensível sem contexto anterior
-- Ideal: 30-45s; permitido: ${minDuration}-${maxDuration}s
+- Ideal: 20-40s (curto e denso prende mais); permitido: ${minDuration}-${maxDuration}s
 - Cada corte deve tratar de tema diferente
 - Use diretamente os timestamps [início-fim] da transcrição
 - Retorne no máximo ${maxClips}; ${minClips > 0 ? `mínimo ${minClips} só se houver material excelente` : "zero é melhor que material mediano (sem cota mínima)"}
@@ -80,11 +80,17 @@ BROLL: 0-3 momentos explicativos (nunca nos 3 primeiros nem nos 3 últimos segun
 que ficariam melhores com vídeo de acervo; "at" = segundo do vídeo original e
 "query" = busca curta EM INGLÊS.
 
+GANCHO NA TELA (hookLine, pt-BR, até 7 palavras): pergunta ou aposta que aparece
+grande no primeiro segundo e faz o espectador querer a resposta. Tire-a do que é
+DITO no corte: nunca invente fato, número ou promessa que o trecho não cumpre. Em
+conteúdo religioso, preserve o sentido de quem fala (sem sensacionalismo nem
+distorção da fé). Não repita o título. Ex.: "Por que o perdão liberta você?"
+
 APRESENTADOR: identifique quem fala pelo título, canal ou transcrição. Se não
 houver segurança, deixe "presenter" vazio.
 
 JSON EXATO:
-{"clips":[{"title":"...","presenter":"","description":"...","contentValue":"...","hookText":"primeira frase literal","payoffText":"última frase literal","startTime":0,"endTime":40,"viralScore":8,"reason":"...","hashtags":["#exemplo"],"scoreBreakdown":{"hook":8,"flow":8,"engagement":7,"trend":6},"keywords":["palavra"],"broll":[{"at":12,"query":"city night"}]}]}
+{"clips":[{"title":"...","presenter":"","description":"...","contentValue":"...","hookLine":"pergunta curta?","hookText":"primeira frase literal","payoffText":"última frase literal","startTime":0,"endTime":40,"viralScore":8,"reason":"...","hashtags":["#exemplo"],"scoreBreakdown":{"hook":8,"flow":8,"engagement":7,"trend":6},"keywords":["palavra"],"broll":[{"at":12,"query":"city night"}]}]}
 
 TRANSCRIÇÃO:
 ${transcript}`;

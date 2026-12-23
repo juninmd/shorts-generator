@@ -6,7 +6,7 @@ import { ctaEvent, hookEvent, lowerThirdEvent, wrapHook } from "../../src/core/s
 
 describe("wrapHook", () => {
   it("wraps greedily and escapes ASS control characters", () => {
-    expect(wrapHook("NASA's plan to help the trapped Chilean miners")).toBe("NASA's plan to help\\Nthe trapped Chilean\\Nminers");
+    expect(wrapHook("NASA's plan to help the trapped Chilean miners")).toBe("NASA's plan to\\Nhelp the trapped\\NChilean miners");
     expect(wrapHook("{x}")).toBe("\\{x\\}");
   });
 
@@ -47,9 +47,15 @@ describe("assembly of the ASS header", () => {
   it("does not ask libass to embolden fonts that are already heavy", () => {
     const header = buildAssHeader("T", 1080, 1920, DEFAULT_BRAND);
     expect(header).toContain("Style: Default,Poppins ExtraBold,131,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,");
-    expect(header).toMatch(/Style: Hook,Poppins ExtraBold,\d+,&H0000FFFF,&H000000FF,&HC8000000,&H00000000,0,/);
+    expect(header).toMatch(/Style: Hook,Poppins ExtraBold,\d+,&H0000FFFF,&H000000FF,&H00000000,&H00000000,0,/);
     expect(buildAssHeader("T", 1080, 1920, { ...DEFAULT_BRAND, font: "Inter Black" })).toContain(",Inter Black,131,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,");
     expect(buildAssHeader("T", 1080, 1920, { ...DEFAULT_BRAND, font: "Inter" })).toContain("Style: Default,Inter,131,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,");
+  });
+
+  it("draws the hook card large, on a solid box in the brand outline colour, in the upper safe zone", () => {
+    const header = buildAssHeader("T", 1080, 1920, { ...DEFAULT_BRAND, outlineColor: "#102030", highlightColor: "#AABBCC" });
+    // 7% of the height, box padding 24, top-centred (8) with its top edge at 13% of the height
+    expect(header).toContain("Style: Hook,Poppins ExtraBold,134,&H00CCBBAA,&H000000FF,&H00302010,&H00000000,0,0,0,0,100,100,0,0,3,24,0,8,70,70,250,1");
   });
 
   it("centres captions vertically when asked", () => {

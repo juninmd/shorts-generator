@@ -18,6 +18,7 @@ import { resolveColourPlan } from "./colour-plan.js";
 import { runFfmpeg } from "./ffmpeg-run.js";
 import { applySpeed, videoSpeed } from "./video-speed.js";
 import { ffmpegBin, probeVideoStream } from "./ffmpeg-bin.js";
+import { planZoomCuts } from "./zoom-cuts.js";
 
 export { buildSafeFramingFilter } from "./short-framing.js";
 
@@ -70,6 +71,7 @@ export async function renderShort(
     cropBox: letterbox?.box,
     colorFilter: colour.filter,
     broll: { items: plan.broll, firstInputIndex: brollIndex },
+    zoomCuts: planZoomCuts(clip),
     wide: remapSpans(speaker.wide, plan.ranges),
   });
   const graph = [plan.ranges ? buildCutGraph(plan.ranges) : "", video, audio.graph].filter(Boolean).join(";");

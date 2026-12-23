@@ -80,6 +80,8 @@ export interface ShortClip {
   scoreBreakdown?: ScoreBreakdown;
   /** Words worth emphasising in captions. */
   keywords?: string[];
+  /** Short pt-BR question or stake for the hook card (falls back to the title). */
+  hookLine?: string;
   broll?: BrollCue[];
 }
 

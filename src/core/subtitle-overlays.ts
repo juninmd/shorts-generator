@@ -1,7 +1,8 @@
 import type { BrandTemplate } from "./brand-template.js";
 import { escapeAssText, formatASSTime } from "./subtitle-format.js";
 
-const HOOK_LINE_CHARS = 22;
+/** Fits the 7%-of-height hook font across a 1080px frame with its box padding. */
+const HOOK_LINE_CHARS = 18;
 const HOOK_MAX_LINES = 3;
 
 /** Greedy word wrap into at most HOOK_MAX_LINES lines (ASS `\N` separated), ellipsised when cut. */
@@ -21,7 +22,7 @@ export function wrapHook(title: string): string {
 const dialogue = (start: number, end: number, style: string, text: string): string =>
   `Dialogue: 1,${formatASSTime(start)},${formatASSTime(end)},${style},,0,0,0,,${text}`;
 
-/** Title card over the first seconds (the "hook"): pops in, fades out. */
+/** Hook card over the first seconds (hook line or title): pops in, fades out. */
 export function hookEvent(title: string, brand: BrandTemplate): string {
   const text = `{\\fad(150,300)\\fscx92\\fscy92\\t(0,220,\\fscx100\\fscy100)}${wrapHook(title)}`;
   return dialogue(0.15, brand.hookSeconds, "Hook", text);
