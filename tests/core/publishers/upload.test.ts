@@ -6,7 +6,7 @@ import { failure, stubFetch } from "./helpers.js";
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
-  return { default: { ...actual, readFileSync: vi.fn(() => Buffer.from("mp4")) } };
+  return { default: { ...actual, openAsBlob: vi.fn(async (_path: string, options?: { type?: string }) => new Blob(["mp4"], options)) } };
 });
 
 const input = { videoPath: "/tmp/clip.mp4", copy: { title: "Título", caption: "Legenda", description: "Descrição #tag" } };
@@ -47,7 +47,9 @@ describe("upload-based publishers", () => {
       const record = JSON.parse(String(calls.at(-1)!.init!.body));
       expect(record.record.embed).toEqual({ $type: "app.bsky.embed.video", video: blob, aspectRatio: { width: 1080, height: 1920 } });
       expect(record.record.text).toBe("Legenda");
-      expect(fs.readFileSync).toHaveBeenCalledWith("/tmp/clip.mp4");
+      expect(fs.openAsBlob).toHaveBeenCalledWith("/tmp/clip.mp4", { type: "video/mp4" });
+      expect(upload.init!.body).toBeInstanceOf(Blob);
+      expect((upload.init!.body as Blob).size).toBe(3);
     });
 
     it("falls back to the configured service host and fails on a failed job", async () => {
@@ -91,6 +93,9 @@ describe("upload-based publishers", () => {
       const form = calls.find((c) => c.url.includes("s3.example"))!.init!.body as FormData;
       expect(form.get("key")).toBe("k");
       expect(form.get("file")).toBeInstanceOf(Blob);
+      expect((form.get("file") as File).size).toBe(3);
+      expect((form.get("file") as File).name).toBe("video.mp4");
+      expect(fs.openAsBlob).toHaveBeenCalledWith("/tmp/clip.mp4", { type: "video/mp4" });
       const pin = JSON.parse(String(calls.at(-1)!.init!.body));
       expect(pin).toMatchObject({ board_id: "board9", title: "Título", description: "Descrição #tag" });
       expect(pin.media_source).toEqual({ source_type: "video_id", media_id: "m1", cover_image_key_frame_time: 1 });

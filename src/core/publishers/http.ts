@@ -1,3 +1,5 @@
+import fs from "node:fs";
+
 const HTTP_TIMEOUT_MS = 30_000;
 
 /** fetch + JSON with a readable error that includes the platform's response body. */
@@ -8,6 +10,13 @@ export async function requestJson<T = any>(label: string, url: string, init?: Re
   if (!response.ok) throw new Error(`${label} failed (${response.status}): ${text.slice(0, 300)}`);
   return (text ? JSON.parse(text) : {}) as T;
 }
+
+/**
+ * The video as a disk-backed Blob. fetch sends it with a Content-Length taken from
+ * the file size and reads it from disk while sending, instead of the whole file
+ * sitting in memory first; unlike a one-shot stream, it can be read again.
+ */
+export const fileBlob = (filePath: string, type = "video/mp4"): Promise<Blob> => fs.openAsBlob(filePath, { type });
 
 export const pollIntervalMs = (): number => Number.parseInt(process.env.PUBLISH_POLL_MS ?? "", 10) || 5000;
 
