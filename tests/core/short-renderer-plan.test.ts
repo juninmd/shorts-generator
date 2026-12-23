@@ -113,8 +113,8 @@ describe("renderShort wide fallback", () => {
     expect(graphOf()).toContain("overlay=0:0:enable='between(t\\,1.300\\,2.300)'");
   });
 
-  it("shows the whole clip wide when neither detector finds a face", async () => {
-    dispatch({ tracker: null, faceX: "" });
+  it("shows the whole clip wide when the tracker finds nobody to follow", async () => {
+    dispatch({ tracker: "[[0.25,null],[0.75,null]]" });
     await renderShort("in.mp4", "out.mp4", "sub.ass", clip, config);
     expect(graphOf()).toContain("split=2[wfg][wbg]");
     expect(graphOf()).not.toContain("(in_w-1080)*");

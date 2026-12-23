@@ -96,7 +96,7 @@ def main() -> int:
         return cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
 
     count = min(MAX_SAMPLES, max(1, int(duration / STEP)))
-    offsets, per_sample, distances, previous = [], [], [], None
+    offsets, per_sample, hists = [], [], []
     for i in range(count):
         offset = duration * (i + 0.5) / count
         frames = [grab(start + offset + gap) for gap in BURST_GAPS]
@@ -105,10 +105,7 @@ def main() -> int:
         grays = [cv2.GaussianBlur(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), (5, 5), 0) for f in frames]
         width = frames[0].shape[1]
         offsets.append(round(offset, 2))
-        hist = colour_histogram(cv2, frames[0])
-        distances.append(0.0 if previous is None else float(
-            cv2.compareHist(previous, hist, cv2.HISTCMP_BHATTACHARYYA)))
-        previous = hist
+        hists.append(colour_histogram(cv2, frames[0]))
         per_sample.append([
             ((box[0] + box[2] / 2.0) / width, box[2] * box[3],
              mouth_activity(cv2, grays, mouth))
@@ -116,7 +113,9 @@ def main() -> int:
     cap.release()
     if not offsets:
         return 1
-    xs = track_shots(per_sample, split_shots(offsets, distances, cuts))
+    def distance(a, b):
+        return float(cv2.compareHist(a, b, cv2.HISTCMP_BHATTACHARYYA))
+    xs = track_shots(per_sample, split_shots(offsets, hists, distance, cuts))
     print(json.dumps([[t, None if x is None else round(x, 4)] for t, x in zip(offsets, xs)]))
     return 0
 

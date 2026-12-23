@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import fs from "node:fs";
 import { execFile } from "node:child_process";
 import { renderShort } from "../../src/core/short-renderer.js";
@@ -48,10 +48,7 @@ const probeWith = (stream: Record<string, unknown>) => {
 };
 
 describe("short renderer colour handling", () => {
-  // The mocks find no face; keep the crop layout (not the wide fallback) under test here.
-  afterEach(() => { delete process.env.WIDE_FALLBACK; });
   beforeEach(() => {
-    process.env.WIDE_FALLBACK = "false";
     vi.clearAllMocks();
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.statSync).mockReturnValue({ size: 150 * 1024 } as any);

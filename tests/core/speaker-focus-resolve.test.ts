@@ -60,17 +60,23 @@ describe("resolveSpeakerFocus", () => {
     expect(await resolveSpeakerFocus("in.mp4", clip)).toEqual({ focus: 0.6, wide: [] });
   });
 
-  it("shows the whole clip wide when no face was found anywhere", async () => {
-    mockScripts("[[0.25,null],[0.75,null]]", new Error("no face"));
+  it("shows the whole clip wide when the tracker ran and found nobody, without asking the static detector", async () => {
+    mockScripts("[[0.25,null],[0.75,null]]", "0.7");
     expect(await resolveSpeakerFocus("in.mp4", clip)).toEqual({ focus: CENTER_FOCUS, wide: [{ start: 0, end: Infinity }] });
-    mockScripts(new Error("no cv2"), "");
-    expect((await resolveSpeakerFocus("in.mp4", clip)).wide).toEqual([{ start: 0, end: Infinity }]);
+    expect(vi.mocked(execFile)).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the centred crop with WIDE_FALLBACK=false or SPEAKER_FOCUS=false", async () => {
+  it("uses the static focus, else the centred crop, when the tracker is unavailable", async () => {
+    mockScripts(new Error("no cv2"), "0.7");
+    expect(await resolveSpeakerFocus("in.mp4", clip)).toEqual({ focus: 0.7, wide: [] });
     mockScripts(new Error("no cv2"), new Error("no cv2"));
-    process.env.WIDE_FALLBACK = "false";
     expect(await resolveSpeakerFocus("in.mp4", clip)).toEqual({ focus: CENTER_FOCUS, wide: [] });
+  });
+
+  it("keeps the crop with WIDE_FALLBACK=false and skips everything with SPEAKER_FOCUS=false", async () => {
+    mockScripts("[[0.25,null],[0.75,null]]", "0.7");
+    process.env.WIDE_FALLBACK = "false";
+    expect(await resolveSpeakerFocus("in.mp4", clip)).toEqual({ focus: 0.7, wide: [] });
     delete process.env.WIDE_FALLBACK;
     vi.mocked(execFile).mockClear();
     process.env.SPEAKER_FOCUS = "false";

@@ -17,17 +17,32 @@ CLOSE = [(0.5, 900, 3.0)]            # close-up: one big face, talking
 WIDE = [(0.25, 90, 0.2), (0.75, 90, 3.0)]  # wide two-shot: the right guest talks
 
 
+def gap(a, b):
+    return abs(a - b)
+
+
+JUMP = HIST_CUT + 0.2  # one "histogram" value per sample; two shots differ by JUMP
+
+
 class SplitShotsTest(unittest.TestCase):
     def test_a_histogram_jump_starts_a_new_shot(self):
         offsets = [0.25, 0.75, 1.25, 1.75]
-        self.assertEqual(split_shots(offsets, [0, 0.01, HIST_CUT + 0.1, 0.02]), [(0, 2), (2, 4)])
+        self.assertEqual(split_shots(offsets, [0, 0, JUMP, JUMP], gap), [(0, 2), (2, 4)])
 
     def test_a_cut_from_the_caller_splits_even_without_a_histogram_jump(self):
-        self.assertEqual(split_shots([0.25, 0.75, 1.25], [0, 0, 0], cuts=[0.9]), [(0, 2), (2, 3)])
+        self.assertEqual(split_shots([0.25, 0.75, 1.25, 1.75], [0] * 4, gap, cuts=[0.9]), [(0, 2), (2, 4)])
+
+    def test_a_one_sample_flash_is_not_a_cut(self):
+        self.assertEqual(split_shots([0.25, 0.75, 1.25, 1.75, 2.25], [0, 0, JUMP, 0, 0], gap), [(0, 5)])
+
+    def test_a_shot_shorter_than_two_samples_joins_its_neighbour(self):
+        offsets = [0.25, 0.75, 1.25, 1.75]
+        self.assertEqual(split_shots(offsets, [0] * 4, gap, cuts=[0.5]), [(0, 4)])
+        self.assertEqual(split_shots(offsets, [0] * 4, gap, cuts=[1.5]), [(0, 4)])
 
     def test_one_shot_without_jumps_and_none_without_samples(self):
-        self.assertEqual(split_shots([0.25, 0.75], [0, 0.01], cuts=[5.0]), [(0, 2)])
-        self.assertEqual(split_shots([], []), [])
+        self.assertEqual(split_shots([0.25, 0.75], [0, 0.01], gap, cuts=[5.0]), [(0, 2)])
+        self.assertEqual(split_shots([], [], gap), [])
 
 
 class TrackShotsTest(unittest.TestCase):
@@ -46,6 +61,7 @@ class TrackShotsTest(unittest.TestCase):
     def test_a_stray_detection_is_not_trusted(self):
         stray = [[], [], [], [(0.9, 50, 0.0)], [], [], [], [], [], []]
         self.assertEqual(track_shots(stray, [(0, 10)]), [None] * 10)
+        self.assertEqual(track_shots([[(0.9, 50, 0.0)], []], [(0, 2)]), [None, None])
 
 
 class TrackerHelpersTest(unittest.TestCase):

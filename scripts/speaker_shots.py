@@ -13,28 +13,50 @@ from speaker_seats import MIN_PRESENCE, assign_seats, follow_speaker
 # above which the camera is taken to have cut (one shot measures well under 0.1;
 # ffmpeg scene cuts passed by the caller catch cuts between similar-looking angles).
 HIST_CUT = 0.35
+# A "shot" shorter than this (a flash, a graphic, a one-sample histogram spike)
+# is merged into the shot before it instead of resetting the tracking.
+MIN_SHOT_SAMPLES = 2
 
 
-def split_shots(offsets, distances, cuts=()):
+def split_shots(offsets, hists, distance, cuts=()):
     """Sample index ranges [(start, end)] of the camera shots.
 
-    distances[i] is the histogram distance between samples i-1 and i; cuts are
-    camera cuts found by the caller (seconds from the clip start).
+    hists are per-sample colour histograms compared with distance(a, b); cuts
+    are camera cuts found by the caller (seconds from the clip start). A
+    one-sample outlier (a flash, a graphic) is not a cut: the samples on
+    either side of it still look alike.
     """
+    def jump(a, b):
+        return 0 <= a < len(hists) and 0 <= b < len(hists) and distance(hists[a], hists[b]) > HIST_CUT
+
+    def alike(a, b):
+        return 0 <= a < len(hists) and 0 <= b < len(hists) and not jump(a, b)
+
     shots, start = [], 0
     for i in range(1, len(offsets)):
         cut = any(offsets[i - 1] < c <= offsets[i] for c in cuts)
-        if cut or distances[i] > HIST_CUT:
+        if cut or (jump(i - 1, i) and not alike(i - 1, i + 1) and not alike(i - 2, i)):
             shots.append((start, i))
             start = i
     if offsets:
         shots.append((start, len(offsets)))
-    return shots
+    return _merge_short(shots)
+
+
+def _merge_short(shots):
+    merged = []
+    for start, end in shots:
+        if merged and (end - start < MIN_SHOT_SAMPLES or merged[-1][1] - merged[-1][0] < MIN_SHOT_SAMPLES):
+            merged[-1] = (merged[-1][0], end)
+        else:
+            merged.append((start, end))
+    return merged
 
 
 def _trusted(seats, samples):
-    """A seat seen often enough in its shot to be a real person, not a stray detection."""
-    return any(seat["seen"] >= MIN_PRESENCE * samples for seat in seats)
+    """A seat seen often enough in its shot (and at least twice) to be a real person, not a stray detection."""
+    floor = max(MIN_PRESENCE * samples, min(2, samples))
+    return any(seat["seen"] >= floor for seat in seats)
 
 
 def track_shots(per_sample, shots):

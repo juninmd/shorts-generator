@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { processClip } from "../../src/core/video-processor.js";
 import type { DownloadedVideo, ShortClip, PipelineConfig } from "../../src/types.js";
 import fs from "node:fs";
@@ -61,10 +61,7 @@ describe("video-processor", () => {
     hashtags: [],
   };
 
-  // The mocks find no face; keep the crop layout (not the wide fallback) under test here.
-  afterEach(() => { delete process.env.WIDE_FALLBACK; });
   beforeEach(() => {
-    process.env.WIDE_FALLBACK = "false";
     vi.clearAllMocks();
   });
 
