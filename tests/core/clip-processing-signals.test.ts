@@ -29,6 +29,13 @@ describe("processClips extras", () => {
     expect(clip!.broll).toEqual([{ at: 8, query: "city night" }]);
   });
 
+  it("carries the hook line trimmed, and drops a blank one", () => {
+    const [kept] = processClips([item({ hookLine: "  Por que o segundo trecho?  " })], transcript, config, 1);
+    expect(kept!.hookLine).toBe("Por que o segundo trecho?");
+    const [blank] = processClips([item({ hookLine: "   " })], transcript, config, 1);
+    expect(blank!.hookLine).toBeUndefined();
+  });
+
   it("leaves broll undefined when no cue survives", () => {
     const [clip] = processClips([item({ broll: [{ at: 1, query: "x" }] })], transcript, config, 1);
     expect(clip!.broll).toBeUndefined();

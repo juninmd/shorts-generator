@@ -124,6 +124,7 @@ export function processClips(
       hashtags: clip.hashtags,
       scoreBreakdown: clip.scoreBreakdown,
       keywords: clip.keywords,
+      hookLine: clip.hookLine?.trim() || undefined,
       broll: brollInRange(clip, snapped.startTime, endTime - snapped.startTime),
     };
   });

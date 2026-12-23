@@ -86,6 +86,16 @@ describe("renderShort with an edit plan", () => {
     expect(graphOf()).toContain("t\\,");
   });
 
+  it("flips a centred zoom at the edited clip's sentence starts, after the speaker crop and before the captions", async () => {
+    dispatch({ tracker: null, faceX: "0.5" });
+    const words = [{ word: "Um.", start: 0.2, end: 0.5 }, { word: "Dois.", start: 3, end: 3.4 }, { word: "Três.", start: 6.5, end: 6.9 }];
+    await renderShort("in.mp4", "out.mp4", "sub.ass", { ...clip, words, transcript: [] }, config);
+    const graph = graphOf();
+    const zoom = graph.indexOf("mod(gte(t,2.95)+gte(t,6.45),2)");
+    expect(zoom).toBeGreaterThan(graph.indexOf("(in_w-1080)*0.5000"));
+    expect(zoom).toBeLessThan(graph.indexOf("ass='"));
+  });
+
   it("skips scene detection and bar detection when disabled and keeps the plain filter", async () => {
     dispatch({ tracker: null, faceX: "0.3" });
     process.env.SPEAKER_TRACKING = "false";
@@ -106,6 +116,12 @@ describe("buildSafeFramingFilter layouts", () => {
     expect(filter.indexOf("overlay=enable")).toBeLessThan(filter.indexOf("ass='sub.ass'"));
     expect(filter).toContain("[bro]ass='sub.ass'[base]");
     expect(filter).toContain("[base][logo]overlay=W-w-36:36[v]");
+  });
+
+  it("puts the zoom cuts between the speaker crop and the clean-up filters", () => {
+    const filter = buildSafeFramingFilter("sub.ass", 1080, 1920, null, 0.5, { zoomCuts: [3] });
+    expect(filter).toContain("in_w-1080)':(in_h-1920)/2,scale=w='ceil(iw*(1+0.12*mod(gte(t,3),2))/2)*2'");
+    expect(filter).toContain("crop=1080:1920:(in_w-1080)/2:(in_h-1920)/2,hqdn3d=");
   });
 
   it("is unchanged without a layout", () => {

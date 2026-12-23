@@ -16,6 +16,12 @@ describe('analyzer-schema', () => {
     expect(() => ClipItemSchema.parse(validClip)).not.toThrow();
   });
 
+  it('keeps the optional on-screen hook line', () => {
+    const clip = { title: 'T', description: 'D', contentValue: 'V', startTime: 0, endTime: 10, viralScore: 9, reason: 'R', hashtags: [] };
+    expect(ClipItemSchema.parse({ ...clip, hookLine: 'Por que perdoar liberta?' }).hookLine).toBe('Por que perdoar liberta?');
+    expect(ClipItemSchema.parse(clip).hookLine).toBeUndefined();
+  });
+
   it('should fail on invalid clip item', () => {
     const invalidClip = {
       title: 'Test Title',

@@ -49,6 +49,7 @@ REGRAS INEGOCIÁVEIS:
 - A primeira frase deve funcionar como gancho sem introdução
 - A última frase deve concluir a ideia, nunca terminar truncada
 - hookText e payoffText devem ser cópias literais dessas frases
+- hookLine: pergunta ou aposta curta (até 7 palavras) tirada do que é dito, sem inventar
 - Ao corrigir um candidato reprovado, preencha "diagnosis" com {"check": critério que falhou,
   "quote": frase LITERAL da transcrição que prova o problema, "explanation": curta};
   citação que não exista na transcrição invalida a correção
@@ -56,7 +57,7 @@ REGRAS INEGOCIÁVEIS:
 - Retorne no máximo ${maxClips} candidatos; zero é melhor que material mediano
 ${gaps}${exclude}
 JSON EXATO:
-{"clips":[{"title":"...","presenter":"","description":"...","contentValue":"...","hookText":"primeira frase literal","payoffText":"última frase literal","startTime":0,"endTime":40,"viralScore":8,"reason":"...","hashtags":["#tema"],"diagnosis":{"check":"completeEnding","quote":"frase literal","explanation":"..."}}]}
+{"clips":[{"title":"...","presenter":"","description":"...","contentValue":"...","hookLine":"pergunta curta?","hookText":"primeira frase literal","payoffText":"última frase literal","startTime":0,"endTime":40,"viralScore":8,"reason":"...","hashtags":["#tema"],"diagnosis":{"check":"completeEnding","quote":"frase literal","explanation":"..."}}]}
 
 ${failedCandidates(clips, context.reasons)}
 

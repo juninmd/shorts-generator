@@ -2,6 +2,7 @@ import { CENTER_FOCUS, buildCropXExpression, edgePadFilter } from "./face-framin
 import type { FocusKeyframe } from "./focus-keyframes.js";
 import { buildBrollGraph, type ResolvedBroll } from "./broll.js";
 import type { CropBox } from "./letterbox.js";
+import { punchInFilter } from "./zoom-cuts.js";
 
 export interface FramingLayout {
   /** Video input label; "[cv]" when silence cuts were concatenated first. */
@@ -12,6 +13,8 @@ export interface FramingLayout {
   colorFilter?: string;
   /** Cutaways overlaid under the captions; inputs start at `firstInputIndex`. */
   broll?: { items: ResolvedBroll[]; firstInputIndex: number };
+  /** Edited-timeline instants where the zoom-cut framing flips (zoom-cuts.ts). */
+  zoomCuts?: number[];
 }
 
 export function escapeFilterPath(filePath: string): string {
@@ -30,12 +33,9 @@ export function buildSafeFramingFilter(
   // Horizontal crop offset biased toward the speaker (a fixed 0..1 position or
   // tracked keyframes that pan between speakers); clamped to stay inside the frame.
   const cropX = buildCropXExpression(width, focus);
-  // Optional "breathing" punch-in (PUNCH_IN=true; up to +7% over an 8s cycle) for
-  // static single-speaker footage. Off by default: constant zoom fights the
-  // speaker-centered crop and reads as the screen zooming all the time.
-  const punchIn = process.env.PUNCH_IN === "true"
-    ? `,scale=w='ceil(iw*(1+0.07*pow(sin(PI*t/8),2))/2)*2':h=-2:eval=frame:flags=lanczos,crop=${width}:${height}:(in_w-${width})/2:(in_h-${height})/2`
-    : "";
+  // Zoom after the crop: hard-cut zoom changes at sentence starts (ZOOM_CUTS) or the opt-in
+  // breathing punch-in (PUNCH_IN=true); see zoom-cuts.ts.
+  const punchIn = punchInFilter(width, height, layout.zoomCuts);
   const box = layout.cropBox ? `crop=${layout.cropBox.width}:${layout.cropBox.height}:${layout.cropBox.x}:${layout.cropBox.y},` : "";
   const framed = `${layout.videoInput ?? "[0:v]"}${box}${layout.colorFilter ?? ""}scale=w='if(gt(iw/ih,${width}/${height}),-2,${width})':h='if(gt(iw/ih,${width}/${height}),${height},-2)':flags=lanczos+accurate_rnd,${edgePadFilter(width)},crop=${width}:${height}:${cropX}:(in_h-${height})/2${punchIn},hqdn3d=1.5:1.5:3:3,unsharp=3:3:0.5:3:3:0.5,setsar=1`;
   const subtitled = `ass='${assPath}'[base]`;
