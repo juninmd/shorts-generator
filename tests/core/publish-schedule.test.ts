@@ -1,5 +1,13 @@
-import { describe, expect, it, afterEach } from "vitest";
-import { nextPeakSlot, peakHours } from "../../src/core/publish-schedule.js";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
+import { logger } from "../../src/core/logger.js";
+import { nextPeakSlot, peakHours, resetPublishScheduleWarningsForTests } from "../../src/core/publish-schedule.js";
+
+vi.mock("../../src/core/logger.js", () => ({ logger: { warn: vi.fn() } }));
+
+beforeEach(() => {
+  resetPublishScheduleWarningsForTests();
+  vi.mocked(logger.warn).mockClear();
+});
 
 describe("peakHours", () => {
   afterEach(() => { delete process.env.PEAK_HOURS; });
@@ -50,5 +58,31 @@ describe("nextPeakSlot", () => {
     process.env.PUBLISH_TZ = "America/New_York";
     // 00:00 EST on the night DST starts; noon local is already EDT (UTC-4)
     expect(nextPeakSlot(new Date("2026-03-08T05:00:00Z")).toISOString()).toBe("2026-03-08T16:00:00.000Z");
+  });
+});
+
+describe("warnings and limits", () => {
+  afterEach(() => { delete process.env.PEAK_HOURS; delete process.env.PUBLISH_TZ; });
+  const now = new Date("2026-10-19T18:30:00Z");
+
+  it("warns once per ignored PEAK_HOURS token, naming the token", () => {
+    process.env.PEAK_HOURS = "18abc,12.5,7";
+    expect(peakHours()).toEqual([7]);
+    peakHours();
+    expect(logger.warn).toHaveBeenCalledTimes(2);
+    expect(logger.warn).toHaveBeenCalledWith({ token: "18abc" }, expect.stringContaining("PEAK_HOURS"));
+    expect(logger.warn).toHaveBeenCalledWith({ token: "12.5" }, expect.stringContaining("PEAK_HOURS"));
+  });
+
+  it("warns about an invalid PUBLISH_TZ once, not once per scheduled short", () => {
+    process.env.PUBLISH_TZ = "Brasil/Sao_Paulo";
+    for (let index = 0; index < 5; index++) nextPeakSlot(now, index);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops searching after 366 days instead of looping for a huge batch", () => {
+    process.env.PEAK_HOURS = "12";
+    expect(() => nextPeakSlot(now, 400)).toThrow("within 366 days");
+    expect(nextPeakSlot(now, 300).getTime()).toBeGreaterThan(now.getTime());
   });
 });
