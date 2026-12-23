@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { buildKeyring, decodeEncryptionKey } from "./encryption-keyring.js";
 
 export interface ControlPlaneConfig {
   readonly adminToken: string;
@@ -6,6 +7,8 @@ export interface ControlPlaneConfig {
   readonly databaseUrl: string;
   readonly encryptionKey: Buffer;
   readonly encryptionKeyVersion: string;
+  /** Every key that can decrypt a stored secret, by version (active one included). */
+  readonly encryptionKeys?: ReadonlyMap<string, Buffer>;
 }
 
 export function loadControlPlaneConfig(
@@ -13,14 +16,23 @@ export function loadControlPlaneConfig(
 ): ControlPlaneConfig {
   const adminToken = readRequired(env, "ADMIN_API_TOKEN");
   const databaseUrl = readRequired(env, "DATABASE_URL");
-  const encryptionKey = decodeKey(readRequired(env, "CONTROL_PLANE_ENCRYPTION_KEY"));
+  const encryptionKey = decodeEncryptionKey(
+    readRequired(env, "CONTROL_PLANE_ENCRYPTION_KEY"),
+    "CONTROL_PLANE_ENCRYPTION_KEY",
+  );
   const encryptionKeyVersion = env.CONTROL_PLANE_ENCRYPTION_KEY_VERSION?.trim() || "v1";
+  const encryptionKeys = buildKeyring(
+    encryptionKeyVersion,
+    encryptionKey,
+    env.CONTROL_PLANE_ENCRYPTION_KEYS,
+  );
 
   return {
     adminToken,
     databaseUrl,
     encryptionKey,
     encryptionKeyVersion,
+    encryptionKeys,
     allowedOrigins: parseOrigins(env.ADMIN_ALLOWED_ORIGINS),
   };
 }
@@ -48,14 +60,4 @@ function parseOrigins(raw: string | undefined): readonly string[] {
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
-}
-
-function decodeKey(raw: string): Buffer {
-  const decoded = Buffer.from(raw, "base64");
-  if (decoded.byteLength !== 32) {
-    throw new Error(
-      "CONTROL_PLANE_ENCRYPTION_KEY must be a base64-encoded 32-byte key",
-    );
-  }
-  return decoded;
 }

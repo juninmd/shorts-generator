@@ -27,7 +27,7 @@ Toda a configuração vem de variáveis de ambiente (`src/core/config.ts`). O `.
 - Entrega: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `MAX_DAILY_UPLOADS`
 - Qualidade de entrega: `DELIVERY_PLATFORM` (`shorts` padrão, `reels`, `tiktok`), `LOUDNESS_NORMALIZE=false` para desligar o loudnorm, `FFMPEG_TIMEOUT_MS` (padrão 30 min)
 - Enquadramento: `SPEAKER_FOCUS`, `SPEAKER_TRACKING`
-- Control plane (obrigatórias para o painel): `PORT`, `DATABASE_URL`, `ADMIN_API_TOKEN`, `ADMIN_ALLOWED_ORIGINS`, `CONTROL_PLANE_ENCRYPTION_KEY` (base64 de 32 bytes), `CONTROL_PLANE_ENCRYPTION_KEY_VERSION`
+- Control plane (obrigatórias para o painel): `PORT`, `DATABASE_URL`, `ADMIN_API_TOKEN`, `ADMIN_ALLOWED_ORIGINS`, `CONTROL_PLANE_ENCRYPTION_KEY` (base64 de 32 bytes), `CONTROL_PLANE_ENCRYPTION_KEY_VERSION`; opcional `CONTROL_PLANE_ENCRYPTION_KEYS` (`v1:<base64>,v2:<base64>`) com as chaves antigas para rotação
 - Fluxo do canal: `CHANNEL_FLOW_MODE=cuts` e `VITE_CHANNEL_FLOW_MODE=cuts` bloqueiam runs/criação de `quiz` (modo do cluster); fora do cluster, `quiz` segue disponível
 - Segurança de rede: `POST /api/generate` só aceita URLs http(s) que resolvem para endereços públicos; `ALLOW_PRIVATE_URLS=true` desliga a checagem apenas em deploys internos confiáveis
 
