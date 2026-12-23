@@ -33,7 +33,7 @@ app.onError(routeErrorResponse);
 
 const apiAllowedOrigins = (process.env.ADMIN_ALLOWED_ORIGINS ?? "http://localhost:5173")
   .split(",").map((o) => o.trim()).filter(Boolean);
-app.use("/api/*", cors({ origin: apiAllowedOrigins }));
+app.use("/api/*", cors({ origin: apiAllowedOrigins, exposeHeaders: ["X-Total-Count"] }));
 
 // Generation and the job/short listings are operator surfaces: without a token
 // anyone on the network could trigger downloads, uploads and cost.
