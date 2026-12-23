@@ -31,7 +31,7 @@ Toda a configuração vem de variáveis de ambiente (`src/core/config.ts`). O `.
 - Fluxo do canal: `CHANNEL_FLOW_MODE=cuts` e `VITE_CHANNEL_FLOW_MODE=cuts` bloqueiam runs/criação de `quiz` (modo do cluster); fora do cluster, `quiz` segue disponível
 - Segurança de rede: `POST /api/generate` só aceita URLs http(s) que resolvem para endereços públicos; `ALLOW_PRIVATE_URLS=true` desliga a checagem apenas em deploys internos confiáveis
 
-O control plane roda as migrations de `db/migrations/` automaticamente quando `ADMIN_API_TOKEN`, `DATABASE_URL` e `CONTROL_PLANE_ENCRYPTION_KEY` estão definidos.
+O control plane roda as migrations de `db/migrations/` automaticamente quando `ADMIN_API_TOKEN`, `DATABASE_URL` e `CONTROL_PLANE_ENCRYPTION_KEY` estão definidos. Se `ADMIN_API_TOKEN` ou `CONTROL_PLANE_ENCRYPTION_KEY` estiver definido mas a configuração não fechar (chave que não tem 32 bytes, variável faltando), o servidor não sobe e diz qual variável está errada, sem mostrar o valor. Sem nenhuma das duas, ele sobe sem o painel e registra "Control plane disabled". Um `ADMIN_API_TOKEN` com menos de 32 caracteres gera um aviso.
 
 - API de jobs (`POST /api/generate`, `GET/DELETE /api/jobs*`, `GET /api/shorts`) exige `Authorization: Bearer $ADMIN_API_TOKEN`; sem a variável ela responde 503. `GET /api/shorts/:videoId/:clipId` continua público para links de download.
 
