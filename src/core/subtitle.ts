@@ -50,9 +50,10 @@ function estimatedWords(clip: ShortClip): TranscriptWord[] {
 /** Hook card (and its return for the loop), presenter name tag, closing CTA and progress bar, as enabled by the brand template. */
 function overlayEvents(clip: ShortClip, width: number, height: number, brand: BrandTemplate): string[] {
   const hook = hookText(clip);
+  const loop = brand.hook && brand.loopHook && hook ? loopHookEvent(hook, clip.duration, brand) : "";
   return [
-    brand.hook && hook ? hookEvent(hook, brand) : "",
-    brand.hook && brand.loopHook && hook ? loopHookEvent(hook, clip.duration, brand) : "",
+    brand.hook && hook ? hookEvent(hook, brand, Boolean(loop)) : "",
+    loop,
     ...(brand.progressBar ? progressBarEvents(clip.duration, width, height, brand) : []),
     brand.lowerThird && clip.presenter ? lowerThirdEvent(clip.presenter, height) : "",
     brand.cta && clip.duration > 8 ? ctaEvent(clip.duration, brand) : "",

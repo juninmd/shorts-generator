@@ -22,8 +22,12 @@ export function wrapHook(title: string): string {
 const dialogue = (start: number, end: number, style: string, text: string): string =>
   `Dialogue: 1,${formatASSTime(start)},${formatASSTime(end)},${style},,0,0,0,,${text}`;
 
-/** Hook card over the first seconds (hook line or title): pops in, fades out. */
-export function hookEvent(title: string, brand: BrandTemplate): string {
+/**
+ * Hook card over the first seconds (hook line or title): pops in, fades out. When the short loops
+ * (`seamless`), the card is already on screen at the first frame, matching the last one.
+ */
+export function hookEvent(title: string, brand: BrandTemplate, seamless = false): string {
+  if (seamless) return dialogue(0, brand.hookSeconds, "Hook", `{\\fad(0,300)}${wrapHook(title)}`);
   const text = `{\\fad(150,300)\\fscx92\\fscy92\\t(0,220,\\fscx100\\fscy100)}${wrapHook(title)}`;
   return dialogue(0.15, brand.hookSeconds, "Hook", text);
 }

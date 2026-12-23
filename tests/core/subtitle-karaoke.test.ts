@@ -85,6 +85,7 @@ describe("generateASSSubtitles overlays", () => {
     const ass = generateASSSubtitles({ ...clip, duration: 12, title: "Meu título" } as ShortClip);
     expect(ass.match(/,Hook,,0,0,0,,/g)).toHaveLength(2);
     expect(ass).toContain("0:00:11.30,0:00:12.00,Hook,");
+    expect(ass).toContain("0:00:00.00,0:00:02.80,Hook,,0,0,0,,{\\fad(0,300)}");
     expect(ass.match(/,Bar,,0,0,0,,/g)).toHaveLength(2);
   });
 

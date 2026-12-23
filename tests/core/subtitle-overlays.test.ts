@@ -29,6 +29,10 @@ describe("overlay events", () => {
     expect(ctaEvent(1, brand)).toContain("0:00:00.00,0:00:01.00");
   });
 
+  it("hook is already on screen at the first frame when the short loops", () => {
+    expect(hookEvent("Título", { ...DEFAULT_BRAND, hookSeconds: 3 }, true)).toBe("Dialogue: 1,0:00:00.00,0:00:03.00,Hook,,0,0,0,,{\\fad(0,300)}Título");
+  });
+
   it("loop hook brings the opening card back over the last 0.7s", () => {
     expect(loopHookEvent("Título", 20, { ...DEFAULT_BRAND, hookSeconds: 3 })).toBe("Dialogue: 1,0:00:19.30,0:00:20.00,Hook,,0,0,0,,{\\fad(250,0)}Título");
   });
