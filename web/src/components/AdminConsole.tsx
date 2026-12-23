@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, EmptyState, Tabs, useToast } from "@juninmd/sonido";
+import { Alert, Button, Tabs, useToast } from "@juninmd/sonido";
 import { useAdminConsole } from "../hooks/useAdminConsole";
 import type { AdminChannelBundle } from "../types";
 import { Ico, WizardBar } from "./form-kit";
 import { AdminSidebar } from "./AdminSidebar";
-import { SetupChecklist, HowToGuide, RunCard } from "./console-panels";
+import { SetupChecklist, HowToGuide } from "./console-panels";
+import { RecentRunsPanel } from "./RecentRunsPanel";
 import { createEmptyBundle } from "../features/admin-channel-draft";
 import { IS_CUTS_ONLY_MODE, WIZARD_LABELS, EDITOR_TABS, STEP_OFFSET, Step0FlowType, Step1Identity } from "../features/admin-channel-editor";
 import { Step2Pipeline, Step3Publishing } from "../features/admin-channel-publish-steps";
@@ -137,24 +138,7 @@ export function AdminConsole() {
             {/* How-to for the current channel type */}
             {(!isNew || IS_CUTS_ONLY_MODE || wizardStep > 0) && <HowToGuide flowType={draft.channel.channelType} />}
 
-            {/* Runs */}
-            <div className="glass" style={{ padding: 20 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                  <Ico.Activity />
-                  <span style={{ fontWeight: 700, fontSize: ".875rem", color: "#e2e8f0" }}>Runs recentes</span>
-                </div>
-                <select className="field" aria-label="Filtrar runs por canal" style={{ maxWidth: 130, padding: "4px 8px", fontSize: ".72rem" }} value={selectedChannelId} onChange={e => setSelectedChannelId(e.target.value)}>
-                  <option value="">Todos</option>
-                  {channels.map(c => <option key={c.channel.id} value={c.channel.id}>{c.channel.name}</option>)}
-                </select>
-              </div>
-              {activeRuns.length === 0 ? (
-                <EmptyState icon={<Ico.Activity />} title="Nenhuma execução ainda." description="Configure e rode um canal para começar." />
-              ) : (
-                activeRuns.map(r => <RunCard key={r.id} r={r} />)
-              )}
-            </div>
+            <RecentRunsPanel runs={activeRuns} channels={channels} selectedChannelId={selectedChannelId} onSelectChannel={setSelectedChannelId} />
           </aside>
         </div>
       </main>
