@@ -23,6 +23,10 @@ export interface BrandTemplate {
   lowerThird: boolean;
   emoji: boolean;
   pop: boolean;
+  /** Thin bar along the top edge that fills as the short plays. */
+  progressBar: boolean;
+  /** Brings the opening hook card back over the last moments so the replay starts seamlessly. */
+  loopHook: boolean;
 }
 
 export const DEFAULT_BRAND: BrandTemplate = {
@@ -40,6 +44,8 @@ export const DEFAULT_BRAND: BrandTemplate = {
   lowerThird: true,
   emoji: false,
   pop: true,
+  progressBar: true,
+  loopHook: true,
 };
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -76,7 +82,7 @@ const slug = (value: string): string =>
 /**
  * Template resolution: built-in defaults < `<BRAND_TEMPLATES_DIR>/default.json`
  * < the first matching `<dir>/<channel id or name slug>.json` < env switches
- * (CAPTION_FONT, CAPTION_EMOJI, HOOK_OVERLAY, LOWER_THIRD, CTA_TEXT).
+ * (CAPTION_FONT, CAPTION_EMOJI, HOOK_OVERLAY, LOWER_THIRD, CTA_TEXT, PROGRESS_BAR, LOOP_HOOK).
  */
 export function loadBrandTemplate(channelKeys: Array<string | undefined> = []): BrandTemplate {
   const dir = process.env.BRAND_TEMPLATES_DIR || "brand-templates";
@@ -92,5 +98,7 @@ export function loadBrandTemplate(channelKeys: Array<string | undefined> = []): 
   if (process.env.HOOK_OVERLAY) brand.hook = process.env.HOOK_OVERLAY !== "false";
   if (process.env.LOWER_THIRD) brand.lowerThird = process.env.LOWER_THIRD !== "false";
   if (process.env.CTA_TEXT) brand.cta = process.env.CTA_TEXT;
+  if (process.env.PROGRESS_BAR) brand.progressBar = process.env.PROGRESS_BAR !== "false";
+  if (process.env.LOOP_HOOK) brand.loopHook = process.env.LOOP_HOOK !== "false";
   return brand;
 }

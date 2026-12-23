@@ -28,6 +28,20 @@ export function hookEvent(title: string, brand: BrandTemplate): string {
   return dialogue(0.15, brand.hookSeconds, "Hook", text);
 }
 
+/** Gap between the opening hook and its return, so the two cards never merge into one. */
+const LOOP_MIN_GAP = 1;
+/** How long the hook card is back on screen before the short ends and replays. */
+const LOOP_SECONDS = 0.7;
+
+/**
+ * The opening hook card fades back in over the last moments: the final frame matches the first,
+ * so the replay reads as one continuous loop instead of a restart.
+ */
+export function loopHookEvent(title: string, clipDuration: number, brand: BrandTemplate): string {
+  if (clipDuration - LOOP_SECONDS < brand.hookSeconds + LOOP_MIN_GAP) return "";
+  return dialogue(clipDuration - LOOP_SECONDS, clipDuration, "Hook", `{\\fad(250,0)}${wrapHook(title)}`);
+}
+
 /** Closing call to action over the last seconds. */
 export function ctaEvent(clipDuration: number, brand: BrandTemplate): string {
   const start = Math.max(0, clipDuration - brand.ctaSeconds);

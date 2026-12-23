@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_BRAND } from "../../src/core/brand-template.js";
 import { buildAssHeader } from "../../src/core/subtitle-header.js";
 import { assInlineColor, assStyleColor } from "../../src/core/subtitle-format.js";
-import { ctaEvent, hookEvent, lowerThirdEvent, wrapHook } from "../../src/core/subtitle-overlays.js";
+import { ctaEvent, hookEvent, loopHookEvent, lowerThirdEvent, wrapHook } from "../../src/core/subtitle-overlays.js";
 
 describe("wrapHook", () => {
   it("wraps greedily and escapes ASS control characters", () => {
@@ -27,6 +27,15 @@ describe("overlay events", () => {
     expect(ctaEvent(30, brand)).toContain("0:00:27.50,0:00:30.00,Cta");
     expect(ctaEvent(30, brand)).toContain("Siga \\{já\\}");
     expect(ctaEvent(1, brand)).toContain("0:00:00.00,0:00:01.00");
+  });
+
+  it("loop hook brings the opening card back over the last 0.7s", () => {
+    expect(loopHookEvent("Título", 20, { ...DEFAULT_BRAND, hookSeconds: 3 })).toBe("Dialogue: 1,0:00:19.30,0:00:20.00,Hook,,0,0,0,,{\\fad(250,0)}Título");
+  });
+
+  it("loop hook is skipped when it would run into the opening card", () => {
+    expect(loopHookEvent("Título", 4.6, { ...DEFAULT_BRAND, hookSeconds: 3 })).toBe("");
+    expect(loopHookEvent("Título", 4.7, { ...DEFAULT_BRAND, hookSeconds: 3 })).not.toBe("");
   });
 
   it("lower third slides the presenter name in at 72% of the height", () => {
