@@ -1,10 +1,21 @@
 # Keep secrets, host state and build leftovers out of every image layer (COPY . . takes the whole context).
+# Patterns match from the context root only; **/ covers nested copies (web/, prototypes/, tests/).
 .env
 .env.*
+**/.env
+**/.env.*
 .git
 .claude
+.vscode
 node_modules
+**/node_modules
 **/.venv
+**/__pycache__
+**/.pytest_cache
+*.whl
+**/*.tsbuildinfo
+coverage
+**/coverage
 output
 temp
 *.log

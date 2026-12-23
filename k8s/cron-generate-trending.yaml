@@ -17,6 +17,12 @@ spec:
       backoffLimit: 1
       template:
         spec:
+          # The image runs as uid 10001. shorts-output-pvc (local-path, no fsGroup support) still holds
+          # files written as root, so this job keeps root until the volume is chowned once:
+          #   chown -R 10001:10001 <volume>  -> then set runAsUser/runAsGroup 10001 and runAsNonRoot: true
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
           containers:
           - name: generate-trending
             image: ghcr.io/juninmd/shorts-generator:latest
