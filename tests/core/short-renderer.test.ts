@@ -56,7 +56,7 @@ describe("short-renderer", () => {
     const punchIn = filter.indexOf("pow(sin(PI*t/8),2)");
     expect(punchIn).toBeGreaterThan(-1);
     expect(filter).toContain("eval=frame");
-    expect(filter).toContain("crop=1080:1920:(in_w-1080)/2:(in_h-1920)/2");
+    expect(filter).toContain("crop=1080:1920:x='(ceil(1080*(1+0.07*pow(sin(PI*t/8),2))/2)*2-1080)/2'");
     // zoom happens before the subtitle burn so caption text stays fixed
     expect(punchIn).toBeLessThan(filter.indexOf("ass='"));
   });
