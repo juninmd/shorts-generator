@@ -37,6 +37,52 @@ describe("planZoomCuts", () => {
     expect(planZoomCuts(clip)).toEqual([2.95]);
   });
 
+  describe("a sentence longer than 6 s", () => {
+    /** One word every 0.4 s from 0.2 s on, no punctuation: a run-on sentence. */
+    const runOn = (count: number, commaAfter: number[] = []) => {
+      const words = Array.from({ length: count }, (_, index) =>
+        word(commaAfter.includes(index) ? "então," : "palavra", Number((0.2 + index * 0.4).toFixed(2))));
+      return { words, transcript: [], duration: 0.2 + count * 0.4 };
+    };
+    const longestStill = (cuts: number[], duration: number) =>
+      Math.max(...[0, ...cuts, duration].slice(1).map((at, index) => at - [0, ...cuts][index]!));
+
+    it("never holds the framing longer than 6 s, except for the closing second", () => {
+      const clip = runOn(60);
+      const cuts = planZoomCuts(clip);
+      expect(cuts).toHaveLength(3);
+      expect(longestStill(cuts, clip.duration - 1)).toBeLessThanOrEqual(6);
+    });
+
+    it("splits right after the last comma in reach", () => {
+      // words 7 and 11 follow a comma: 3.0 s and 4.6 s; the next word is at 5.0 s
+      expect(planZoomCuts(runOn(20, [6, 10]))[0]).toBe(4.55);
+    });
+
+    it("splits at a pause when there is no comma", () => {
+      const words = [word("um", 0.2), word("dois", 0.6), word("três", 3.4), word("quatro", 3.75), word("cinco", 4.1)];
+      expect(planZoomCuts({ words, transcript: [], duration: 9 })).toEqual([3.35]);
+    });
+
+    it("keeps the cut that opens the next sentence", () => {
+      const clip = runOn(24, [3, 7, 10, 14]);
+      clip.words[17] = word("fim.", 7);
+      const cuts = planZoomCuts(clip);
+      expect(cuts).toContain(7.35);
+      expect(cuts[0]).toBe(4.55);
+    });
+
+    it("waits for the next sentence when nobody speaks in between", () => {
+      const words = [word("Oi.", 0.2), word("Voltei.", 8)];
+      expect(planZoomCuts({ words, transcript: [], duration: 12 })).toEqual([7.95]);
+    });
+
+    it("splits long segments of a clip that has no word timings", () => {
+      const transcript = [{ start: 0, end: 9, text: "a" }, { start: 9, end: 20, text: "b" }];
+      expect(planZoomCuts({ transcript, duration: 20 } as never)).toEqual([8.95]);
+    });
+  });
+
   it("is off with ZOOM_CUTS=false", () => {
     vi.stubEnv("ZOOM_CUTS", "false");
     expect(planZoomCuts(talk(8, 3))).toEqual([]);
