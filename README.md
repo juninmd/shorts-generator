@@ -2,6 +2,16 @@
 
 Gerador automatizado de YouTube Shorts: baixa vídeos de canais/URLs, transcreve com faster-whisper, escolhe os momentos virais via LLM (gateway LiteLLM), corta clipes verticais com FFmpeg (legendas karaokê, enquadramento no falante) e entrega no Telegram/YouTube. Inclui um painel admin (Hono + React/Vite) para gerenciar canais, fontes e runs, com persistência em PostgreSQL e tokens criptografados por canal.
 
+## O painel
+
+![Edição de um canal no painel: identidade, fontes, temas e as execuções recentes ao lado](docs/screenshots/panel-channel.png)
+
+| Métricas por canal | Criação de canal com prévia |
+| --- | --- |
+| ![Gráfico de visualizações por dia e os vídeos mais vistos em 24 h e 72 h](docs/screenshots/panel-metrics.png) | ![Assistente de criação de canal, com a escolha entre Cortes e Quiz e a prévia vertical](docs/screenshots/panel-new-channel.png) |
+
+Painel real rodando com PostgreSQL local. O canal e os números são fictícios.
+
 ## Requisitos
 
 - Bun >= 1.4 (`packageManager` no `package.json`)
@@ -102,7 +112,7 @@ Não há linter dedicado; o gate estático é o typecheck TypeScript.
 
 ![Guardrails juninmd/base-actions@main](docs/evidence/base-actions-guardrails.png)
 
-O painel web em si não é capturado aqui porque exige PostgreSQL, `ADMIN_API_TOKEN` e chave de criptografia provisionados; a imagem acima registra a verificação real dos guardrails de CI neste branch.
+A imagem acima registra a verificação real dos guardrails de CI. O painel aparece em [O painel](#o-painel).
 
 ## Gates de CI (`.github/workflows`)
 
