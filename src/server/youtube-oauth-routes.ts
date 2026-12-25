@@ -10,11 +10,12 @@ import { getControlPlanePool } from "../core/control-plane-db.js";
 import { getOAuthCallbackUrl } from "../core/youtube-reauth.js";
 import { verifyState } from "../core/oauth-state.js";
 import { escapeHtml } from "./html-escape.js";
+import { oauthPageHeaders } from "./oauth-page-headers.js";
 import { notifyTokenRefreshed } from "./youtube-oauth-notify.js";
 import { logger } from "../core/logger.js";
 
 export function registerYoutubeOAuthRoutes(app: Hono): void {
-  app.get("/api/youtube/callback", async (c) => {
+  app.get("/api/youtube/callback", oauthPageHeaders, async (c) => {
     const code = c.req.query("code");
     const state = c.req.query("state");
 

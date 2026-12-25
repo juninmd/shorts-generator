@@ -185,7 +185,7 @@ describe("Admin OAuth Routes", () => {
     const state = signState({ channelId: "c1", accountId: "a1", redirectUri: "r1" }, "s");
     const res = await app.request(`/oauth/callback?code=abc&state=${state}`);
     expect(res.status).toBe(500);
-    expect(await res.text()).toContain("Authentication failed: string error");
+    expect(await res.text()).toBe("Authentication failed");
   });
 
   it("GET /oauth/callback processes successfully even when telegram isn't configured", async () => {
@@ -207,7 +207,7 @@ describe("Admin OAuth Routes", () => {
     const state = signState({ channelId: "c1", accountId: "a1", redirectUri: "r1" }, "s");
     const res = await app.request(`/oauth/callback?code=abc&state=${state}`);
     expect(res.status).toBe(500);
-    expect(await res.text()).toContain("Authentication failed: object error");
+    expect(await res.text()).toBe("Authentication failed");
   });
 
   it("GET /oauth/callback returns 404 when the account has a secret but no client id", async () => {
