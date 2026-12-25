@@ -9,7 +9,7 @@ vi.mock("node:fs", async (importOriginal) => {
 });
 
 const files: Record<string, string> = {};
-const ENV = ["BRAND_TEMPLATES_DIR", "CAPTION_FONT", "CAPTION_EMOJI", "HOOK_OVERLAY", "LOWER_THIRD", "CTA_TEXT"];
+const ENV = ["BRAND_TEMPLATES_DIR", "CAPTION_FONT", "CAPTION_EMOJI", "HOOK_OVERLAY", "LOWER_THIRD", "CTA_TEXT", "PROGRESS_BAR", "LOOP_HOOK"];
 
 describe("loadBrandTemplate", () => {
   beforeEach(() => {
@@ -64,5 +64,16 @@ describe("loadBrandTemplate", () => {
     process.env.HOOK_OVERLAY = "false";
     process.env.LOWER_THIRD = "false";
     expect(loadBrandTemplate()).toMatchObject({ emoji: false, hook: false, lowerThird: false });
+  });
+
+  it("turns the progress bar and the loop hook off and back on from env", () => {
+    expect(loadBrandTemplate()).toMatchObject({ progressBar: true, loopHook: true });
+    process.env.PROGRESS_BAR = "false";
+    process.env.LOOP_HOOK = "false";
+    expect(loadBrandTemplate()).toMatchObject({ progressBar: false, loopHook: false });
+    files[path.join("brand-templates", "default.json")] = JSON.stringify({ progressBar: false, loopHook: false });
+    process.env.PROGRESS_BAR = "true";
+    process.env.LOOP_HOOK = "true";
+    expect(loadBrandTemplate()).toMatchObject({ progressBar: true, loopHook: true });
   });
 });

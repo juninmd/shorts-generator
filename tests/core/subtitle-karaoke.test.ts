@@ -81,6 +81,23 @@ describe("generateASSSubtitles overlays", () => {
     expect(ass).toContain("Cta,,0,0,0,,");
   });
 
+  it("adds the progress bar and brings the hook back at the end for the loop", () => {
+    const ass = generateASSSubtitles({ ...clip, duration: 12, title: "Meu título" } as ShortClip);
+    expect(ass.match(/,Hook,,0,0,0,,/g)).toHaveLength(2);
+    expect(ass).toContain("0:00:11.30,0:00:12.00,Hook,");
+    expect(ass).toContain("0:00:00.00,0:00:02.80,Hook,,0,0,0,,{\\fad(0,300)}");
+    expect(ass.match(/,Bar,,0,0,0,,/g)).toHaveLength(2);
+  });
+
+  it("leaves the progress bar and the loop hook out when the template turns them off", () => {
+    const ass = generateASSSubtitles(
+      { ...clip, duration: 12, title: "Meu título" } as ShortClip, 1080, 1920, undefined, "karaoke",
+      { ...DEFAULT_BRAND, progressBar: false, loopHook: false },
+    );
+    expect(ass.match(/,Hook,,0,0,0,,/g)).toHaveLength(1);
+    expect(ass).not.toContain(",Bar,,");
+  });
+
   it("omits overlays when the template turns them off or the clip is too short for a CTA", () => {
     process.env.CTA_TEXT = "Siga!";
     const ass = generateASSSubtitles(

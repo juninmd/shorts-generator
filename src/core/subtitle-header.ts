@@ -44,6 +44,7 @@ ${caption("Highlight", highlight, "&H000000FF")}
 Style: Watermark,${brand.font},28,&H80FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,1,3,20,20,20,1
 Style: Hook,${brand.font},${hookSize},${highlight},&H000000FF,${outline},&H00000000,${bold},0,0,0,100,100,0,0,3,24,0,8,70,70,${Math.round(height * 0.13)},1
 Style: Cta,${brand.font},${Math.round(height * 0.05)},&H00000000,&H000000FF,${highlight},&H00000000,${bold},0,0,0,100,100,0,0,3,16,0,2,60,60,${Math.round(height * 0.14)},1
+Style: Bar,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
 Style: LowerThird,${brand.font},${Math.round(height * 0.032)},&H00000000,&H000000FF,${highlight},&H00000000,${bold},0,0,0,100,100,0,0,3,14,0,1,0,0,0,1
 
 [Events]
