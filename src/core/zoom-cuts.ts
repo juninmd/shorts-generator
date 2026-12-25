@@ -73,8 +73,17 @@ export function planZoomCuts(clip: Pick<ShortClip, "words" | "transcript" | "dur
   return cuts;
 }
 
-const centreCrop = (width: number, height: number): string =>
-  `crop=${width}:${height}:(in_w-${width})/2:(in_h-${height})/2`;
+/**
+ * Per-frame scale plus a crop centred on it. The crop offset is computed from the same zoom
+ * factor: `in_w` inside `crop` keeps the size of the first frame, so `(in_w-out_w)/2` stayed 0
+ * and every zoomed stretch showed the top-left corner instead of the speaker.
+ */
+const centredZoom = (width: number, height: number, factor: string): string => {
+  const scaledWidth = `ceil(${width}*(${factor})/2)*2`;
+  const x = `(${scaledWidth}-${width})/2`;
+  return `,scale=w='${scaledWidth}':h=-2:eval=frame:flags=lanczos`
+    + `,crop=${width}:${height}:x='${x}':y='${x}*${height}/${width}'`;
+};
 
 /**
  * Filter appended right after the speaker crop. PUNCH_IN=true keeps the old breathing zoom
@@ -83,10 +92,10 @@ const centreCrop = (width: number, height: number): string =>
  */
 export function punchInFilter(width: number, height: number, zoomCuts: number[] = []): string {
   if (process.env.PUNCH_IN === "true") {
-    return `,scale=w='ceil(iw*(1+0.07*pow(sin(PI*t/8),2))/2)*2':h=-2:eval=frame:flags=lanczos,${centreCrop(width, height)}`;
+    return centredZoom(width, height, "1+0.07*pow(sin(PI*t/8),2)");
   }
   if (zoomCuts.length === 0) return "";
   const flips = zoomCuts.map((time) => `gte(t,${time})`).join("+");
   const extra = (ZOOM_CUT_SCALE - 1).toFixed(2);
-  return `,scale=w='ceil(iw*(1+${extra}*mod(${flips},2))/2)*2':h=-2:eval=frame:flags=lanczos,${centreCrop(width, height)}`;
+  return centredZoom(width, height, `1+${extra}*mod(${flips},2)`);
 }

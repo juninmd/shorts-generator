@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ffmpegBin } from "../../src/core/ffmpeg-bin.js";
 import { planZoomCuts, punchInFilter, sentenceStarts, ZOOM_CUT_SCALE } from "../../src/core/zoom-cuts.js";
 
 const word = (text: string, start: number) => ({ word: text, start, end: start + 0.3 });
@@ -95,17 +97,46 @@ describe("punchInFilter", () => {
     expect(punchInFilter(1080, 1920, [])).toBe("");
   });
 
-  it("toggles a centred 1.12x zoom at each cut", () => {
+  it("toggles a 1.12x zoom at each cut", () => {
     expect(ZOOM_CUT_SCALE).toBe(1.12);
-    expect(punchInFilter(1080, 1920, [2.55, 5.15])).toBe(
-      ",scale=w='ceil(iw*(1+0.12*mod(gte(t,2.55)+gte(t,5.15),2))/2)*2':h=-2:eval=frame:flags=lanczos,crop=1080:1920:(in_w-1080)/2:(in_h-1920)/2",
-    );
+    expect(punchInFilter(1080, 1920, [2.55, 5.15]))
+      .toContain("scale=w='ceil(1080*(1+0.12*mod(gte(t,2.55)+gte(t,5.15),2))/2)*2':h=-2:eval=frame");
   });
 
   it("keeps the breathing punch-in when PUNCH_IN=true, instead of the cuts", () => {
     vi.stubEnv("PUNCH_IN", "true");
-    expect(punchInFilter(1080, 1920, [2.55])).toBe(
-      ",scale=w='ceil(iw*(1+0.07*pow(sin(PI*t/8),2))/2)*2':h=-2:eval=frame:flags=lanczos,crop=1080:1920:(in_w-1080)/2:(in_h-1920)/2",
-    );
+    const filter = punchInFilter(1080, 1920, [2.55]);
+    expect(filter).toContain("scale=w='ceil(1080*(1+0.07*pow(sin(PI*t/8),2))/2)*2':h=-2:eval=frame");
+    expect(filter).not.toContain("gte(t,2.55)");
   });
+
+  /** Renders a white square painted on the exact centre of the frame and returns where it lands. */
+  function centreOf(filter: string, seconds: number): { x: number; y: number } {
+    const [width, height] = [270, 480];
+    const raw = execFileSync(ffmpegBin(), [
+      "-v", "error", "-f", "lavfi",
+      "-i", `color=black:s=${width}x${height}:r=10:d=8,drawbox=x=${width / 2 - 10}:y=${height / 2 - 10}:w=20:h=20:c=white:t=fill`,
+      "-vf", `null${filter},select='eq(n,${seconds * 10})'`,
+      "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-",
+    ]);
+    let [sumX, sumY, lit] = [0, 0, 0];
+    raw.forEach((value, index) => {
+      if (value <= 128) return;
+      sumX += index % width;
+      sumY += Math.floor(index / width);
+      lit += 1;
+    });
+    return { x: sumX / lit + 0.5, y: sumY / lit + 0.5 };
+  }
+
+  it.each([["zoom cuts", "false"], ["breathing punch-in", "true"]])(
+    "keeps the middle of the picture in the middle of the frame while zoomed (%s)",
+    (_name, breathing) => {
+      vi.stubEnv("PUNCH_IN", breathing);
+      const { x, y } = centreOf(punchInFilter(270, 480, [2]), 4);
+      expect(Math.abs(x - 135)).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(y - 240)).toBeLessThanOrEqual(1.5);
+    },
+    30_000,
+  );
 });

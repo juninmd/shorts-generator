@@ -144,8 +144,8 @@ describe("buildSafeFramingFilter layouts", () => {
 
   it("puts the zoom cuts between the speaker crop and the clean-up filters", () => {
     const filter = buildSafeFramingFilter("sub.ass", 1080, 1920, null, 0.5, { zoomCuts: [3] });
-    expect(filter).toContain("in_w-1080)':(in_h-1920)/2,scale=w='ceil(iw*(1+0.12*mod(gte(t,3),2))/2)*2'");
-    expect(filter).toContain("crop=1080:1920:(in_w-1080)/2:(in_h-1920)/2,hqdn3d=");
+    expect(filter).toContain("in_w-1080)':(in_h-1920)/2,scale=w='ceil(1080*(1+0.12*mod(gte(t,3),2))/2)*2'");
+    expect(filter).toContain("-1080)/2*1920/1080',hqdn3d=");
   });
 
   it("is unchanged without a layout", () => {
