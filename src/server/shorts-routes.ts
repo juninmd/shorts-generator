@@ -25,7 +25,7 @@ export function registerShortsRoutes(app: Hono): void {
 
     return videoFileResponse(filePath, {
       "Content-Disposition": `attachment; filename="${clipId}.mp4"`,
-    });
+    }, c.req.header("range"));
   });
 
   app.get("/api/shorts", async (c) => {

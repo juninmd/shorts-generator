@@ -335,6 +335,19 @@ describe("Server Routes", () => {
     });
   });
 
+  describe("GET /api/shorts/:videoId/:clipId with Range", () => {
+    it("forwards the Range header and streams only the requested bytes", async () => {
+      vi.mocked(fs.existsSync).mockReturnValue(true);
+      vi.mocked(fs.statSync).mockReturnValue({ size: 18 } as fs.Stats);
+      vi.mocked(fs.createReadStream).mockReturnValue(Readable.from([Buffer.from("fake")]) as any);
+
+      const res = await request("/api/shorts/vid1/clip1", { headers: { Range: "bytes=0-3" } });
+      expect(res.status).toBe(206);
+      expect(res.headers.get("content-range")).toBe("bytes 0-3/18");
+      expect(fs.createReadStream).toHaveBeenCalledWith(expect.stringContaining("clip1.mp4"), { start: 0, end: 3 });
+    });
+  });
+
   describe("GET /api/shorts", () => {
     it("should return list of all shorts from completed jobs", async () => {
       jobs.set("job1", {

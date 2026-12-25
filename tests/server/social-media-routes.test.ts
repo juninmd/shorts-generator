@@ -31,6 +31,16 @@ describe("GET /public/social/:name", () => {
     expect(fs.readFileSync).not.toHaveBeenCalled();
   });
 
+  it("answers a Range request with 206 so pulling platforms can fetch in chunks", async () => {
+    vi.mocked(fs.existsSync).mockReturnValue(true);
+    vi.mocked(fs.statSync).mockReturnValue({ size: 8 } as fs.Stats);
+    vi.mocked(fs.createReadStream).mockReturnValue(Readable.from([Buffer.from("mp4")]) as any);
+    const response = await app.request(`/public/social/${NAME}`, { headers: { Range: "bytes=0-2" } });
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe("bytes 0-2/8");
+    expect(fs.createReadStream).toHaveBeenCalledWith(path.join("/out", "social", NAME), { start: 0, end: 2 });
+  });
+
   it("404s for names that were not issued by the queue (no traversal, wrong shape)", async () => {
     for (const name of ["short.mp4", "..%2Fsecret.mp4", `${NAME.replace(".mp4", ".txt")}`, "a%20b%20cccccccccccccccc.mp4"]) {
       expect((await app.request(`/public/social/${name}`)).status).toBe(404);
