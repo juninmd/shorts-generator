@@ -5,12 +5,26 @@ const DEFAULT_TIME_ZONE = "America/Sao_Paulo";
 const MIN_LEAD_MS = 10 * 60_000;
 const HOUR_TOKEN = /^\d{1,2}$/;
 
-/** Peak posting hours (local to PUBLISH_TZ) from PEAK_HOURS, e.g. "12,18,21"; invalid values are ignored. */
+const MAX_SEARCH_DAYS = 366;
+/** Each bad PEAK_HOURS token or PUBLISH_TZ value is reported once per process, not once per scheduled short. */
+const warned = new Set<string>();
+const warnOnce = (key: string, fields: Record<string, string>, message: string): void => {
+  if (warned.has(key)) return;
+  warned.add(key);
+  logger.warn(fields, message);
+};
+
+export function resetPublishScheduleWarningsForTests(): void {
+  warned.clear();
+}
+
+/** Peak posting hours (local to PUBLISH_TZ) from PEAK_HOURS, e.g. "12,18,21"; invalid tokens are ignored with a warning. */
 export function peakHours(): number[] {
-  const hours = (process.env.PEAK_HOURS ?? "").split(",")
-    .map((value) => value.trim())
-    .filter((token) => HOUR_TOKEN.test(token) && Number(token) <= 23)
-    .map(Number);
+  const hours: number[] = [];
+  for (const token of (process.env.PEAK_HOURS ?? "").split(",").map((value) => value.trim()).filter(Boolean)) {
+    if (HOUR_TOKEN.test(token) && Number(token) <= 23) hours.push(Number(token));
+    else warnOnce(`hour:${token}`, { token }, "PEAK_HOURS: valor ignorado (use horas inteiras de 0 a 23)");
+  }
   return hours.length > 0 ? [...new Set(hours)].sort((a, b) => a - b) : DEFAULT_PEAK_HOURS;
 }
 
@@ -21,7 +35,7 @@ function resolveTimeZone(value: string | undefined): string {
     new Intl.DateTimeFormat("en-US", { timeZone: value });
     return value;
   } catch {
-    logger.warn({ timeZone: value }, `PUBLISH_TZ invalido, usando ${DEFAULT_TIME_ZONE}`);
+    warnOnce(`tz:${value}`, { timeZone: value }, `PUBLISH_TZ invalido, usando ${DEFAULT_TIME_ZONE}`);
     return DEFAULT_TIME_ZONE;
   }
 }
@@ -52,6 +66,7 @@ export function nextPeakSlot(now: Date, index = 0, timeZone = resolveTimeZone(pr
   const slots: number[] = [];
   const localNow = new Date(now.getTime() + zoneOffsetMinutes(now.getTime(), timeZone) * 60_000);
   for (let dayOffset = 0; slots.length <= index; dayOffset++) {
+    if (dayOffset > MAX_SEARCH_DAYS) throw new Error(`Could not find peak slot ${index} within ${MAX_SEARCH_DAYS} days`);
     for (const hour of hours) {
       const slot = zonedHourToUtc(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate() + dayOffset, hour, timeZone);
       if (slot >= now.getTime() + MIN_LEAD_MS) slots.push(slot);
