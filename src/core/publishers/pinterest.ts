@@ -1,5 +1,4 @@
-import fs from "node:fs";
-import { pollUntilDone, requestJson } from "./http.js";
+import { fileBlob, pollUntilDone, requestJson } from "./http.js";
 import type { Publisher } from "./types.js";
 
 const API = "https://api.pinterest.com/v5";
@@ -16,7 +15,7 @@ export const pinterest: Publisher = {
     );
     const form = new FormData();
     for (const [key, value] of Object.entries(media.upload_parameters)) form.append(key, value);
-    form.append("file", new Blob([fs.readFileSync(videoPath)], { type: "video/mp4" }), "video.mp4");
+    form.append("file", await fileBlob(videoPath), "video.mp4");
     const upload = await fetch(media.upload_url, { method: "POST", body: form, signal: AbortSignal.timeout(120_000) });
     if (!upload.ok) throw new Error(`Pinterest upload failed (${upload.status})`);
     await pollUntilDone("Pinterest video", async () => {
