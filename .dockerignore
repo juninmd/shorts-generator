@@ -18,4 +18,6 @@ coverage
 **/coverage
 output
 temp
+# TikTok session cookies (publish:tiktok-studio)
+tiktok-studio
 *.log

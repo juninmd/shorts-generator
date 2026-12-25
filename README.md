@@ -2,6 +2,16 @@
 
 Gerador automatizado de YouTube Shorts: baixa vídeos de canais/URLs, transcreve com faster-whisper, escolhe os momentos virais via LLM (gateway LiteLLM), corta clipes verticais com FFmpeg (legendas karaokê, enquadramento no falante) e entrega no Telegram/YouTube. Inclui um painel admin (Hono + React/Vite) para gerenciar canais, fontes e runs, com persistência em PostgreSQL e tokens criptografados por canal.
 
+## O painel
+
+![Edição de um canal no painel: identidade, fontes, temas e as execuções recentes ao lado](docs/screenshots/panel-channel.png)
+
+| Métricas por canal | Criação de canal com prévia |
+| --- | --- |
+| ![Gráfico de visualizações por dia e os vídeos mais vistos em 24 h e 72 h](docs/screenshots/panel-metrics.png) | ![Assistente de criação de canal, com a escolha entre Cortes e Quiz e a prévia vertical](docs/screenshots/panel-new-channel.png) |
+
+Painel real rodando com PostgreSQL local. O canal e os números são fictícios.
+
 ## Requisitos
 
 - Bun >= 1.4 (`packageManager` no `package.json`)
@@ -31,7 +41,7 @@ Toda a configuração vem de variáveis de ambiente (`src/core/config.ts`). O `.
 - Fluxo do canal: `CHANNEL_FLOW_MODE=cuts` e `VITE_CHANNEL_FLOW_MODE=cuts` bloqueiam runs/criação de `quiz` (modo do cluster); fora do cluster, `quiz` segue disponível
 - Segurança de rede: `POST /api/generate` só aceita URLs http(s) que resolvem para endereços públicos; `ALLOW_PRIVATE_URLS=true` desliga a checagem apenas em deploys internos confiáveis
 
-O control plane roda as migrations de `db/migrations/` automaticamente quando `ADMIN_API_TOKEN`, `DATABASE_URL` e `CONTROL_PLANE_ENCRYPTION_KEY` estão definidos.
+O control plane roda as migrations de `db/migrations/` automaticamente quando `ADMIN_API_TOKEN`, `DATABASE_URL` e `CONTROL_PLANE_ENCRYPTION_KEY` estão definidos. Se `ADMIN_API_TOKEN` ou `CONTROL_PLANE_ENCRYPTION_KEY` estiver definido mas a configuração não fechar (chave que não tem 32 bytes, variável faltando), o servidor não sobe e diz qual variável está errada, sem mostrar o valor. Sem nenhuma das duas, ele sobe sem o painel e registra "Control plane disabled". Um `ADMIN_API_TOKEN` com menos de 32 caracteres gera um aviso.
 
 - API de jobs (`POST /api/generate`, `GET/DELETE /api/jobs*`, `GET /api/shorts`) exige `Authorization: Bearer $ADMIN_API_TOKEN`; sem a variável ela responde 503. `GET /api/shorts/:videoId/:clipId` continua público para links de download.
 
@@ -59,12 +69,13 @@ bun run generate:quiz --prompt "Curiosidades sobre o Espaço" # quiz
 bun run generate:metrics-digest
 bun run generate:achados --demo                              # short de achados (produto fictício, offline)
 bun run generate:achados --product produto.json              # short de achados do seu produto + link de afiliado
+bun run publish:tiktok-studio "<pasta>" --dry-run             # publica .mp4 pelo TikTok Studio (sem --dry-run, publica de verdade): docs/TIKTOK_STUDIO.md
 bun run queue:process               # drena a fila BullMQ (CronJob no cluster)
 bun run smoke-test                  # valida FFmpeg e o provedor de IA
 bun run diagnose:cluster
 ```
 
-Depois do bootstrap, abra o painel, salve as credenciais de publicação do canal e dispare o run por lá. A saída de `bun run cli --help` está em [`docs/terminal.txt`](docs/terminal.txt). Os modos narrados (`generate:comic|movie|series|bio|news|book --demo`, `generate:faceless --topic`, `generate:achados`) e o detalhamento da arquitetura estão em [`CLAUDE.md`](CLAUDE.md). Setup auxiliar: [`QUICKSTART.md`](QUICKSTART.md), [`WHISPER_SETUP.md`](WHISPER_SETUP.md), [`docs/`](docs/). Renovação de tokens do YouTube: [`AGENTS.md`](AGENTS.md).
+Depois do bootstrap, abra o painel, salve as credenciais de publicação do canal e dispare o run por lá. A saída de `bun run cli --help` está em [`docs/terminal.txt`](docs/terminal.txt). Os modos narrados (`generate:comic|movie|series|bio|news|book --demo`, `generate:faceless --topic`, `generate:achados`) e o detalhamento da arquitetura estão em [`CLAUDE.md`](CLAUDE.md). Publicação em lote no TikTok pelo navegador: [`docs/TIKTOK_STUDIO.md`](docs/TIKTOK_STUDIO.md). Setup auxiliar: [`QUICKSTART.md`](QUICKSTART.md), [`WHISPER_SETUP.md`](WHISPER_SETUP.md), [`docs/`](docs/). Renovação de tokens do YouTube: [`AGENTS.md`](AGENTS.md).
 
 ### Canal de achados (`generate:achados`)
 
@@ -102,7 +113,7 @@ Não há linter dedicado; o gate estático é o typecheck TypeScript.
 
 ![Guardrails juninmd/base-actions@main](docs/evidence/base-actions-guardrails.png)
 
-O painel web em si não é capturado aqui porque exige PostgreSQL, `ADMIN_API_TOKEN` e chave de criptografia provisionados; a imagem acima registra a verificação real dos guardrails de CI neste branch.
+A imagem acima registra a verificação real dos guardrails de CI. O painel aparece em [O painel](#o-painel).
 
 ## Gates de CI (`.github/workflows`)
 

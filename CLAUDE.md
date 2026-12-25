@@ -19,6 +19,7 @@ bun run cli generate:<kind> --book <path.json>  # Any kind: narrate a custom Com
 bun run cli generate:faceless --topic "assunto"  # Faceless short: LLM script + Pexels stock footage + edge-tts narration
 bun run cli generate:achados --demo         # Shopping-find short for an affiliate link (fictional demo product, offline)
 bun run cli generate:achados --product <produto.json> [--template]  # Your product: LLM script held to your facts
+bun run cli publish:tiktok-studio <pasta> --dry-run  # Batch upload of local .mp4 through the TikTok Studio page (drop --dry-run to publish)
 bun run cli generate:trending              # Weekly short from the GitHub repo trending this week (never repeats; see docs/TRENDING_SHORTS.md)
 
 # Testing
@@ -42,7 +43,7 @@ This project is an automated YouTube Shorts generator with several entry points 
 1. **CLI** (`src/cli.ts`) — `generate` and `generate:top` commands
 2. **Web Server** (`src/server/`) — Hono REST API on port 3001, async jobs via `POST /api/generate` + polling `GET /api/jobs/:id`
 3. **Queue / Kubernetes** (`src/core/queue*.ts`, `k8s/`) — BullMQ queue (`queue:process`), quiz generation (`generate:quiz`), CronJobs and manifests under `k8s/`
-4. **GitHub Actions** (`.github/workflows/`) — `validate.yml` (secrets scan, typecheck, tests with 100% coverage gate), `deploy.yml` (Docker image), `security.yml` (gitleaks), `update-yt-dlp.yml` (daily yt-dlp lock bump), `dependabot-automerge.yml`, `release-drafter.yml`
+4. **GitHub Actions** (`.github/workflows/`) — `validate.yml` (secrets scan, typecheck, tests with 100% coverage gate), `deploy.yml` (Docker image), `security.yml` (gitleaks), `update-yt-dlp.yml` (daily yt-dlp lock bump), `sast.yml`, `comments-scan.yml`, `central-validate.yml`, `release-drafter.yml`
 
 ### Pipeline Flow
 
@@ -51,7 +52,7 @@ All processing routes through `src/core/pipeline.ts`:
 ```
 YouTube Channel/URL
   → youtube.ts       — fetch metadata, download via yt-dlp
-  → transcriber.ts   — audio transcription via OpenAI Whisper (Python subprocess)
+  → transcriber.ts   — audio transcription via the faster-whisper HTTP service (`WHISPER_BASE_URL`)
   → analyzer.ts      — LiteLLM (OpenAI-compatible) identifies viral moments, returns ShortClip[]
   → clip-boundary.ts — aligns cut points to sentence/word boundaries
   → video-processor.ts — FFmpeg cuts vertical clips, adds watermark
@@ -99,10 +100,13 @@ ComicBook { id, title, chapters: [{ id, title, imagePath, narrationText }] }
 - **Captions** (`caption-emphasis.ts`, `subtitle-overlays.ts`, `subtitle-header.ts`): bundled heavy sans `Poppins ExtraBold` (`assets/fonts`, OFL; override with `CAPTION_FONT`), size 6.8% of the height with a proportional outline — `fonts.conf` includes the system config so fallbacks stay sans; keywords/numbers/power words get their own colour, size and pop; `CAPTION_EMOJI=true` appends an emoji (libass draws it monochrome); hook card (first 2.8s: the analysis' `hookLine`, a ≤7-word question or stake drawn from what is said, when it shares a word stem with the clip, else the title; 7% of the height on a solid box, top edge at 13%; `hook-line.ts`), presenter lower third and closing CTA (`CTA_TEXT`).
 - **Zoom cuts** (`zoom-cuts.ts`): a pattern interrupt — at sentence starts on the edited timeline (after silence cuts) the framing hard-cuts between 1.0x and 1.12x, centred on the speaker crop, at most one change every 2.5s and none in the first 2.5s or the last second. A sentence that would hold the framing longer than 6s is split at its last comma or pause in reach. `ZOOM_CUTS=false` keeps a fixed framing; `PUNCH_IN=true` replaces them with the breathing zoom.
 - **Brand templates** (`brand-template.ts`): `brand-templates/default.json` then `<channel id or name slug>.json` (font, `#RRGGBB` colours, `fontScale`, `captionPosition`, `hook`, `cta`, `lowerThird`, `emoji`, `pop`); env switches `CAPTION_EMOJI`, `HOOK_OVERLAY`, `LOWER_THIRD`, `CTA_TEXT` win. **Brand vocabulary** (`brand-vocabulary.ts`): `BRAND_VOCABULARY` / `BRAND_VOCABULARY_FILE` fix near-miss transcriptions before analysis.
+- **Zoom cuts** (`zoom-cuts.ts`): a pattern interrupt — at sentence starts on the edited timeline (after silence cuts) the framing hard-cuts between 1.0x and 1.12x, centred on the speaker crop, at most one change every 2.5s and none in the first 2.5s or the last second. `ZOOM_CUTS=false` keeps a fixed framing; `PUNCH_IN=true` replaces them with the breathing zoom.
+- **Brand templates** (`brand-template.ts`): `brand-templates/default.json` then `<channel id or name slug>.json` (font, `#RRGGBB` colours, `fontScale`, `captionPosition`, `hook`, `cta`, `lowerThird`, `emoji`, `pop`, `progressBar`, `loopHook`); env switches `CAPTION_EMOJI`, `HOOK_OVERLAY`, `LOWER_THIRD`, `CTA_TEXT`, `PROGRESS_BAR`, `LOOP_HOOK` win. **Brand vocabulary** (`brand-vocabulary.ts`): `BRAND_VOCABULARY` / `BRAND_VOCABULARY_FILE` fix near-miss transcriptions before analysis.
 - **Endings on a full stop** (`sentence-end.ts`): `processClips` moves the end to the nearest sentence end (`.`/`!`/`?`, not abbreviations or `...`) within the allowed length, and `processClip` cuts back to the last full stop (≥ half the clip, 8s min) when a clip still ends mid-sentence, leaving a 0.35s breath.
 - **Edits at render time** (`silence-cuts.ts`, `cut-graph.ts`, `broll.ts`, `letterbox.ts`, `scene-changes.ts`, `short-framing.ts`, `short-renderer.ts`): pauses >0.45s and filler words are cut (`SILENCE_CUT=false` disables) by concatenating `trim`/`atrim` pieces, and captions, tracking keyframes and B-roll cues are remapped to the edited timeline; baked-in black bars are cropped (`AUTO_CROP=false`); camera cuts make the speaker-tracking crop jump instead of pan; B-roll (`BROLL_DIR` library named after what it shows, else Pexels) is overlaid under the captions (`BROLL`, `BROLL_SECONDS`, `BROLL_MAX`); speech gets `afftdn` noise reduction (`SPEECH_DENOISE=false`).
 - **Delivery quality** (`delivery-spec.ts`, `encode-settings.ts`, `ffmpeg-run.ts`, `loudness.ts`, `delivery-check.ts`, `short-delivery.ts`, `hdr-tonemap.ts`): every render is encoded for a destination (`DELIVERY_PLATFORM`, default `shorts`: 1080x1920/30 fps, 2 s GOP, bitrate cap, `+faststart`, BT.709 tags, AAC 48 kHz stereo), HDR sources are tone-mapped when the build has `zscale`/`tonemap` (without them the source colour tags are kept, never relabelled; a BT.601 source is converted with its own matrix), the audio is normalised in two EBU R128 passes to −14 LUFS/−1 dBTP with the picture stream-copied, and the written file is re-probed against the destination spec. `LOUDNESS_NORMALIZE=false` skips the level pass; `FFMPEG_TIMEOUT_MS` (default 30 min) kills a hung job and removes its partial output, and every ffprobe call carries the same ceiling. Adopted from [`ffmpeg-skill`](https://github.com/kajisho5/ffmpeg-skill) — rationale and file map in `docs/FFMPEG_SKILL_IMPROVEMENTS.md`.
 - **Publishing** (`social-copy.ts`, `publishers/`, `social-queue.ts`, `publish-schedule.ts`, `server/social-media-routes.ts`): `TITLE_STYLE` (catchy/curious/serious/question) steers the title prompt; platform-sized copy for Bluesky, Instagram Reels, Threads, TikTok and Pinterest; one BullMQ job per platform in the `social-posts` queue, delayed to the next `PEAK_HOURS` slot (`PUBLISH_TZ`; `SOCIAL_SCHEDULE=false` = next run) and drained by `queue:process`. Instagram/Threads/TikTok pull the video from `SERVER_PUBLIC_URL/public/social/<unguessable>.mp4`. Credentials per platform: `BLUESKY_HANDLE`+`BLUESKY_APP_PASSWORD`, `INSTAGRAM_USER_ID`+`INSTAGRAM_ACCESS_TOKEN`, `THREADS_USER_ID`+`THREADS_ACCESS_TOKEN`, `TIKTOK_ACCESS_TOKEN` (`TIKTOK_PRIVACY`, default `SELF_ONLY`), `PINTEREST_ACCESS_TOKEN`+`PINTEREST_BOARD_ID`; `PUBLISH_PLATFORMS` limits the set. The platform HTTP flows are unit-tested against mocks only — verify against each live API before relying on them.
+- **TikTok Studio by browser** (`src/core/tiktok-studio/`, `publish:tiktok-studio <folder> [--dry-run]`): imported from `juninmd/tiktok-uploader`. Publishes a folder's `.mp4` through the TikTok Studio page (`puppeteer-core`, visible Chrome, saved session), separate from the API publisher above and never called by the queue, cron or server. Running it without `--dry-run` publishes to the real account: only on the owner's explicit go-ahead. A video counts as uploaded only after TikTok confirms it; an `unconfirmed` one may be live and is never resent automatically, and a corrupt state file stops the run. `TIKTOK_STUDIO_DIR` (default `./tiktok-studio`, git-ignored) holds `cookies.json` (a login session: never commit or print it) and the history. See `docs/TIKTOK_STUDIO.md`.
 
 ### Clip Selection Review (bridgeclip-inspired)
 
@@ -173,7 +177,7 @@ All config is environment-driven via `src/core/config.ts`. Copy `.env.example` t
 The pipeline requires these system tools at runtime:
 - **FFmpeg** — video cutting and composition
 - **yt-dlp** — YouTube video download
-- **OpenAI Whisper** (Python) — audio transcription
+- **faster-whisper** (HTTP service at `WHISPER_BASE_URL`) — audio transcription; there is no local fallback
 - **LiteLLM** — OpenAI-compatible LLM gateway (must be reachable at `LITELLM_BASE_URL`)
 - **opencv-python** (Python, optional) — speaker-centered framing (`scripts/detect_face.py`); when absent the crop falls back to centered (toggled by `SPEAKER_FOCUS`)
 
@@ -185,11 +189,10 @@ The pipeline requires these system tools at runtime:
 
 ### Dependency Updates
 
-- `.github/dependabot.yml` — weekly grouped minor/patch PRs for npm (root + `web`), GitHub Actions, Docker; daily for `tests/yt-download` (yt-dlp)
-- `dependabot-automerge.yml` — auto-merges non-major Dependabot PRs once required checks pass (requires branch protection with `validate` as a required check); majors stay manual
+- `update-yt-dlp.yml` bumps yt-dlp in `tests/yt-download` every day; the repo has no Dependabot config, so everything else is bumped by hand
 - `minimumReleaseAge` (`bunfig.toml`, seconds) — bun refuses versions published <24h ago (supply-chain guard)
 - Bun version is pinned via `packageManager` in `package.json`; keep CI/Dockerfile in sync
 
 ### State Persistence
 
-`posted_top_videos.json` (tracked in git) records which videos have been sent via `generate:top`. The GitHub Actions workflow auto-commits this file after each run to prevent duplicates across runs.
+`src/core/state.ts` records which videos `generate:top` already sent: in the `posted_source_videos` table when a database is configured, otherwise in `posted_top_videos.json` (gitignored). Nothing commits this file, so without a database it lives only on that machine.

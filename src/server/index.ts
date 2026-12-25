@@ -5,7 +5,7 @@ import { config as dotenvConfig } from "dotenv";
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { tryLoadControlPlaneConfig } from "../core/control-plane-config.js";
+import { controlPlaneStatus, tryLoadControlPlaneConfig } from "../core/control-plane-config.js";
 import { getControlPlanePool } from "../core/control-plane-db.js";
 import { app } from "./routes.js";
 import { cleanupOldJobs } from "./job-store.js";
@@ -20,6 +20,17 @@ type ServerHandle = ReturnType<typeof serve>;
 
 export function startServer(portValue = process.env.PORT): Promise<void> | void {
   const port = parsePort(portValue);
+
+  const status = controlPlaneStatus();
+  if (status.state === "misconfigured") {
+    // Fail fast: coming up without /api/admin, the dashboard and the OAuth callback hides the mistake until a 404.
+    throw new Error(`Control plane misconfigured: ${status.problem}`);
+  }
+  for (const warning of status.warnings) logger.warn(warning);
+  logger.info(
+    status.state === "enabled" ? { controlPlane: "enabled" } : { controlPlane: "disabled", missing: status.missing },
+    `Control plane ${status.state}`,
+  );
 
   const controlPlaneConfig = tryLoadControlPlaneConfig();
   if (controlPlaneConfig) {

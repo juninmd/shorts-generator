@@ -22,10 +22,28 @@ export function wrapHook(title: string): string {
 const dialogue = (start: number, end: number, style: string, text: string): string =>
   `Dialogue: 1,${formatASSTime(start)},${formatASSTime(end)},${style},,0,0,0,,${text}`;
 
-/** Hook card over the first seconds (hook line or title): pops in, fades out. */
-export function hookEvent(title: string, brand: BrandTemplate): string {
+/**
+ * Hook card over the first seconds (hook line or title): pops in, fades out. When the short loops
+ * (`seamless`), the card is already on screen at the first frame, matching the last one.
+ */
+export function hookEvent(title: string, brand: BrandTemplate, seamless = false): string {
+  if (seamless) return dialogue(0, brand.hookSeconds, "Hook", `{\\fad(0,300)}${wrapHook(title)}`);
   const text = `{\\fad(150,300)\\fscx92\\fscy92\\t(0,220,\\fscx100\\fscy100)}${wrapHook(title)}`;
   return dialogue(0.15, brand.hookSeconds, "Hook", text);
+}
+
+/** Gap between the opening hook and its return, so the two cards never merge into one. */
+const LOOP_MIN_GAP = 1;
+/** How long the hook card is back on screen before the short ends and replays. */
+const LOOP_SECONDS = 0.7;
+
+/**
+ * The opening hook card fades back in over the last moments: the final frame matches the first,
+ * so the replay reads as one continuous loop instead of a restart.
+ */
+export function loopHookEvent(title: string, clipDuration: number, brand: BrandTemplate): string {
+  if (clipDuration - LOOP_SECONDS < brand.hookSeconds + LOOP_MIN_GAP) return "";
+  return dialogue(clipDuration - LOOP_SECONDS, clipDuration, "Hook", `{\\fad(250,0)}${wrapHook(title)}`);
 }
 
 /** Closing call to action over the last seconds. */

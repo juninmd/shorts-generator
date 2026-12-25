@@ -40,7 +40,9 @@ describe("hookText", () => {
 describe("hook card in the ASS file", () => {
   it("shows the hook line, wrapped, in the large boxed upper-zone style", () => {
     const ass = generateASSSubtitles(clip("Por que perdoar liberta você?"), 1080, 1920, undefined, "karaoke", DEFAULT_BRAND);
-    expect(ass).toContain(",Hook,,0,0,0,,{\\fad(150,300)\\fscx92\\fscy92\\t(0,220,\\fscx100\\fscy100)}Por que perdoar\\Nliberta você?");
+    expect(ass).toContain(",Hook,,0,0,0,,{\\fad(0,300)}Por que perdoar\\Nliberta você?");
+    const popIn = generateASSSubtitles(clip("Por que perdoar liberta você?"), 1080, 1920, undefined, "karaoke", { ...DEFAULT_BRAND, loopHook: false });
+    expect(popIn).toContain(",Hook,,0,0,0,,{\\fad(150,300)\\fscx92\\fscy92\\t(0,220,\\fscx100\\fscy100)}Por que perdoar\\Nliberta você?");
     expect(ass).toContain("Style: Hook,Poppins ExtraBold,134,&H0000FFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,3,24,0,8,70,70,250,1");
   });
 

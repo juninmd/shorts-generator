@@ -90,10 +90,10 @@ export function ChannelCard({ bundle, selected, onClick }: { bundle: AdminChanne
       </div>
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
         <Badge tone={isQuiz ? "warning" : "accent"}>{isQuiz ? "Quiz" : "Cortes"}</Badge>
-/* v8 ignore start */
+{/* v8 ignore start */}
         {!isQuiz && bundle.sources.length > 0 && <Badge>{bundle.sources.length} fonte{bundle.sources.length !== 1 ? "s" : ""}</Badge>}
         {bundle.focuses.map(f => <Badge key={f.key}>{f.label}</Badge>)}
-/* v8 ignore stop */
+{/* v8 ignore stop */}
       </div>
     </button>
   );

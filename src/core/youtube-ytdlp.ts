@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import type { PipelineConfig } from "../types.js";
 import { logger } from "./logger.js";
 import { runBinary } from "./run-binary.js";
+import { withYtDlpRetry } from "./youtube-ytdlp-retry.js";
 export function getYtDlpBaseArgs(config?: PipelineConfig, tempCookieFile?: string): string[] {
   const browser = config?.youtubeCookiesBrowser || process.env.YOUTUBE_COOKIES_BROWSER;
   const file = tempCookieFile || config?.youtubeCookiesFile || process.env.YOUTUBE_COOKIES_FILE;
@@ -13,7 +14,7 @@ export function getYtDlpBaseArgs(config?: PipelineConfig, tempCookieFile?: strin
     "--extractor-args",
     `youtube:player_client=${process.env.YOUTUBE_PLAYER_CLIENT || "default"}`,
     "--js-runtimes",
-    "node",
+    "bun",
   ];
   if (noCookies) {
     return args;
@@ -66,12 +67,19 @@ export async function execYtDlp(args: string[], options: ExecFileOptions = {}): 
     const spawnEnv = {
       ...process.env,
       ...(options as { env?: NodeJS.ProcessEnv }).env,
-      YTDLP_JS_EXECUTABLE: "node",
+      YTDLP_JS_EXECUTABLE: "bun",
     };
-    return (await runBinary("yt-dlp", args, { ...options, timeout: 0, env: spawnEnv, encoding: "utf8", maxBuffer: 10 * 1024 * 1024 })) as unknown as {
-      stdout: string;
-      stderr: string;
-    };
+    return await withYtDlpRetry(
+      () => runBinary("yt-dlp", args, { ...options, timeout: 0, env: spawnEnv, encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }) as unknown as Promise<{
+        stdout: string;
+        stderr: string;
+      }>,
+      {
+        onRetry: ({ attempt, maxAttempts, delayMs, reason }) => {
+          logger.warn({ attempt, maxAttempts, delayMs, reason }, "yt-dlp failed transiently; retrying");
+        },
+      },
+    );
   } catch (error: unknown) {
     const stderr = error instanceof Error && "stderr" in error ? String((error as NodeJS.ErrnoException & { stderr?: string }).stderr) : "";
     const safeArgs = args.map((arg, i) => {

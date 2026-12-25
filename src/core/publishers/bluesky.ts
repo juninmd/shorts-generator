@@ -1,6 +1,5 @@
-import fs from "node:fs";
 import path from "node:path";
-import { pollUntilDone, requestJson } from "./http.js";
+import { fileBlob, pollUntilDone, requestJson } from "./http.js";
 import type { Publisher } from "./types.js";
 
 const VIDEO_SERVICE = "https://video.bsky.app/xrpc";
@@ -40,7 +39,7 @@ export const bluesky: Publisher = {
     const upload = await requestJson<{ jobId: string }>("Bluesky upload", uploadUrl, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "video/mp4" },
-      body: fs.readFileSync(videoPath),
+      body: await fileBlob(videoPath),
     });
     let blob: unknown;
     await pollUntilDone("Bluesky video", async () => {

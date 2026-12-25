@@ -18,6 +18,7 @@ vi.mock("dotenv", () => ({
 vi.mock("../../src/core/logger.js", () => ({
   logger: {
     info: vi.fn(),
+    warn: vi.fn(),
     error: vi.fn(),
     debug: vi.fn(),
   },
@@ -27,8 +28,13 @@ vi.mock("../../src/core/config.js", () => ({ loadConfig: vi.fn(() => ({})) }));
 
 vi.mock("../../src/core/faceless/bible-approval.js", () => ({ startBibleApproval: vi.fn() }));
 
+const controlPlane = vi.hoisted(() => ({
+  status: { state: "disabled", missing: ["ADMIN_API_TOKEN"], warnings: [] } as Record<string, unknown>,
+}));
+
 vi.mock("../../src/core/control-plane-config.js", () => ({
   tryLoadControlPlaneConfig: vi.fn(() => null),
+  controlPlaneStatus: vi.fn(() => controlPlane.status),
 }));
 
 vi.mock("../../src/core/control-plane-db.js", () => ({
@@ -43,6 +49,29 @@ vi.mock("../../src/server/job-store.js", () => ({
   cleanupOldJobs: vi.fn().mockReturnValue(0),
   jobs: new Map(),
 }));
+
+describe("control plane at startup", () => {
+  afterEach(() => {
+    controlPlane.status = { state: "disabled", missing: ["ADMIN_API_TOKEN"], warnings: [] };
+  });
+
+  it("refuses to start when the control plane is misconfigured, instead of silently dropping the admin routes", async () => {
+    controlPlane.status = { state: "misconfigured", problem: "CONTROL_PLANE_ENCRYPTION_KEY must be a base64-encoded 32-byte key", missing: [], warnings: [] };
+    const { serve } = await import("@hono/node-server");
+    const { startServer } = await import("../../src/server/index.js");
+    expect(() => startServer("3001")).toThrow("Control plane misconfigured: CONTROL_PLANE_ENCRYPTION_KEY");
+    expect(serve).not.toHaveBeenCalled();
+  });
+
+  it("logs a short-token warning and starts", async () => {
+    controlPlane.status = { state: "enabled", missing: [], warnings: ["ADMIN_API_TOKEN has 3 characters"] };
+    const { logger } = await import("../../src/core/logger.js");
+    const { startServer } = await import("../../src/server/index.js");
+    startServer("3001");
+    expect(logger.warn).toHaveBeenCalledWith("ADMIN_API_TOKEN has 3 characters");
+    expect(logger.info).toHaveBeenCalledWith({ controlPlane: "enabled" }, "Control plane enabled");
+  });
+});
 
 describe("Server Index", () => {
   let originalArgv: string[];
@@ -177,6 +206,7 @@ describe("Server Index", () => {
     };
     vi.doMock("../../src/core/control-plane-config.js", () => ({
       tryLoadControlPlaneConfig: vi.fn(() => controlPlaneCfg),
+      controlPlaneStatus: vi.fn(() => ({ state: "enabled", missing: [], warnings: [] })),
     }));
 
     const { runControlPlaneMigrations } = await import("../../src/core/control-plane-migrations.js");

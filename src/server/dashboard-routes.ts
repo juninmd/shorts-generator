@@ -16,8 +16,8 @@ export function registerDashboardRoutes(app: Hono): void {
 
 /**
  * Read-only routes for the metrics dashboard. Mounted separately from
- * /api/admin/* because it accepts a query-string token (needed for the link
- * shared via Telegram, which cannot send an Authorization header).
+ * /api/admin/* because it accepts the read-only link token in the query string
+ * (the link shared via Telegram cannot send an Authorization header).
  */
 function registerDashboardRoutesWith(app: Hono, config: ControlPlaneConfig): void {
   const dashboard = new Hono();
@@ -26,6 +26,14 @@ function registerDashboardRoutesWith(app: Hono, config: ControlPlaneConfig): voi
   // Scope the link-auth middleware to the dashboard's own paths. A bare
   // use("/*") on an app mounted at "/" also intercepts every route registered
   // afterwards (e.g. /api/youtube/callback), turning them into 401s.
+  // The URL may carry the link token: keep it out of Referer and caches.
+  for (const route of ["/api/dashboard/*", "/dashboard"]) {
+    dashboard.use(route, async (c, next) => {
+      await next();
+      c.res.headers.set("Referrer-Policy", "no-referrer");
+      c.res.headers.set("Cache-Control", "no-store");
+    });
+  }
   dashboard.use("/api/dashboard/*", requireLinkToken);
 
   dashboard.get("/api/dashboard/data", async (c) => {

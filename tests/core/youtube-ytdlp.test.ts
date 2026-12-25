@@ -38,6 +38,9 @@ describe("youtube-ytdlp", () => {
     delete process.env.NO_COOKIES;
     delete process.env.YOUTUBE_PLAYER_CLIENT;
     delete process.env.YOUTUBE_COOKIES_BASE64;
+    delete process.env.YTDLP_RETRY_MAX_ATTEMPTS;
+    delete process.env.YTDLP_RETRY_BASE_DELAY_MS;
+    delete process.env.YTDLP_RETRY_MAX_DELAY_MS;
   });
 
   afterEach(() => {
@@ -51,7 +54,7 @@ describe("youtube-ytdlp", () => {
         "--extractor-args",
         "youtube:player_client=default",
         "--js-runtimes",
-        "node",
+        "bun",
       ]);
     });
 
@@ -62,7 +65,7 @@ describe("youtube-ytdlp", () => {
         "--extractor-args",
         "youtube:player_client=default",
         "--js-runtimes",
-        "node",
+        "bun",
       ]);
     });
 
@@ -73,7 +76,7 @@ describe("youtube-ytdlp", () => {
         "--extractor-args",
         "youtube:player_client=default",
         "--js-runtimes",
-        "node",
+        "bun",
       ]);
     });
 
@@ -272,6 +275,48 @@ describe("youtube-ytdlp", () => {
       });
 
       await expect(execYtDlp(["--version"])).rejects.toThrow();
+    });
+
+    it("retries transient yt-dlp failures and succeeds", async () => {
+      process.env.YTDLP_RETRY_BASE_DELAY_MS = "0";
+      const { execYtDlp } = await import("../../src/core/youtube-ytdlp.js");
+      const childProcess = await import("node:child_process");
+      let calls = 0;
+
+      vi.mocked(childProcess.execFile).mockImplementation(function(...args: any[]) {
+        const callback = args[args.length - 1];
+        calls += 1;
+        if (calls === 1) {
+          const err = new Error("Command failed");
+          (err as any).stderr = "ERROR: [youtube] Sign in to confirm you're not a bot.";
+          callback(err, "", err.stderr);
+        } else {
+          callback(null, { stdout: "recovered", stderr: "" });
+        }
+        return {} as any;
+      });
+
+      const res = await execYtDlp(["--version"]);
+      expect(res.stdout).toBe("recovered");
+      expect(calls).toBe(2);
+    });
+
+    it("does not retry permanent yt-dlp failures", async () => {
+      const { execYtDlp } = await import("../../src/core/youtube-ytdlp.js");
+      const childProcess = await import("node:child_process");
+      let calls = 0;
+
+      vi.mocked(childProcess.execFile).mockImplementation(function(...args: any[]) {
+        const callback = args[args.length - 1];
+        calls += 1;
+        const err = new Error("ERROR: Unsupported URL");
+        (err as any).stderr = "ERROR: Unsupported URL";
+        callback(err, "", err.stderr);
+        return {} as any;
+      });
+
+      await expect(execYtDlp(["--version"])).rejects.toThrow("Unsupported URL");
+      expect(calls).toBe(1);
     });
   });
 
