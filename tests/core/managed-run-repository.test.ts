@@ -86,6 +86,28 @@ describe("ManagedRunRepository", () => {
     expect(sql).not.toContain("channel_id = $1");
   });
 
+  it("countRuns with channelId counts that channel's runs", async () => {
+    const pool = makePool([{ total: "7" }]);
+    const repo = new ManagedRunRepository(pool as any);
+    await expect(repo.countRuns("ch-1")).resolves.toBe(7);
+    const [sql, params] = pool.query.mock.calls[0];
+    expect(sql).toContain("COUNT(*)");
+    expect(sql).toContain("channel_id = $1");
+    expect(params).toEqual(["ch-1"]);
+  });
+
+  it("countRuns without channelId uses the same filter as listRuns", async () => {
+    const pool = makePool([{ total: "12" }]);
+    const repo = new ManagedRunRepository(pool as any);
+    await expect(repo.countRuns()).resolves.toBe(12);
+    expect(pool.query.mock.calls[0][0]).toContain("channel_id IS NOT NULL");
+  });
+
+  it("countRuns returns 0 when the driver returns no row", async () => {
+    const repo = new ManagedRunRepository(makePool([]) as any);
+    await expect(repo.countRuns()).resolves.toBe(0);
+  });
+
   it("getRun returns null when not found", async () => {
     const pool = makePool([]);
     const repo = new ManagedRunRepository(pool as any);

@@ -32,7 +32,8 @@ export function registerChannelRoutes(admin: Hono, deps: AdminDeps): void {
   admin.put("/channels/:channelId", async (c) => {
     const adminId = "system";
     const channelId = parseParam(c, "channelId", channelIdSchema);
-    const parsed = bundleSchema.safeParse(await c.req.json());
+    // Malformed or empty JSON becomes undefined, which fails the schema: a 400, not a 500.
+    const parsed = bundleSchema.safeParse(await c.req.json().catch(() => undefined));
     if (!parsed.success) {
       logger.warn({ channelId, action: "save" }, "Admin mutation failed");
       return c.json({ error: "Invalid request", details: parsed.error.flatten() }, 400);

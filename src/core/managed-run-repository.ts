@@ -67,6 +67,14 @@ export class ManagedRunRepository {
     return rows.map(mapRunRow);
   }
 
+  /** Same filter as listRuns, without paging, so callers can paginate. */
+  async countRuns(channelId?: string): Promise<number> {
+    const rows = channelId
+      ? await queryRows<{ total: string }>(this.db, "SELECT COUNT(*) AS total FROM pipeline_runs WHERE channel_id = $1", [channelId])
+      : await queryRows<{ total: string }>(this.db, "SELECT COUNT(*) AS total FROM pipeline_runs WHERE channel_id IS NOT NULL", []);
+    return Number(rows[0]?.total ?? 0);
+  }
+
   async getRun(runId: string): Promise<ManagedRunRecord | null> {
     const rows = await queryRows<RunRow>(this.db, "SELECT * FROM pipeline_runs WHERE id = $1", [runId]);
     if (rows.length === 0) return null;

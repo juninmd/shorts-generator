@@ -25,6 +25,7 @@ describe("Admin Run Routes", () => {
         completeRun: vi.fn().mockResolvedValue(undefined),
         failRun: vi.fn().mockResolvedValue(undefined),
         listRuns: vi.fn().mockResolvedValue([]),
+        countRuns: vi.fn().mockResolvedValue(0),
         getRun: vi.fn()
       },
       resolver: {

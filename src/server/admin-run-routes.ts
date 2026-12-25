@@ -71,10 +71,17 @@ export function registerRunRoutes(admin: Hono, deps: AdminDeps): void {
   });
 
   admin.get("/runs", async (c) => {
-    const channelId = c.req.query("channelId") || undefined;
+    // An invalid channelId throws a ZodError, which the app's onError turns into a 400.
+    const channelId = channelIdSchema.optional().parse(c.req.query("channelId") || undefined);
     const limit = parsePagingParam(c.req.query("limit"), 20, 1, 100);
     const offset = parsePagingParam(c.req.query("offset"), 0, 0, Number.MAX_SAFE_INTEGER);
-    return c.json(await runRepository.listRuns(channelId, limit, offset));
+    const [runs, total] = await Promise.all([
+      runRepository.listRuns(channelId, limit, offset),
+      runRepository.countRuns(channelId),
+    ]);
+    // The body stays a plain array so existing clients keep working; the total rides in a header.
+    c.header("X-Total-Count", String(total));
+    return c.json(runs);
   });
 
   admin.get("/runs/:runId", async (c) => {
