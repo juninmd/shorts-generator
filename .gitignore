@@ -24,6 +24,8 @@ coverage/
 cookies.txt
 daily_uploads.json
 posted_top_videos.json
+# TikTok session cookies and upload history (publish:tiktok-studio)
+/tiktok-studio/
 
 local.db
 package-lock.json

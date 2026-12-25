@@ -69,12 +69,13 @@ bun run generate:quiz --prompt "Curiosidades sobre o Espaço" # quiz
 bun run generate:metrics-digest
 bun run generate:achados --demo                              # short de achados (produto fictício, offline)
 bun run generate:achados --product produto.json              # short de achados do seu produto + link de afiliado
+bun run publish:tiktok-studio "<pasta>" --dry-run             # publica .mp4 pelo TikTok Studio (sem --dry-run, publica de verdade): docs/TIKTOK_STUDIO.md
 bun run queue:process               # drena a fila BullMQ (CronJob no cluster)
 bun run smoke-test                  # valida FFmpeg e o provedor de IA
 bun run diagnose:cluster
 ```
 
-Depois do bootstrap, abra o painel, salve as credenciais de publicação do canal e dispare o run por lá. A saída de `bun run cli --help` está em [`docs/terminal.txt`](docs/terminal.txt). Os modos narrados (`generate:comic|movie|series|bio|news|book --demo`, `generate:faceless --topic`, `generate:achados`) e o detalhamento da arquitetura estão em [`CLAUDE.md`](CLAUDE.md). Setup auxiliar: [`QUICKSTART.md`](QUICKSTART.md), [`WHISPER_SETUP.md`](WHISPER_SETUP.md), [`docs/`](docs/). Renovação de tokens do YouTube: [`AGENTS.md`](AGENTS.md).
+Depois do bootstrap, abra o painel, salve as credenciais de publicação do canal e dispare o run por lá. A saída de `bun run cli --help` está em [`docs/terminal.txt`](docs/terminal.txt). Os modos narrados (`generate:comic|movie|series|bio|news|book --demo`, `generate:faceless --topic`, `generate:achados`) e o detalhamento da arquitetura estão em [`CLAUDE.md`](CLAUDE.md). Publicação em lote no TikTok pelo navegador: [`docs/TIKTOK_STUDIO.md`](docs/TIKTOK_STUDIO.md). Setup auxiliar: [`QUICKSTART.md`](QUICKSTART.md), [`WHISPER_SETUP.md`](WHISPER_SETUP.md), [`docs/`](docs/). Renovação de tokens do YouTube: [`AGENTS.md`](AGENTS.md).
 
 ### Canal de achados (`generate:achados`)
 

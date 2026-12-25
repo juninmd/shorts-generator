@@ -12,6 +12,7 @@ import { runQuizCommand } from "./cli-commands/cli-quiz.js";
 import { runMetricsDigestCommand } from "./cli-commands/cli-metrics-digest.js";
 import { runQueueProcessCommand, runQueueRetryCommand } from "./cli-commands/cli-queue.js";
 import { USAGE } from "./cli-usage.js";
+import { parsePort } from "./cli-port.js";
 
 // Remove só o PRIMEIRO '--' separador que pnpm/npm passa adiante (#330):
 // um segundo '--' pode ser valor legítimo (ex.: --query "--").
@@ -20,16 +21,6 @@ const sepIndex = rawArgs.indexOf("--");
 const args = sepIndex === -1 ? rawArgs : [...rawArgs.slice(0, sepIndex), ...rawArgs.slice(sepIndex + 1)];
 const command = args[0];
 const HELP_FLAGS = new Set(["--help", "-h"]);
-
-/** PORT válido ou erro claro (#330): NaN/faixa inválida não vira servidor. */
-export function parsePort(raw: string | undefined): number {
-  if (raw === undefined || raw === "") return 3000;
-  const port = Number(raw);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`Invalid PORT "${raw}": expected an integer between 1 and 65535`);
-  }
-  return port;
-}
 
 async function main() {
   switch (command) {
@@ -88,6 +79,12 @@ async function main() {
     case "generate:bible": {
       const { runBibleCommand } = await import("./cli-commands/cli-bible.js");
       await runBibleCommand(args);
+      break;
+    }
+
+    case "publish:tiktok-studio": {
+      const { runTikTokStudioCommand } = await import("./cli-commands/cli-tiktok-studio.js");
+      await runTikTokStudioCommand(args);
       break;
     }
 

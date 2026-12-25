@@ -9,6 +9,7 @@ Usage:
   bun run generate:achados --demo | --product <produto.json> [--template]
   bun run generate:bible --managed-channel <id> --passage "Livro 1,1-10" [--visual stick]
   bun run generate:trending                  # repositório trending da semana (sem repetir)
+  bun run publish:tiktok-studio <pasta> [--dry-run]   # publica os .mp4 pelo TikTok Studio
   bun run queue:process
   bun run queue:retry
   bun run server
