@@ -16,7 +16,7 @@ export function Step2Pipeline({ draft, setDraft }: { draft: AdminChannelBundle; 
         </p>
       </div>
 
-/* v8 ignore start */
+{/* v8 ignore start */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14, marginBottom: 14 }}>
         {/* v8 ignore start */}
         <Field label="Vídeos por run" type="number" tip="Máximo de vídeos baixados e processados em uma única execução." value={draft.profile.videoLimit} onChange={e => setDraft(pr(draft, { videoLimit: Number(e.target.value) }))} />
@@ -26,7 +26,7 @@ export function Step2Pipeline({ draft, setDraft }: { draft: AdminChannelBundle; 
         <Field label="Meta de shorts" type="number" hint="opcional" tip="Para a execução assim que atingir esta quantidade de shorts gerados." value={draft.profile.targetShorts ?? ""} onChange={e => setDraft(pr(draft, { targetShorts: e.target.value ? Number(e.target.value) : null }))} />
         <Field label="Query de busca" hint="opcional" tip="Filtra vídeos do canal que contenham esse termo no título. Ex: 'homilia', 'reflexão'." value={draft.profile.videoQuery ?? ""} onChange={e => setDraft(pr(draft, { videoQuery: e.target.value || null }))} placeholder="homilia" />
         <FieldSelect label="Ordenar por" tip="Define como os vídeos do canal são selecionados antes de processar." value={String(draft.profile.sortByViews)} onChange={e => setDraft(pr(draft, { sortByViews: e.target.value === "true" }))}>
-/* v8 ignore stop */
+{/* v8 ignore stop */}
           <option value="false">📅 Mais recentes</option>
           <option value="true">🔥 Mais vistos</option>
         </FieldSelect>
@@ -36,11 +36,11 @@ export function Step2Pipeline({ draft, setDraft }: { draft: AdminChannelBundle; 
         <FieldSelect label="Provedor de IA" tip="OpenRouter usa modelos cloud (requer chave). Ollama roda localmente (gratuito, mais lento)." value={draft.profile.aiProvider} onChange={e => setDraft(pr(draft, { aiProvider: e.target.value as "openrouter" | "ollama" }))}>
           <option value="ollama">🏠 Ollama (local, gratuito)</option>
           <option value="openrouter">☁ OpenRouter (cloud, rápido)</option>
-/* v8 ignore start */
+{/* v8 ignore start */}
         </FieldSelect>
         <Field label="Modelo de IA" hint="ex: gemma3:1b ou gemini-2.0-flash" tip="Nome do modelo conforme o provedor. Ollama: 'gemma3:1b'. OpenRouter: 'google/gemini-2.0-flash-lite-001'." value={draft.profile.aiModel} onChange={e => setDraft(pr(draft, { aiModel: e.target.value }))} placeholder="gemma3:1b" />
       </div>
-/* v8 ignore stop */
+{/* v8 ignore stop */}
     </div>
   );
 }
@@ -81,13 +81,13 @@ export function Step3Publishing({ draft, setDraft }: { draft: AdminChannelBundle
             <strong>Como obter?</strong> Acesse o <a href="https://console.cloud.google.com" target="_blank" rel="noreferrer" style={{ color: "#818cf8" }}>Google Cloud Console</a> → APIs → YouTube Data API v3 → Criar credenciais OAuth → Copie o Client ID e Secret → Use o script <code style={{ background: "rgba(0,0,0,.3)", padding: "1px 5px", borderRadius: 4 }}>bun run generate</code> para obter o Refresh Token.
           </div>
         </div>
-/* v8 ignore start */
+{/* v8 ignore start */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="Client ID" tip="OAuth 2.0 Client ID do Google Cloud Console." value={yt.clientId ?? ""} onChange={e => upd("youtube", "clientId", e.target.value)} placeholder="439580...apps.googleusercontent.com" />
           <Field label="Client Secret" type="password" tip="OAuth 2.0 Client Secret do Google Cloud Console." value={yt.clientSecret ?? ""} onChange={e => upd("youtube", "clientSecret", e.target.value)} placeholder="GOCSPX-..." />
           <Field label="Refresh Token" type="password" tip="Token de longa duração para renovar o acesso sem re-autorizar." value={yt.refreshToken ?? ""} onChange={e => upd("youtube", "refreshToken", e.target.value)} placeholder={yt.hasStoredToken ? "••••• (salvo — preencha apenas para rotacionar)" : "1//0h..."} />
           <Field label="Canal Handle ou ID" tip="O @handle ou UCxxxxx do canal onde os vídeos serão publicados." value={yt.accountIdentifier} onChange={e => upd("youtube", "accountIdentifier", e.target.value)} placeholder="@MeuCanal ou UCxxxxxxxxx" />
-/* v8 ignore stop */
+{/* v8 ignore stop */}
         </div>
       </div>
 
@@ -104,12 +104,12 @@ export function Step3Publishing({ draft, setDraft }: { draft: AdminChannelBundle
           </div>
           <Badge>Opcional</Badge>
         </div>
-/* v8 ignore start */
+{/* v8 ignore start */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="Bot Token" type="password" tip="Crie um bot com @BotFather no Telegram e copie o token gerado." value={tg.refreshToken ?? ""} onChange={e => upd("telegram", "refreshToken", e.target.value)} placeholder={tg.hasStoredToken ? "••••• (salvo)" : "123456:ABCdef..."} />
           <Field label="Chat / Canal ID" tip="O ID numérico do grupo ou canal. Grupos geralmente começam com -100." value={tg.accountIdentifier} onChange={e => upd("telegram", "accountIdentifier", e.target.value)} placeholder="-100xxxxxxxxxx" />
         </div>
-/* v8 ignore stop */
+{/* v8 ignore stop */}
       </div>
 
       {/* OpenRouter */}
@@ -123,11 +123,11 @@ export function Step3Publishing({ draft, setDraft }: { draft: AdminChannelBundle
             <div style={{ fontSize: ".7rem", color: "#64748b" }}>Sobrescreve a chave global do LLM apenas para este canal</div>
           </div>
           <Badge>Opcional</Badge>
-/* v8 ignore start */
+{/* v8 ignore start */}
         </div>
         <Field label="Chave de API" type="password" tip="Obtenha em openrouter.ai → Keys. Prefixo: sk-or-v1-..." value={or.refreshToken ?? ""} onChange={e => upd("openrouter", "refreshToken", e.target.value)} placeholder={or.hasStoredToken ? "••••• (salvo)" : "sk-or-v1-..."} />
       </div>
-/* v8 ignore stop */
+{/* v8 ignore stop */}
     </div>
   );
 }
