@@ -1,10 +1,7 @@
-
-
-
 import type { VideoInfo } from "../types.js";
 import { logger } from "./logger.js";
 import { getYtDlpBaseArgs, withCookies, execYtDlp } from "./youtube-ytdlp.js";
-
+import { describeYtDlpError } from "./youtube-ytdlp-retry.js";
 
 export async function getChannelVideos(
   channelIdentifier: string,
@@ -15,7 +12,7 @@ export async function getChannelVideos(
 
   return withCookies(undefined, async (tempCookiePath) => {
     try {
-      const { stdout } = await execYtDlp(
+      const { stdout, stderr } = await execYtDlp(
         [
           ...getYtDlpBaseArgs(undefined, tempCookiePath),
           "--flat-playlist",
@@ -31,6 +28,7 @@ export async function getChannelVideos(
         ],
         { maxBuffer: 10 * 1024 * 1024, timeout: 120_000 },
       );
+      if (stderr.trim()) logger.error({ channel: channelIdentifier, stderr: stderr.slice(-2000) }, "yt-dlp failed to list channel videos");
 
       const videos: VideoInfo[] = [];
       for (const line of stdout.trim().split("\n")) {
@@ -66,12 +64,12 @@ export async function getChannelVideos(
       );
       return filtered;
     } catch (error) {
-      logger.error({ error, channel: channelIdentifier }, "Failed to fetch channel videos");
+      const { message, stderr } = describeYtDlpError(error);
+      logger.error({ channel: channelIdentifier, error: message, stderr: stderr.slice(-2000) }, "Failed to fetch channel videos");
       return [];
     }
   });
 }
-
 
 export async function getTopChannelVideos(
   channelIdentifier: string,
@@ -82,7 +80,7 @@ export async function getTopChannelVideos(
 
   return withCookies(undefined, async (tempCookiePath) => {
     try {
-      const { stdout } = await execYtDlp(
+      const { stdout, stderr } = await execYtDlp(
         [
           ...getYtDlpBaseArgs(undefined, tempCookiePath),
           "--flat-playlist",
@@ -98,6 +96,7 @@ export async function getTopChannelVideos(
         ],
         { maxBuffer: 10 * 1024 * 1024, timeout: 120_000 },
       );
+      if (stderr.trim()) logger.error({ channel: channelIdentifier, stderr: stderr.slice(-2000) }, "yt-dlp failed to list top channel videos");
 
       const videos: VideoInfo[] = [];
       for (const line of stdout.trim().split("\n")) {
@@ -137,11 +136,10 @@ export async function getTopChannelVideos(
 
       return filtered.slice(0, limit * 2); // Return more to search through for non-music
     } catch (error) {
-      logger.error({ error, channel: channelIdentifier }, "Failed to fetch top channel videos");
+      const { message, stderr } = describeYtDlpError(error);
+      logger.error({ channel: channelIdentifier, error: message, stderr: stderr.slice(-2000) }, "Failed to fetch top channel videos");
       return [];
     }
   });
 }
-
-
 

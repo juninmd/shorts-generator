@@ -119,7 +119,7 @@ test('yt-dlp can query YouTube', () => {
   try {
     // Test with public video (Big Buck Bunny)
     const out = execSync(
-      `yt-dlp --no-check-certificates --js-runtimes node --list-formats --no-warnings -- "https://www.youtube.com/watch?v=aqz-KE-bpKQ" 2>&1`,
+      `yt-dlp --no-check-certificates --js-runtimes bun --list-formats --no-warnings -- "https://www.youtube.com/watch?v=aqz-KE-bpKQ" 2>&1`,
       { timeout: 45_000, stdio: ['pipe', 'pipe', 'pipe'] },
     ).toString();
 
