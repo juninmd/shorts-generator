@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Hono } from "hono";
 import { createAdminAuthMiddleware, createApiTokenMiddleware, createLinkAuthMiddleware, extractBearerToken } from "../../src/server/auth-middleware.js";
+import { signDashboardLinkToken } from "../../src/core/dashboard-link-token.js";
 
 const config = {
   adminToken: "secret-admin-token",
@@ -139,17 +140,41 @@ describe("createLinkAuthMiddleware", () => {
     expect(await res.json()).toEqual({ error: "Unauthorized" });
   });
 
-  it("rejects a request with a wrong query-string token", async () => {
-    const res = await createLinkApp().request("/dashboard/data?token=wrong");
+  it("refuses the admin token in the query string (it must never travel in a URL)", async () => {
+    const res = await createLinkApp().request("/dashboard/data?token=secret-admin-token");
     expect(res.status).toBe(401);
   });
 
-  it("allows a request with a valid query-string token, ignoring origin", async () => {
-    const res = await createLinkApp().request("/dashboard/data?token=secret-admin-token", {
+  it("allows a valid read-only link token in ?t=, ignoring origin", async () => {
+    const res = await createLinkApp().request(`/dashboard/data?t=${signDashboardLinkToken(config.encryptionKey)}`, {
       headers: { origin: "http://evil.example" },
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it("rejects an expired or tampered link token", async () => {
+    const expired = signDashboardLinkToken(config.encryptionKey, Date.now() - 2 * 86_400_000);
+    expect((await createLinkApp().request(`/dashboard/data?t=${expired}`)).status).toBe(401);
+    const tampered = `${signDashboardLinkToken(config.encryptionKey)}x`;
+    expect((await createLinkApp().request(`/dashboard/data?t=${tampered}`)).status).toBe(401);
+  });
+
+  it("does not let a valid link token rescue a wrong bearer header", async () => {
+    const res = await createLinkApp().request(`/dashboard/data?t=${signDashboardLinkToken(config.encryptionKey)}`, {
+      headers: { authorization: "Bearer wrong" },
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it("does not accept a link token as the admin bearer token", async () => {
+    const app = new Hono();
+    app.use("/admin/*", createAdminAuthMiddleware(config));
+    app.get("/admin/channels", (c) => c.json([]));
+    const res = await app.request("/admin/channels", {
+      headers: { authorization: `Bearer ${signDashboardLinkToken(config.encryptionKey)}`, origin: "http://localhost:5173" },
+    });
+    expect(res.status).toBe(401);
   });
 
   it("allows a request authenticated via a bearer header instead of the query token", async () => {

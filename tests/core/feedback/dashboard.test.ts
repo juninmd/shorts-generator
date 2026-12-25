@@ -6,6 +6,7 @@ import { SnapshotRepository } from "../../../src/core/feedback/snapshot-reposito
 import { buildDashboardData, summarizeDashboard } from "../../../src/core/feedback/dashboard-service.js";
 import { sendDailyDashboardDigest } from "../../../src/core/feedback/dashboard-notify.js";
 import type { SqlClient } from "../../../src/core/control-plane-db.js";
+import { verifyDashboardLinkToken } from "../../../src/core/dashboard-link-token.js";
 
 vi.mock("../../../src/core/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 
@@ -103,18 +104,29 @@ describe("dashboard aggregation and daily Telegram digest", () => {
 
   it("sends exactly one Telegram digest per day, even across repeated calls", async () => {
     process.env.PUBLIC_BASE_URL = "https://dashboard.example.com";
-    process.env.ADMIN_API_TOKEN = "secret-token";
-
     const first = await sendDailyDashboardDigest(db, config, now);
     const second = await sendDailyDashboardDigest(db, config, now);
 
     expect(first).toBe("sent");
     expect(second).toBe("skipped");
     expect(sendMock).toHaveBeenCalledTimes(1);
-    expect(sendMock.mock.calls[0]![1]).toContain("dashboard.example.com/dashboard?token=secret-token");
-
+    expect(sendMock.mock.calls[0]![1]).toContain('href="https://dashboard.example.com/dashboard"');
     delete process.env.PUBLIC_BASE_URL;
-    delete process.env.ADMIN_API_TOKEN;
+  });
+
+  it("links with a read-only token that expires, never with ADMIN_API_TOKEN", async () => {
+    const key = Buffer.alloc(32, 3);
+    Object.assign(process.env, {
+      PUBLIC_BASE_URL: "https://dashboard.example.com", ADMIN_API_TOKEN: "secret-admin-token",
+      DATABASE_URL: "postgres://example", CONTROL_PLANE_ENCRYPTION_KEY: key.toString("base64"),
+    });
+    expect(await sendDailyDashboardDigest(db, config, now)).toBe("sent");
+    const message = String(sendMock.mock.calls[0]![1]);
+    expect(message).not.toContain("secret-admin-token");
+    const token = /dashboard\?t=([^"]+)"/.exec(message)![1]!;
+    expect(verifyDashboardLinkToken(token, key, now.getTime())).toBe(true);
+    expect(verifyDashboardLinkToken(token, key, now.getTime() + 25 * 3_600_000)).toBe(false);
+    for (const name of ["PUBLIC_BASE_URL", "ADMIN_API_TOKEN", "DATABASE_URL", "CONTROL_PLANE_ENCRYPTION_KEY"]) delete process.env[name];
   });
 
   it("skips without sending when PUBLIC_BASE_URL is not configured", async () => {

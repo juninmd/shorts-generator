@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Hono } from "hono";
+import { signDashboardLinkToken } from "../../src/core/dashboard-link-token.js";
 
 vi.mock("../../src/core/logger.js", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -68,7 +69,7 @@ describe("router ordering: dashboard link-auth must not shadow other routes", ()
     expect(unauth.status).toBe(401);
 
     mocks.buildDashboardData.mockResolvedValue({ generatedAt: "now", channels: [] });
-    const auth = await app.request("/api/dashboard/data?token=secret-token");
+    const auth = await app.request(`/api/dashboard/data?t=${signDashboardLinkToken(config.encryptionKey)}`);
     expect(auth.status).toBe(200);
   });
 
