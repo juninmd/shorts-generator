@@ -42,7 +42,7 @@ This project is an automated YouTube Shorts generator with several entry points 
 1. **CLI** (`src/cli.ts`) — `generate` and `generate:top` commands
 2. **Web Server** (`src/server/`) — Hono REST API on port 3001, async jobs via `POST /api/generate` + polling `GET /api/jobs/:id`
 3. **Queue / Kubernetes** (`src/core/queue*.ts`, `k8s/`) — BullMQ queue (`queue:process`), quiz generation (`generate:quiz`), CronJobs and manifests under `k8s/`
-4. **GitHub Actions** (`.github/workflows/`) — `validate.yml` (secrets scan, typecheck, tests with 100% coverage gate), `deploy.yml` (Docker image), `security.yml` (gitleaks), `update-yt-dlp.yml` (daily yt-dlp lock bump), `dependabot-automerge.yml`, `release-drafter.yml`
+4. **GitHub Actions** (`.github/workflows/`) — `validate.yml` (secrets scan, typecheck, tests with 100% coverage gate), `deploy.yml` (Docker image), `security.yml` (gitleaks), `update-yt-dlp.yml` (daily yt-dlp lock bump), `sast.yml`, `comments-scan.yml`, `central-validate.yml`, `release-drafter.yml`
 
 ### Pipeline Flow
 
@@ -51,7 +51,7 @@ All processing routes through `src/core/pipeline.ts`:
 ```
 YouTube Channel/URL
   → youtube.ts       — fetch metadata, download via yt-dlp
-  → transcriber.ts   — audio transcription via OpenAI Whisper (Python subprocess)
+  → transcriber.ts   — audio transcription via the faster-whisper HTTP service (`WHISPER_BASE_URL`)
   → analyzer.ts      — LiteLLM (OpenAI-compatible) identifies viral moments, returns ShortClip[]
   → clip-boundary.ts — aligns cut points to sentence/word boundaries
   → video-processor.ts — FFmpeg cuts vertical clips, adds watermark
@@ -173,7 +173,7 @@ All config is environment-driven via `src/core/config.ts`. Copy `.env.example` t
 The pipeline requires these system tools at runtime:
 - **FFmpeg** — video cutting and composition
 - **yt-dlp** — YouTube video download
-- **OpenAI Whisper** (Python) — audio transcription
+- **faster-whisper** (HTTP service at `WHISPER_BASE_URL`) — audio transcription; there is no local fallback
 - **LiteLLM** — OpenAI-compatible LLM gateway (must be reachable at `LITELLM_BASE_URL`)
 - **opencv-python** (Python, optional) — speaker-centered framing (`scripts/detect_face.py`); when absent the crop falls back to centered (toggled by `SPEAKER_FOCUS`)
 
@@ -185,11 +185,10 @@ The pipeline requires these system tools at runtime:
 
 ### Dependency Updates
 
-- `.github/dependabot.yml` — weekly grouped minor/patch PRs for npm (root + `web`), GitHub Actions, Docker; daily for `tests/yt-download` (yt-dlp)
-- `dependabot-automerge.yml` — auto-merges non-major Dependabot PRs once required checks pass (requires branch protection with `validate` as a required check); majors stay manual
+- `update-yt-dlp.yml` bumps yt-dlp in `tests/yt-download` every day; the repo has no Dependabot config, so everything else is bumped by hand
 - `minimumReleaseAge` (`bunfig.toml`, seconds) — bun refuses versions published <24h ago (supply-chain guard)
 - Bun version is pinned via `packageManager` in `package.json`; keep CI/Dockerfile in sync
 
 ### State Persistence
 
-`posted_top_videos.json` (tracked in git) records which videos have been sent via `generate:top`. The GitHub Actions workflow auto-commits this file after each run to prevent duplicates across runs.
+`src/core/state.ts` records which videos `generate:top` already sent: in the `posted_source_videos` table when a database is configured, otherwise in `posted_top_videos.json` (gitignored). Nothing commits this file, so without a database it lives only on that machine.

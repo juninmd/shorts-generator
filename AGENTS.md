@@ -45,7 +45,7 @@ bun run smoke-test              # run when the pipeline changes (not in CI)
 - Every video generated from another video MUST include the original link in the YouTube description.
 - Commits: conventional style (`type(scope): subject`), as in `git log`.
 - PRs: follow `.github/pull_request_template.md`.
-- Dependencies: `bun.lock` is the lockfile; install with `--frozen-lockfile`. Dependabot opens weekly grouped PRs.
+- Dependencies: `bun.lock` is the lockfile; install with `--frozen-lockfile`. Only yt-dlp is bumped automatically (`update-yt-dlp.yml`).
 
 ## Gotchas
 
