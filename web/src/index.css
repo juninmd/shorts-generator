@@ -1,4 +1,7 @@
+/* Tailwind's reset must come before Sonido, or it strips the padding and color of every button. */
+@layer theme, base, sonido.tokens, sonido.base, sonido.components, sonido.motion, components, utilities;
 @import "tailwindcss";
+@import "@juninmd/sonido/styles.css";
 
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
