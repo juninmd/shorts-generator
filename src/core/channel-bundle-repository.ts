@@ -28,11 +28,11 @@ export class ChannelBundleRepository {
   async saveBundle(bundle: ManagedChannelBundle): Promise<void> {
     await withTransaction(this.db, async (client) => {
       await client.query(
-        `INSERT INTO managed_channels (id, slug, name, description, status, logo_path, watermark_text, channel_type, created_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+        `INSERT INTO managed_channels (id, slug, name, description, status, logo_path, watermark_text, channel_type, approval_mode, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
          ON CONFLICT (id) DO UPDATE SET slug = EXCLUDED.slug, name = EXCLUDED.name, description = EXCLUDED.description,
-         status = EXCLUDED.status, logo_path = EXCLUDED.logo_path, watermark_text = EXCLUDED.watermark_text, channel_type = EXCLUDED.channel_type, updated_at = EXCLUDED.updated_at`,
-        [bundle.channel.id, bundle.channel.slug, bundle.channel.name, bundle.channel.description, bundle.channel.status, bundle.channel.logoPath, bundle.channel.watermarkText, bundle.channel.channelType || "cuts", bundle.channel.createdAt, bundle.channel.updatedAt],
+         status = EXCLUDED.status, logo_path = EXCLUDED.logo_path, watermark_text = EXCLUDED.watermark_text, channel_type = EXCLUDED.channel_type, approval_mode = EXCLUDED.approval_mode, updated_at = EXCLUDED.updated_at`,
+        [bundle.channel.id, bundle.channel.slug, bundle.channel.name, bundle.channel.description, bundle.channel.status, bundle.channel.logoPath, bundle.channel.watermarkText, bundle.channel.channelType || "cuts", bundle.channel.approvalMode || "default", bundle.channel.createdAt, bundle.channel.updatedAt],
       );
       await client.query(
         `INSERT INTO channel_profiles (channel_id, video_limit, min_short_duration, max_short_duration, target_shorts, video_query, sort_by_views, ai_provider, ai_model)

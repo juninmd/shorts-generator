@@ -42,6 +42,11 @@ vi.mock("../../../src/core/youtube-comment.service.js", () => ({
 }));
 vi.mock("../../../src/core/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }));
 
+const approval = vi.hoisted(() => ({ pool: vi.fn(), submit: vi.fn(), activity: vi.fn() }));
+vi.mock("../../../src/core/control-plane-db.js", () => ({ getOptionalPool: approval.pool }));
+vi.mock("../../../src/core/approval/channel-activity.js", () => ({ recordChannelActivity: approval.activity }));
+vi.mock("../../../src/core/approval/approval-submit.js", () => ({ approvalTarget: () => ({}), submitForApproval: approval.submit }));
+
 import { ACT_BACKGROUND, ACT_FOOTAGE, buildVerseCardBook, buildVerseFilters, findFootage, scrimFilter, verseFontSize } from "../../../src/core/faceless/verse-cards.js";
 import { publishBiblePreview, sendBiblePreview } from "../../../src/core/faceless/bible-preview.js";
 
@@ -163,6 +168,16 @@ describe("bible preview", () => {
     expect(options.caption).toContain("Pergunta &lt;b&gt;");
     expect(options.caption.length).toBeLessThanOrEqual(1000);
     expect(options.reply_markup).toBe("kb:v");
+  });
+
+  it("with a database, the shared approval card replaces the old one and keeps the stored copy", async () => {
+    approval.pool.mockReturnValueOnce({});
+    approval.submit.mockResolvedValueOnce({ video: { videoPath: "/out/approvals/v.mp4" } });
+    expect(await sendBiblePreview(meta, config)).toBe("/out/v.publish.json");
+    expect(approval.submit).toHaveBeenCalledWith(expect.objectContaining({ flow: "bible", title: "T | Lucas" }), config);
+    expect(JSON.parse(writeMock.mock.calls[0]![1]).videoPath).toBe("/out/approvals/v.mp4");
+    expect(approval.activity).toHaveBeenCalled();
+    expect(sendVideo).not.toHaveBeenCalled();
   });
 
   it("still writes the sidecar when Telegram is not configured", async () => {

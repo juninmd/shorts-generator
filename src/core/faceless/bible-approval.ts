@@ -65,10 +65,12 @@ export function registerApprovalHandlers(bot: Bot, deps: ApprovalDeps): void {
 export function startBibleApproval(
   config: Pick<PipelineConfig, "telegramBotToken" | "telegramChatId" | "outputDir">,
   publish: ApprovalDeps["publish"] = publishApproved,
+  extend: (bot: Bot) => void = () => {},
 ): Bot | null {
   if (!config.telegramBotToken || !config.telegramChatId) return null;
   const bot = new Bot(config.telegramBotToken);
   registerApprovalHandlers(bot, { chatId: String(config.telegramChatId), outputDir: config.outputDir, publish });
+  extend(bot);
   bot.catch((error) => logger.error({ error: error.message }, "Telegram approval handler error"));
   const run = (): void => {
     bot.start({ allowed_updates: ["callback_query"] }).catch((error) => {

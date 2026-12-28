@@ -26,6 +26,9 @@ export function registerRunRoutes(admin: Hono, deps: AdminDeps): void {
     const channelId = parseParam(c, "channelId", channelIdSchema);
     const runId = randomUUID();
     const resolved = await resolver.resolveRunConfig(runId, channelId);
+    if (resolved.channel.channelType === "generated") {
+      return c.json({ error: "Generated channels run through generate:channel, not through managed runs" }, 409);
+    }
     if (isCutsOnlyMode() && resolved.channel.channelType !== "cuts") {
       return c.json({ error: "Quiz runs are disabled while CHANNEL_FLOW_MODE=cuts" }, 409);
     }

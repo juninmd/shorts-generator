@@ -12,6 +12,8 @@ import { isDailyLimitReachedAsync, incrementDailyUploadCountAsync } from "../../
 import { enqueueYoutubeUpload } from "../../src/core/queue.js";
 import { enqueueSocialPosts } from "../../src/core/social-queue.js";
 import { logger } from "../../src/core/logger.js";
+import { submitForApproval } from "../../src/core/approval/approval-submit.js";
+import { recordChannelActivity } from "../../src/core/approval/channel-activity.js";
 import type { VideoInfo, PipelineConfig } from "../../src/types.js";
 
 vi.mock("../../src/core/youtube.js");
@@ -28,6 +30,9 @@ vi.mock("../../src/core/youtube.service.js");
 vi.mock("../../src/core/state.js");
 vi.mock("../../src/core/queue.js");
 vi.mock("../../src/core/social-queue.js", () => ({ enqueueSocialPosts: vi.fn().mockResolvedValue(0) }));
+
+vi.mock("../../src/core/approval/approval-submit.js", () => ({ submitForApproval: vi.fn() }));
+vi.mock("../../src/core/approval/channel-activity.js", () => ({ recordChannelActivity: vi.fn() }));
 
 describe("processVideo (pipeline-video-processor)", () => {
   const mockVideoInfo: VideoInfo = {
@@ -100,6 +105,15 @@ describe("processVideo (pipeline-video-processor)", () => {
       expect(enqueueSocialPosts).toHaveBeenCalledWith(
         expect.objectContaining({ id: "clip1" }), { title: "Title", description: "Desc", tags: ["tags"] }, mockConfig,
       );
+    });
+
+    it("on a manual channel the owner decides: nothing is uploaded, queued or posted", async () => {
+      setup();
+      process.env.ENABLE_YOUTUBE = "true";
+      await processVideo(mockVideoInfo, { ...mockConfig, managedRun: { channelId: "c1", approvalMode: "manual" } as any });
+      expect(submitForApproval).toHaveBeenCalledWith(expect.objectContaining({ channelId: "c1", flow: "cuts", title: "Title", videoPath: "/out/clip1.mp4" }), expect.anything());
+      expect(recordChannelActivity).toHaveBeenCalledWith("c1");
+      for (const publish of [uploadToYouTube, enqueueYoutubeUpload, enqueueSocialPosts, sendToTelegram]) expect(publish).not.toHaveBeenCalled();
     });
 
     it("still sends to Telegram when queueing the posts fails", async () => {

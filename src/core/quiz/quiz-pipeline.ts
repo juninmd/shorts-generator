@@ -7,15 +7,14 @@ import { generateQuiz } from "./quiz-content.service.js";
 import type { Quiz, QuizQuestion } from "./quiz.domain.js";
 import { generateNarration } from "./quiz-tts.service.js";
 import {
-  buildRevealNarration,
-  buildOutroNarration,
-  buildTelegramCaption,
+  buildRevealNarration, buildOutroNarration, buildTelegramCaption,
   buildYoutubeRelayCaption,
   buildOutputFileName,
   buildYoutubeMetadata,
   buildQuizEngagementComment,
 } from "./quiz-pipeline-helpers.js";
 import { assembleVideo } from "./quiz-video.service.js";
+import { holdQuizForApproval } from "../approval/submit-automatic.js";
 import { appendAffiliateBlock } from "../affiliate-links.js";
 import { uploadToYouTube, addCommentToVideo, extractYouTubeVideoId } from "../youtube.service.js";
 import { enqueueYoutubeUpload } from "../queue.js";
@@ -63,6 +62,11 @@ export const runQuizPipeline = async (
       jobWorkspace,
       config
     );
+
+    if (await holdQuizForApproval(quiz, outputPath, jobId, config)) {
+      fs.rmSync(jobWorkspace, { recursive: true, force: true });
+      return { success: true, quiz, outputPath, telegramSent: true, youtubeUrl: null };
+    }
 
     // Step 4: Publish to Telegram
     let telegramSent = false;

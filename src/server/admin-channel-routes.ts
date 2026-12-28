@@ -42,7 +42,7 @@ export function registerChannelRoutes(admin: Hono, deps: AdminDeps): void {
     const now = new Date().toISOString();
     const existing = await repository.getBundle(channelId);
     const payload = parsed.data;
-    if (isCutsOnlyMode() && payload.channelType !== "cuts") {
+    if (isCutsOnlyMode() && payload.channelType === "quiz") {
       return c.json({ error: "Quiz channels are disabled while CHANNEL_FLOW_MODE=cuts" }, 409);
     }
     const publishingAccounts = payload.publishingAccounts.map((accountPayload: z.infer<typeof publishingAccountSchema>) =>
@@ -59,6 +59,7 @@ export function registerChannelRoutes(admin: Hono, deps: AdminDeps): void {
         logoPath: payload.logoPath ?? null,
         watermarkText: payload.watermarkText,
         channelType: payload.channelType,
+        approvalMode: payload.approvalMode ?? existing?.channel.approvalMode ?? "default",
         createdAt: existing?.channel.createdAt ?? now,
         updatedAt: now,
       },

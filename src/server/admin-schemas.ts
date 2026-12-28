@@ -35,7 +35,9 @@ export const bundleSchema = z.object({
   status: z.enum(["active", "inactive"]),
   logoPath: z.string().max(260).nullable().optional(),
   watermarkText: z.string().min(1).max(120),
-  channelType: z.enum(["cuts", "quiz"]).default("cuts"),
+  channelType: z.enum(["cuts", "quiz", "generated"]).default("cuts"),
+  /** Omitted by older consoles: the stored mode is kept, so a save never turns approval off. */
+  approvalMode: z.enum(["default", "manual", "auto"]).optional(),
   profile: z.object({
     videoLimit: z.number().int().positive().max(50),
     minShortDuration: z.number().int().positive().max(120),

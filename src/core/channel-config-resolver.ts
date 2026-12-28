@@ -23,7 +23,7 @@ export class ChannelConfigResolver {
       logger.error({ runId, channelId, missingEntity: "active-channel" }, "Run config invalid");
       throw new Error("Managed channel is inactive");
     }
-    if (bundle.channel.channelType !== "quiz" && bundle.sources.length === 0) {
+    if (bundle.channel.channelType === "cuts" && bundle.sources.length === 0) {
       logger.error({ runId, channelId, missingEntity: "source-target" }, "Run config invalid");
       throw new Error("Managed channel requires at least one source target");
     }
@@ -93,6 +93,7 @@ export function buildManagedPipelineConfig(
       runId,
       channelId: resolvedRun.channel.id,
       channelName: resolvedRun.channel.name,
+      approvalMode: resolvedRun.channel.approvalMode,
       accountId: resolvedRun.publishingAccount.accountId,
       focusLabels: resolvedRun.focuses.map((focus) => focus.label),
       affiliateLinks: resolvedRun.affiliateLinks?.map(({ name, url }) => ({ name, url })),

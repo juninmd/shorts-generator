@@ -12,7 +12,7 @@ import { cleanupOldJobs } from "./job-store.js";
 import { runControlPlaneMigrations } from "../core/control-plane-migrations.js";
 import { logger } from "../core/logger.js";
 import { loadConfig } from "../core/config.js";
-import { startBibleApproval } from "../core/faceless/bible-approval.js";
+import { startApprovals } from "../core/approval/approval-server.js";
 
 dotenvConfig();
 
@@ -63,7 +63,7 @@ function startListening(port: number): void {
     throw error;
   }
 
-  startBibleApproval(loadConfig());
+  startApprovals(loadConfig());
 
   const shutdown = (signal: NodeJS.Signals) => {
     logger.info({ signal }, "Shutting down server...");

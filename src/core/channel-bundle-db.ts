@@ -18,6 +18,7 @@ export type ChannelRow = {
   logo_path: string | null;
   watermark_text: string;
   channel_type: ManagedChannel["channelType"];
+  approval_mode: ManagedChannel["approvalMode"];
   created_at: string;
   updated_at: string;
 };
@@ -90,6 +91,7 @@ export function buildBundle(
       logoPath: channel.logo_path,
       watermarkText: channel.watermark_text,
       channelType: channel.channel_type || "cuts",
+      approvalMode: channel.approval_mode || "default",
       createdAt: channel.created_at,
       updatedAt: channel.updated_at,
     },

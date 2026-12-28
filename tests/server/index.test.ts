@@ -26,7 +26,7 @@ vi.mock("../../src/core/logger.js", () => ({
 
 vi.mock("../../src/core/config.js", () => ({ loadConfig: vi.fn(() => ({})) }));
 
-vi.mock("../../src/core/faceless/bible-approval.js", () => ({ startBibleApproval: vi.fn() }));
+vi.mock("../../src/core/approval/approval-server.js", () => ({ startApprovals: vi.fn() }));
 
 const controlPlane = vi.hoisted(() => ({
   status: { state: "disabled", missing: ["ADMIN_API_TOKEN"], warnings: [] } as Record<string, unknown>,
@@ -103,10 +103,10 @@ describe("Server Index", () => {
   });
 
   it("starts the Telegram approval bot with the loaded config", async () => {
-    const { startBibleApproval } = await import("../../src/core/faceless/bible-approval.js");
+    const { startApprovals } = await import("../../src/core/approval/approval-server.js");
     const { startServer } = await import("../../src/server/index.js");
     startServer();
-    expect(startBibleApproval).toHaveBeenCalledWith({});
+    expect(startApprovals).toHaveBeenCalledWith({});
   });
 
   it("should use port 3001 if PORT env is not set", async () => {

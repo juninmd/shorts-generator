@@ -35,6 +35,9 @@ vi.mock("../../../src/core/queue.js");
 vi.mock("../../../src/core/state.js");
 vi.mock("../../../src/core/logger.js", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
+const { holdMock } = vi.hoisted(() => ({ holdMock: vi.fn() }));
+vi.mock("../../../src/core/approval/submit-automatic.js", () => ({ holdQuizForApproval: holdMock }));
+
 describe("quiz-pipeline", () => {
   const config = {
     tempDir: "temp",
@@ -70,6 +73,14 @@ describe("quiz-pipeline", () => {
     vi.mocked(youtubeService.uploadToYouTube).mockResolvedValue("https://youtube.com/shorts/123");
 
     process.env.ENABLE_YOUTUBE = "true";
+  });
+
+  it("a quiz waiting for the owner is not uploaded nor sent by the pipeline", async () => {
+    holdMock.mockResolvedValueOnce(true);
+    const result = await runQuizPipeline(config);
+    expect(result).toMatchObject({ success: true, youtubeUrl: null });
+    expect(youtubeService.uploadToYouTube).not.toHaveBeenCalled();
+    expect(sendVideoSpy).not.toHaveBeenCalled();
   });
 
   describe("helpers", () => {
