@@ -7,10 +7,11 @@ import { slugify } from "../generated/pick.js";
 import { downloadImage } from "../generated/safe-media.js";
 import { renderSceneShort, type Scene } from "../generated/scene-short.js";
 import { sceneScriptSchema, type SceneScript } from "../generated/scene-script.js";
-import type { SceneVisual } from "../generated/scene-video.js";
+import { isGif, type SceneVisual } from "../generated/scene-frame.js";
 import { logger } from "../logger.js";
 import { buildRepoPrompt, DEV_WORDS } from "./dev-prompts.js";
 import type { RepoDossier } from "./repo-source.js";
+import { stackPictures } from "./stack-pictures.js";
 
 const MAX_IMAGES = 6;
 /** Only GitHub's own hosts: a README author controls any other address and could point it at our network. */
@@ -33,14 +34,28 @@ async function repoVisuals(dossier: RepoDossier, dir: string): Promise<SceneVisu
   return visuals;
 }
 
-/** One picture per scene in reading order; the project card returns at the end, next to the call to action. */
-export function assignVisuals(script: SceneScript, visuals: readonly SceneVisual[]): Scene[] {
-  const plain: SceneVisual = { file: null };
-  const [card = plain, ...shots] = visuals;
-  return script.scenes.map((scene, index) => {
-    const framing = index === 0 || index === script.scenes.length - 1 || shots.length === 0;
-    return { ...scene, visuals: [framing ? card : shots[(index - 1) % shots.length]!] };
-  });
+/**
+ * The project card opens and closes the video, with a screenshot under it. The scenes between show two
+ * screenshots at once and then one of them full screen, so a wide picture never leaves the frame half empty.
+ */
+export async function assignVisuals(script: SceneScript, visuals: readonly SceneVisual[], dir: string): Promise<Scene[]> {
+  const [card, ...shots] = visuals;
+  const last = script.scenes.length - 1;
+  const pair = async (top: SceneVisual, below: SceneVisual, name: string): Promise<SceneVisual> => {
+    // A stacked GIF would stop moving.
+    if (isGif(top.file!) || isGif(below.file!)) return top;
+    const file = await stackPictures(top.file!, below.file!, path.join(dir, `${name}.png`));
+    return file ? { file, whole: true } : top;
+  };
+  return Promise.all(script.scenes.map(async (scene, index): Promise<Scene> => {
+    if (!card) return { ...scene, visuals: [{ file: null }] };
+    if (shots.length === 0) return { ...scene, visuals: [card] };
+    const shot = shots[(index + shots.length - 1) % shots.length]!;
+    if (index === 0 || index === last) return { ...scene, visuals: [await pair(card, shot, `pair-${index}`)] };
+    const next = shots[index % shots.length]!;
+    const both = next === shot ? shot : await pair(shot, next, `pair-${index}`);
+    return { ...scene, visuals: [both, { file: shot.file, crop: { x: index % 2, zoom: 1 } }] };
+  }));
 }
 
 export async function renderRepoShort(
@@ -54,9 +69,10 @@ export async function renderRepoShort(
   });
   logger.info({ repo: dossier.repo.fullName, title: script.title, engine }, "Repository script ready");
   const id = `repo-${slugify(dossier.repo.fullName)}`;
-  const visuals = await repoVisuals(dossier, path.join(ctx.config.tempDir, "dev", id));
+  const dir = path.join(ctx.config.tempDir, "dev", id);
+  const visuals = await repoVisuals(dossier, dir);
   const result = await renderSceneShort({
-    id, title: script.title, badge: "REPOSITÓRIO DA SEMANA", brand: "antonio-code", scenes: assignVisuals(script, visuals),
+    id, title: script.title, badge: "REPOSITÓRIO DA SEMANA", brand: "antonio-code", scenes: await assignVisuals(script, visuals, dir),
   }, {
     outputDir: ctx.config.outputDir,
     width: ctx.config.verticalWidth,

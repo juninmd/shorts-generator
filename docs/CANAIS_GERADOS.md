@@ -46,6 +46,14 @@ O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Ref
 - **Achadinhos**: produtos da Amazon ficam fora (o programa proíbe exibir preço e foto coletados). O preço aparece com a data. Loja listada em `RADAR_PAID_SOURCES` marca o vídeo como promoção paga. Sem IA, um roteiro de modelo é usado e avisado.
 - **Jogos**: os roteiros ficam em `content/games/<jogo>.json`, revisados antes de virar vídeo; a IA não inventa a história.
 
+## Uso da tela vertical
+
+- Imagem recortada (jogo, close de produto, print de README) ocupa os 1080x1920 e desliza para o lado que ainda não apareceu.
+- Foto de produto ocupa a largura toda; o cartão do GitHub e o gráfico de preço nunca viram close, porque o texto seria cortado. No vídeo de repositório o cartão vem com um print embaixo, até o fim da tela. GIF fica sozinho, para continuar se mexendo.
+- Uma sombra suave atrás do título e da legenda mantém o texto legível sobre céu claro ou fundo branco. Nenhum texto fica nos 10% de cima nem nos 20% de baixo.
+- O boneco do Antonio Code usa o desenho maior (`tall`): no centro enquanto está sozinho, dá lugar quando entra um objeto. O desenho antigo continua valendo para os versículos e para `generate:animated`.
+- Gravação sua de jogo em 16:9 é recortada pelo centro. Deixe a ação no meio da tela.
+
 ## Gravações do jogo
 
 Ponha seus vídeos e imagens em `GAME_MEDIA_DIR/<jogo>/`, com o nome da etiqueta da cena (`trem.mp4`, `trem-2.mp4`). Eles têm prioridade sobre as capturas oficiais. As etiquetas estão no campo `media` de cada cena.

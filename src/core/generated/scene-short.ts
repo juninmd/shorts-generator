@@ -6,6 +6,7 @@ import { runComicPipeline } from "../comic/comic-pipeline.js";
 import type { ComicChapter, ComicShortResult } from "../comic/comic-types.js";
 import { generateASSSubtitles } from "../subtitle.js";
 import { resolveSubtitleStyle } from "../subtitle-format.js";
+import { withShade } from "./scene-shade.js";
 import { renderSceneClip, type FrameSize, type SceneVisual } from "./scene-video.js";
 
 export type SceneRole = "hook" | "body" | "cta";
@@ -46,7 +47,7 @@ export function sceneSubtitles(short: SceneShort, clip: ShortClip, size: FrameSi
     ...disclosureEvents(clip.duration, size.width, brand, short.badge),
     ...headingEvents(headings, clip.transcript, size.width, brand),
   ];
-  return `${ass.trimEnd()}\n${extra.join("\n")}\n`;
+  return `${withShade(ass, clip.duration, size).trimEnd()}\n${extra.join("\n")}\n`;
 }
 
 /** Narrated scenes over pictures and clips, with a reserve voice when the first one fails. */

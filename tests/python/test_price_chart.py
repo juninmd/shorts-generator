@@ -19,7 +19,7 @@ class PriceChartTest(unittest.TestCase):
         return Image.open(out).convert("RGB")
 
     def line_rows(self, img, x):
-        return [y for y in range(170, 600) if sum(abs(a - b) for a, b in zip(img.getpixel((x, y)), LINE)) < 60]
+        return [y for y in range(230, 850) if sum(abs(a - b) for a, b in zip(img.getpixel((x, y)), LINE)) < 60]
 
     def test_price_holds_until_the_next_reading_instead_of_sloping(self):
         img = self.draw([100, 50])
@@ -31,7 +31,13 @@ class PriceChartTest(unittest.TestCase):
 
     def test_flat_and_single_prices_do_not_divide_by_zero(self):
         for prices in ([100], [100, 100]):
-            self.assertEqual(self.draw(prices).size, (1080, 682))
+            self.assertEqual(self.draw(prices).size, (1080, 902))
+
+    def test_labels_stay_above_the_line_where_captions_never_reach(self):
+        img = self.draw([100, 50])
+        amber = [y for y in range(img.height) for x in range(80, 400, 2) if sum(abs(a - b) for a, b in zip(img.getpixel((x, y)), (0xF5, 0x9E, 0x0B))) < 60]
+        self.assertLess(min(amber), 200)
+        self.assertLess(max(amber), 270)
 
 
 if __name__ == "__main__":

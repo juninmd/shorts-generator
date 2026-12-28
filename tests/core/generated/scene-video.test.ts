@@ -40,6 +40,16 @@ describe("sceneClipArgs", () => {
     expect(sceneClipArgs(chapter({ audioPath: "" }), [{ file: null }], "/o.mp4", size).join(" ")).toContain("anullsrc");
   });
 
+  it("fills the whole vertical screen with a cropped picture, sliding towards the side it hides", () => {
+    const full = (visual: object) => filterOf(sceneClipArgs(chapter(), [visual as never], "/o", size));
+    const left = full({ file: "/p.png", crop: { x: 0, zoom: 1 } });
+    expect(left).toContain("crop=2160:3840:'(iw-ow)*(0.000+0.24*n/120)'");
+    expect(left).toContain("scale=1080:1920");
+    expect(left).not.toContain("boxblur");
+    expect(full({ file: "/p.png", crop: { x: 1, zoom: 1.5 } })).toContain("(iw-ow)*(1.000-0.24*n/120)");
+    expect(full({ file: "/c.mp4", crop: { x: 0.5, zoom: 1 } })).toContain("crop=1080:1920:'(iw-ow)*0.5'");
+  });
+
   it("crops only when asked, and uses the wide layout on 16:9", () => {
     expect(filterOf(sceneClipArgs(chapter(), [{ file: "/p.png" }], "/o", size))).toContain("force_original_aspect_ratio=decrease");
     const wide = filterOf(sceneClipArgs(chapter(), [{ file: "/p.png", crop: { x: 0.2, zoom: 1.5 } }], "/o", { width: 1920, height: 1080 }));
@@ -70,6 +80,8 @@ describe("renderSceneShort", () => {
     const vertical = sceneSubtitles(short, clip, size, DEFAULT_BRAND);
     expect(vertical).toContain("PARTE 1");
     expect(vertical).toContain("HOOK TELA");
+    // The dark bands come before every other event, or they would cover the captions.
+    expect(vertical.split("\n").findIndex((l) => l.includes("\\blur80"))).toBe(vertical.split("\n").findIndex((l) => l.startsWith("Dialogue")));
     expect(sceneSubtitles(short, clip, { width: 1920, height: 1080 }, DEFAULT_BRAND)).not.toContain("HOOK TELA");
   });
 

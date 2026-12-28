@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ animated: vi.fn(), scene: vi.fn(), feed: vi.fn(), music: vi.fn(), image: vi.fn(), find: vi.fn() }));
+const m = vi.hoisted(() => ({ animated: vi.fn(), scene: vi.fn(), feed: vi.fn(), music: vi.fn(), image: vi.fn(), stack: vi.fn(), find: vi.fn() }));
 vi.mock("../../../src/core/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 vi.mock("../../../src/core/animated/animated-pipeline.js", () => ({ runAnimatedPipeline: m.animated }));
 vi.mock("../../../src/core/animated/animated-topic.js", async (original) => ({ ...(await original<object>()), fetchFeedEntries: m.feed }));
 vi.mock("../../../src/core/generated/scene-short.js", () => ({ renderSceneShort: m.scene }));
 vi.mock("../../../src/core/generated/music-beds.js", () => ({ musicFor: m.music }));
+vi.mock("../../../src/core/dev-channel/stack-pictures.js", () => ({ stackPictures: m.stack }));
 vi.mock("../../../src/core/generated/safe-media.js", () => ({ downloadImage: m.image }));
 vi.mock("../../../src/core/dev-channel/repo-source.js", () => ({ findRepo: m.find }));
 
 import { devAnimatedSchema, devFlow, nextFormat } from "../../../src/core/dev-channel/dev-flow.js";
+import { assignVisuals } from "../../../src/core/dev-channel/repo-short.js";
 import { buildRepoPrompt } from "../../../src/core/dev-channel/dev-prompts.js";
 import type { HistoryItem } from "../../../src/core/generated/content-history.js";
 import { context, sceneScript } from "../generated/fixtures.js";
@@ -34,6 +36,7 @@ beforeEach(() => {
   m.music.mockResolvedValue("/m.mp3");
   m.feed.mockResolvedValue([]);
   m.find.mockResolvedValue(dossier);
+  m.stack.mockImplementation(async (top: string, below: string) => `${top}+${below}`);
 });
 
 describe("format rotation", () => {
@@ -70,6 +73,7 @@ describe("devFlow", () => {
       m.feed.mockRejectedValueOnce(failure);
       const result = await devFlow.run(context({ write: writes(animatedScript()) }));
       expect(result).toMatchObject({ format: "practice", topic: "agentes-no-celular" });
+      expect(m.animated.mock.lastCall![0]).toMatchObject({ tall: true });
       expect(result.video).toMatchObject({ videoPath: "/o/a.mp4", warnings: [], upload: { categoryId: "28" } });
       expect(result.video.description).not.toContain("Fonte:");
     }
@@ -101,7 +105,11 @@ describe("devFlow", () => {
     const { scenes } = m.scene.mock.calls[0]![0];
     expect(m.image).toHaveBeenCalledTimes(8);
     expect(m.image.mock.calls.flat().join(" ")).not.toContain("evil.example");
-    expect(scenes.at(-1).visuals).toEqual(scenes[0].visuals);
+    expect(scenes[0].visuals).toHaveLength(1);
+    // The project card comes back at the end, always whole and with a screenshot under it.
+    const card = scenes[0].visuals[0].file.split("+")[0];
+    expect(scenes.at(-1).visuals).toEqual([{ file: expect.stringMatching(`^${card.replace(/[.+]/g, "\\$&")}\\+`), whole: true }]);
+    expect(scenes[1].visuals).toEqual([expect.objectContaining({ whole: true }), expect.objectContaining({ crop: { x: 1, zoom: 1 } })]);
     expect(scenes[1].visuals).not.toEqual(scenes[0].visuals);
     expect(scenes.slice(1, -1).some((s: { visuals: unknown[] }) => JSON.stringify(s.visuals) === JSON.stringify(scenes[0].visuals))).toBe(false);
     expect(result.video.warnings).toHaveLength(2);
@@ -112,5 +120,15 @@ describe("devFlow", () => {
     m.image.mockRejectedValue(new Error("404"));
     await devFlow.run(context({ format: "repo", write: writes(sceneScript()) }));
     expect(m.scene.mock.calls[0]![0].scenes[0].visuals).toEqual([{ file: null }]);
+  });
+
+  it("shows a picture alone when it cannot be stacked: too tall, or a GIF that would stop moving", async () => {
+    const visuals = [{ file: "/card.png", whole: true }, { file: "/a.gif" }, { file: "/b.png" }];
+    const script = { scenes: ["hook", "body", "body", "body", "cta"].map((role) => ({ role })) } as never;
+    const scenes = await assignVisuals(script, visuals, "/d");
+    expect(scenes[1]!.visuals[0]).toBe(visuals[1]);
+    m.stack.mockResolvedValue(null);
+    expect((await assignVisuals(script, [visuals[0]!, visuals[2]!], "/d"))[0]!.visuals).toEqual([visuals[0]]);
+    expect((await assignVisuals(script, [visuals[0]!], "/d"))[2]!.visuals).toEqual([visuals[0]]);
   });
 });
