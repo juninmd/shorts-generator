@@ -24,6 +24,7 @@ vi.mock("../src/core/logger.js", () => ({ logger: { fatal: vi.fn(), info: vi.fn(
 vi.mock("../src/core/queue-client.js", () => ({ closeQueueConnections: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../src/core/queue.js", () => ({ processQueueUntilEmpty: vi.fn().mockResolvedValue(undefined), retryFailedWithExistingFiles: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../src/cli-commands/cli-comic.js", () => ({ runComicCommand: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("../src/cli-commands/cli-channel.js", () => ({ runChannelCli: vi.fn() }));
 vi.mock("../src/cli-commands/cli-animated.js", () => ({ runAnimatedCommand: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../src/core/social-queue.js", () => ({ processSocialQueue: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../src/core/config.js", () => ({ loadConfig: vi.fn(() => ({ outputDir: "out" })) }));
@@ -87,6 +88,12 @@ describe("cli", () => {
   it("should run generate:bible command", async () => {
     await runCli(["generate:bible", "--passage", "x"]);
     expect(bible.runBibleCommand).toHaveBeenCalledWith(["generate:bible", "--passage", "x"]);
+  });
+
+  it.each(["generate:channel", "approval:redo", "compare:scripts"])("should route %s to the channel commands", async (command) => {
+    const channel = await import("../src/cli-commands/cli-channel.js");
+    await runCli([command, "--flow", "dev"]);
+    expect(channel.runChannelCli).toHaveBeenCalledWith([command, "--flow", "dev"]);
   });
 
   it("should run generate:trending command", async () => {
