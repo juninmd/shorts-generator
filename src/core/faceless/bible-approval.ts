@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Bot, InlineKeyboard } from "grammy";
 import type { PipelineConfig } from "../../types.js";
+import { refusal } from "../approval/approvers.js";
 import { logger } from "../logger.js";
 import { loadManagedConfig } from "../managed-config.js";
 import type { BibleShortMeta } from "./bible-meta.js";
@@ -34,7 +35,7 @@ export interface ApprovalDeps {
 export function registerApprovalHandlers(bot: Bot, deps: ApprovalDeps): void {
   bot.callbackQuery(CALLBACK, async (ctx) => {
     const [, action, id] = ctx.match as RegExpMatchArray;
-    if (String(ctx.chat?.id) !== deps.chatId) return void (await ctx.answerCallbackQuery({ text: "Não autorizado" }));
+    if (refusal(ctx, deps.chatId, true)) return void (await ctx.answerCallbackQuery({ text: "Não autorizado" }));
     const metaFile = metaPathFor(deps.outputDir, id!);
     if (!fs.existsSync(metaFile)) return void (await ctx.answerCallbackQuery({ text: "Prévia não encontrada" }));
     const marker = metaFile.replace(/\.publish\.json$/, ".done");

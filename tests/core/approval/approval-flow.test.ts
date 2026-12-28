@@ -28,6 +28,7 @@ import { registerVideoApproval } from "../../../src/core/approval/approval-handl
 import { EXPIRE_AFTER_MS, RESEND_AFTER_MS, runApprovalMaintenance, STUCK_PUBLISH_MS, STUCK_REDO_MS, TEXT_CARD_AFTER_MS } from "../../../src/core/approval/approval-maintenance.js";
 import { publishApprovedVideo, publishGenerated } from "../../../src/core/approval/approval-publish.js";
 import { startApprovals } from "../../../src/core/approval/approval-server.js";
+import { refusal } from "../../../src/core/approval/approvers.js";
 import { ApprovalStore } from "../../../src/core/approval/approval-store.js";
 import { approvalTarget, submitForApproval } from "../../../src/core/approval/approval-submit.js";
 import { deliverVideo } from "../../../src/core/approval/deliver-video.js";
@@ -42,6 +43,7 @@ beforeEach(() => {
   vi.unstubAllEnvs();
   vi.stubEnv("TELEGRAM_BOT_TOKEN", "");
   vi.stubEnv("TELEGRAM_CHAT_ID", "");
+  vi.stubEnv("TELEGRAM_APPROVER_IDS", "");
   m.stat.mockReturnValue({ size: 10 });
   for (const mock of [m.sendVideo, m.sendText, m.ffmpeg, m.comment, m.count]) mock.mockReset().mockResolvedValue(undefined);
   m.limit.mockResolvedValue(false);
@@ -57,6 +59,7 @@ describe("approval card", () => {
     expect(caption).toContain("Título &lt;b&gt;");
     expect(caption.length).toBeLessThanOrEqual(1024);
     expect(buildApprovalCaption(video())).toContain("antonio-code");
+    expect(buildApprovalCaption(video({ description: "Fonte: https://github.com/a/b\nfim" }))).toContain("🔗 https://github.com/a/b\n");
   });
 
   it("offers Refazer only when the flow can make another take", () => {
@@ -213,6 +216,16 @@ describe("decision buttons", () => {
       expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({ text });
     }
     expect(publish).not.toHaveBeenCalled();
+  });
+
+  it("in a group only the listed people decide, and nobody does while there is no list", async () => {
+    const press = (from: number, chat = -100) => ({ chat: { id: chat }, from: { id: from } });
+    expect(refusal(press(1), "-100", false, {})).toContain("seu id: 1");
+    expect(refusal(press(1), "-100", false, { TELEGRAM_APPROVER_IDS: "1, 2" })).toBeNull();
+    // The bible channel in production approves from its chat today and must not stop.
+    expect(refusal(press(1), "-100", true, {})).toBeNull();
+    expect(refusal(press(3), "-100", true, { TELEGRAM_APPROVER_IDS: "1, 2" })).toBe("Não autorizado");
+    expect(refusal(press(3, 42), "42", false, { TELEGRAM_APPROVER_IDS: "1" })).toBe("Não autorizado");
   });
 
   it("publishes once even when the button is tapped twice", async () => {

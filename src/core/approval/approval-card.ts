@@ -23,12 +23,15 @@ export const keyboardFor = (record: Pick<ApprovalRecord, "id" | "video">): Inlin
 /** Telegram caption: what will be published, any problem found, and the comment that goes with it. */
 export function buildApprovalCaption(video: GeneratedVideo): string {
   const warnings = (video.warnings ?? []).map((w) => `⚠️ <b>${escapeHtmlWithin(w, 120)}</b>`);
+  // The link comes from a third party, so whoever approves has to see where it leads.
+  const links = [...new Set(video.description.match(/https?:\/\/\S+/g) ?? [])];
   const head = [
     `${FLOW_LABELS[video.flow] ?? "🎬 Vídeo"} — <b>aguardando aprovação</b>`,
     `📺 <b>Canal:</b> ${escapeHtmlWithin(video.channelName ?? video.channelId, 60)}`,
     `📌 <b>${escapeHtml(video.title)}</b>`,
     `⏱ <b>Duração:</b> ${video.durationSec.toFixed(0)}s`,
     ...(video.upload?.paidPromotion ? ["💰 Sai marcado como promoção paga"] : []),
+    ...links.slice(0, 2).map((link) => `🔗 ${escapeHtmlWithin(link, 120)}`),
     ...warnings.slice(0, 3),
     "",
     "💬 <b>Comentário:</b>",

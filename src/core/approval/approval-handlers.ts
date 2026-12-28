@@ -3,6 +3,7 @@ import { logger } from "../logger.js";
 import { buildUnconfirmedKeyboard, keyboardFor } from "./approval-card.js";
 import { discardFiles } from "./approval-files.js";
 import type { ApprovalStore } from "./approval-store.js";
+import { refusal } from "./approvers.js";
 import { waitingStatus, type ApprovalRecord, type ApprovalStatus, type GeneratedVideo } from "./approval-types.js";
 import { UploadUnconfirmedError } from "../youtube-upload-error.js";
 
@@ -53,12 +54,15 @@ async function publish(ctx: Context, record: ApprovalRecord, deps: VideoApproval
 
 async function decide(ctx: Context, action: Action, id: string, deps: VideoApprovalDeps): Promise<void> {
   const toast = (text: string) => quietly("toast", ctx.answerCallbackQuery({ text }));
-  if (String(ctx.chat?.id) !== deps.chatId) return toast("Não autorizado");
   const record = await deps.store.get(id);
+  // The bible channel already approves from its chat, group or not; it only gains the list.
+  const refused = refusal(ctx, deps.chatId, record?.video.flow === "bible");
+  if (refused) return toast(refused);
   if (!record) return toast("Vídeo não encontrado");
   const { from, to, toast: message } = MOVES[action];
   // Only the click that wins this update acts, so a double tap can never publish twice.
   if (!(await deps.store.move(id, from, to))) return toast("Já tratado");
+  logger.info({ id, action, by: ctx.from?.id }, "Approval decided");
   await toast(message);
   await buttons(ctx, new InlineKeyboard());
   if (to === "publishing") return publish(ctx, record, deps);
