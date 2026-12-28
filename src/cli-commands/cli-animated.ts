@@ -46,7 +46,8 @@ export async function runAnimatedCommand(args: string[]): Promise<void> {
     });
     dailyScript = await generateAnimatedScript(entries, pipelineConfig, now.toLocaleDateString("pt-BR"));
     source = entries[0];
-    book = scriptToBook(dailyScript, `antonio-code-${now.toISOString().slice(0, 10)}`, dayStyle);
+    // The shorter drawing puts the heading under the Shorts interface.
+    book = { ...scriptToBook(dailyScript, `antonio-code-${now.toISOString().slice(0, 10)}`, dayStyle), tall: true };
   } else if (args.includes("--demo")) {
     book = buildAntonioCodeDemoBook();
   } else if (bookIndex !== -1 && args[bookIndex + 1]) {
