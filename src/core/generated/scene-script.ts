@@ -44,8 +44,8 @@ const LINKS = [
   // These endings are also files and methods (install.sh, model.to), so only a path makes them a link.
   /\b[\w-]+\.(?:app|sh|to|co|tv|info|link|live|page|pro|cloud|tech|top|br|ru|cn)\/\w/i,
   // A handle, not a package (@types/node) nor a decorator (@pytest.fixture, @Injectable()).
-  /(?<![\w./])@\w{4,}(?![\w./(])/,
-  /\b(?:curl|wget)\b[^\n]*\|\s*(?:ba|z)?sh\b/i,
+  /(?<![\w./])@\w{4,}(?!\w|[/(]|\.\w)/,
+  /\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b/i,
 ];
 
 /** Text that sends people elsewhere: links, domains, @handles and "download and run" commands. */
