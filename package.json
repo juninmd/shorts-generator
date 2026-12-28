@@ -16,6 +16,7 @@
     "generate": "bun src/cli.ts generate",
     "generate:top": "bun src/cli.ts generate:top",
     "generate:quiz": "bun src/cli.ts generate:quiz",
+    "generate:bible": "bun src/cli.ts generate:bible",
     "generate:metrics-digest": "bun src/cli.ts generate:metrics-digest",
     "generate:achados": "bun src/cli.ts generate:achados",
     "publish:tiktok-studio": "bun src/cli.ts publish:tiktok-studio",
