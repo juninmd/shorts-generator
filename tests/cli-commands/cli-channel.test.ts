@@ -53,6 +53,12 @@ describe("generate:channel", () => {
     expect(m.delivered).toHaveBeenCalledTimes(1);
   });
 
+  it("does not fail after the delivery, or the job retry would send the same video twice", async () => {
+    m.deliver.mockResolvedValue({ outcome: "published", reference: "url" });
+    m.delivered.mockRejectedValueOnce(Object.assign(new Error("recusado"), { status: 400 }));
+    await expect(runChannelCommand(["--flow", "dev", "--managed-channel", "c1"])).resolves.toBeUndefined();
+  });
+
   it("routes the comparison", async () => {
     await runChannelCli(["compare:scripts", "3"]);
     expect(compare).toHaveBeenCalledWith(["compare:scripts", "3"]);

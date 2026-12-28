@@ -31,7 +31,8 @@ export function formatsByAge(history: readonly HistoryItem[]): DevFormat[] {
 /** Something has to move about every 3 seconds, or the drawing looks frozen and people swipe away. */
 const WORDS_PER_BEAT = 9;
 const beatsFor = (narration: string) => Math.min(6, Math.ceil(countWords(narration) / WORDS_PER_BEAT));
-const PACE = `Ritmo: um beat a cada ${WORDS_PER_BEAT} palavras da narração, espalhados do começo ao fim do capítulo (troque pose, face ou prop).`;
+const PACE = `Ritmo: um beat a cada ${WORDS_PER_BEAT} palavras da narração, espalhados do começo ao fim do capítulo (troque pose, face ou prop).
+Nunca escreva link, domínio, @perfil nem "curl ... | sh", nem dentro dos objetos (terminal, checklist, label).`;
 
 /** The animated schema plus the honesty and originality rules of this channel. */
 export function devAnimatedSchema(history: readonly HistoryItem[], facts?: string) {

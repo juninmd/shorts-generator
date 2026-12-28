@@ -37,6 +37,9 @@ export interface ApprovalRecord {
   readonly updatedAt: string;
 }
 
+/** Commands older than the approval modes: they already approve from a group and never used up a slot of the cuts. */
+export const isLegacyFlow = (flow: string | undefined): boolean => flow === "bible" || flow === "animated";
+
 /** State of a video whose card is in the chat. */
 export const waitingStatus = (video: GeneratedVideo): ApprovalStatus => (video.unconfirmed ? "unconfirmed" : "pending");
 

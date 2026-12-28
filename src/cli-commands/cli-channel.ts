@@ -18,6 +18,7 @@ import { resolveScriptWriter } from "../core/generated/script-writer.js";
 import { escapeHtml } from "../core/telegram-formatting.js";
 import { sendTelegramText } from "../core/telegram-client.js";
 import { logger } from "../core/logger.js";
+import { withRetry } from "../core/retry-backoff.js";
 import { createSecretStore } from "../core/secret-store.js";
 import { runCompareScripts } from "./cli-compare-scripts.js";
 import type { PipelineConfig } from "../types.js";
@@ -62,7 +63,8 @@ export async function runChannelCommand(args: string[]): Promise<void> {
     return;
   }
   const delivery = await deliverChannelVideo(flow, video, config);
-  await delivered();
+  // The owner already has the video: failing the job here would only make and send it again.
+  await withRetry(delivered).catch((error: unknown) => logger.error({ channelId, title: video.title, error }, "Delivered, but not remembered as made"));
   logger.info({ channelId, flow: flow.name, ...delivery }, "generate:channel completed");
 }
 

@@ -4,7 +4,7 @@ import { loadManagedConfig } from "../managed-config.js";
 import { incrementDailyUploadCountAsync, isDailyLimitReachedAsync } from "../state.js";
 import { addCommentToVideo, extractYouTubeVideoId } from "../youtube-comment.service.js";
 import { uploadToYouTube } from "../youtube.service.js";
-import type { GeneratedVideo } from "./approval-types.js";
+import { isLegacyFlow, type GeneratedVideo } from "./approval-types.js";
 
 /** Uploads with the channel's own credentials, counts it against the daily limit and adds the comment. */
 export async function publishGenerated(video: GeneratedVideo, config: PipelineConfig): Promise<string> {
@@ -17,8 +17,7 @@ export async function publishGenerated(video: GeneratedVideo, config: PipelineCo
   if (!url) throw new Error("o YouTube recusou o envio ou a conta precisa ser autorizada de novo; nada foi publicado");
   // The video is public from here on: a failure below must not look like a failed upload, or it is sent twice.
   try {
-    // The daily bible video never used up a slot of the cuts of the same channel; keep it that way.
-    if (video.flow !== "bible") await incrementDailyUploadCountAsync(video.channelId);
+    if (!isLegacyFlow(video.flow)) await incrementDailyUploadCountAsync(video.channelId);
     const videoId = extractYouTubeVideoId(url);
     if (videoId && video.commentText) await addCommentToVideo(videoId, video.commentText, config);
   } catch (error) {

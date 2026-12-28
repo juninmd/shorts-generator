@@ -38,9 +38,18 @@ export function unknownNumbers(text: string, facts: string): string[] {
   return [...digitsIn(text)].filter((n) => !known.has(n));
 }
 
-/** Links, domains (not names such as Node.js or main.py) and @handles. */
-export const hasUrl = (text: string): boolean =>
-  /https?:|www\.|(?<![\w.])@\w{4,}|\b[\w-]+\.(?:com|io|dev|org|net|me|ai|app|sh|gg|ly|xyz|shop|store|site|online|link|to|co|tv|info|biz|br|club|top|cc|ru|cn|page|live|pro|cloud|tech|fun|icu|vip)\b|\b[\w-]+\.[a-z]{2,}\/\w/i.test(text);
+const LINKS = [
+  /https?:|www\./i,
+  /\b[\w-]+\.(?:com|io|dev|org|net|me|ai|gg|ly|xyz|shop|store|site|online|club|icu|vip|cc)\b/i,
+  // These endings are also files and methods (install.sh, model.to), so only a path makes them a link.
+  /\b[\w-]+\.(?:app|sh|to|co|tv|info|link|live|page|pro|cloud|tech|top|br|ru|cn)\/\w/i,
+  // A handle, not a package (@types/node) nor a decorator (@pytest.fixture, @Injectable()).
+  /(?<![\w./])@\w{4,}(?![\w./(])/,
+  /\b(?:curl|wget)\b[^\n]*\|\s*(?:ba|z)?sh\b/i,
+];
+
+/** Text that sends people elsewhere: links, domains, @handles and "download and run" commands. */
+export const hasUrl = (text: string): boolean => LINKS.some((link) => link.test(text));
 
 /** Structure, honesty and originality problems of a script; empty = usable. */
 export function sceneScriptIssues(script: SceneScript, rules: ScriptRules): string[] {

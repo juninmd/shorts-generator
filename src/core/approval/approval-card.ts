@@ -4,7 +4,7 @@ import type { ApprovalRecord, GeneratedVideo } from "./approval-types.js";
 
 const CAPTION_MAX_CHARS = 1000;
 const FLOW_LABELS: Record<string, string> = {
-  bible: "📖 Bíblico", dev: "💻 Antonio Code", achados: "🛒 Achadinhos", game: "🎮 Game Talk Arena", cuts: "✂️ Corte", quiz: "🧠 Quiz",
+  bible: "📖 Bíblico", dev: "💻 Antonio Code", animated: "💻 Antonio Code", achados: "🛒 Achadinhos", game: "🎮 Game Talk Arena", cuts: "✂️ Corte", quiz: "🧠 Quiz",
 };
 
 /** The decision buttons; "Refazer" only appears when the flow knows how to make another take. */

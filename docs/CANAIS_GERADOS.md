@@ -29,7 +29,7 @@ bun run cli compare:scripts 10                                         # LiteLLM
 
 O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Refazer**. O estado fica na tabela `video_approvals`.
 
-- Quem decide: em conversa privada com o bot, você. Se o chat for um grupo, preencha `TELEGRAM_APPROVER_IDS` com os ids de quem pode apertar (o próprio botão mostra o seu id); sem isso, os botões novos recusam (o canal bíblico continua aceitando o chat, como hoje).
+- Quem decide: em conversa privada com o bot, você. Se o chat for um grupo, preencha `TELEGRAM_APPROVER_IDS` com os ids de quem pode apertar (o próprio botão mostra o seu id); sem isso, os botões novos recusam (o vídeo bíblico e o `generate:animated --daily` continuam aceitando o chat, como hoje).
 - O cartão mostra os links da descrição. Confira o repositório antes de publicar.
 - Só um toque vale: toque duplo, reinício do servidor ou outro chat não publicam de novo.
 - Envio interrompido ou sem resposta do YouTube vira a pergunta "já está no ar?"; nunca há segundo upload automático.

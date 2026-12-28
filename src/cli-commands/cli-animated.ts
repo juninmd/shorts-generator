@@ -69,7 +69,7 @@ export async function runAnimatedCommand(args: string[]): Promise<void> {
   logger.info(result, "generate:animated completed");
   if (daily && dailyScript) {
     const meta = buildAnimatedMeta(dailyScript, result.outputPath, result.durationSec, pipelineConfig, source);
-    const sidecar = await sendBiblePreview(meta, pipelineConfig, "dev");
+    const sidecar = await sendBiblePreview(meta, pipelineConfig, "animated");
     console.log(`Prévia enviada ao Telegram (${dayStyle}). Vídeo: ${result.outputPath}\nPara publicar: --publish ${sidecar}`);
     return;
   }
