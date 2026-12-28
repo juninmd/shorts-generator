@@ -44,6 +44,9 @@ function inputArgs(visual: SceneVisual, seconds: number, size: FrameSize): strin
 }
 
 const MAX_STILL_SECONDS = 4.5;
+/** Slower than this a photo on a white background looks frozen; a card with text cannot lose its edges. */
+const PHOTO_ZOOM = 0.14;
+const TEXT_ZOOM = 0.07;
 
 /** A still held for long looks frozen, so its second half becomes a close-up of the same picture. */
 export function paceVisuals(visuals: readonly SceneVisual[], seconds: number): SceneVisual[] {
@@ -73,7 +76,7 @@ function visualFilter(index: number, visual: SceneVisual, seconds: number, size:
     `[bg${index}][fg${index}]overlay=(W-w)/2:${box.y}+(${box.h}-h)/2`;
   // Upscaled first because zoompan moves in whole pixels and would shake at 1x.
   const move = still
-    ? `,scale=${width * 2}:${height * 2},zoompan=z='1+0.07*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih*0.35-(ih/zoom*0.35)':d=${frames}:s=${width}x${height}:fps=${FPS}`
+    ? `,scale=${width * 2}:${height * 2},zoompan=z='1+${visual.whole ? TEXT_ZOOM : PHOTO_ZOOM}*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih*0.35-(ih/zoom*0.35)':d=${frames}:s=${width}x${height}:fps=${FPS}`
     : "";
   return `${frame}${move},setsar=1,format=yuv420p[v${index}]`;
 }

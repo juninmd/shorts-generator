@@ -106,6 +106,16 @@ describe("script honesty", () => {
     expect(radarIssues(picks(n), script)).toEqual([]);
   });
 
+  it("cuts a long product name at a word, never the rest of the title", () => {
+    const long = picks(3).map((pick) => ({ ...pick, name: "Conjunto de presilhas outono inverno com cinquenta e quatro peças" })) as never as ReturnType<typeof picks>;
+    const top = radarTemplate(long);
+    expect(top.title).toBe("3 achados que caíram de preço: Conjunto de presilhas outono inverno");
+    expect(radarTemplate([long[0]!]).title).toMatch(/ peças: o preço caiu mesmo\?$| \p{L}+: o preço caiu mesmo\?$/u);
+    expect(radarTemplate([long[0]!]).title.length).toBeLessThanOrEqual(70);
+    // Three products have to fit in one minute, or a Content ID claim blocks the Short.
+    expect(top.scenes.map((s) => s.narration).join(" ").split(" ").length).toBeLessThanOrEqual(110);
+  });
+
   it("requires every product's current price and one scene per product", () => {
     const script = radarTemplate(picks(3));
     script.scenes[1]!.narration = "Um moedor muito bom.";
@@ -159,7 +169,7 @@ describe("radarFlow", () => {
     expect(result.video.warnings).toHaveLength(4);
     const { scenes } = m.scene.mock.calls[0]![0];
     expect(scenes[0].visuals).toHaveLength(3);
-    expect(scenes[3].visuals).toHaveLength(2);
+    expect(scenes[3].visuals).toMatchObject([{ file: "/photo.jpg" }, { whole: true }, { file: "/photo.jpg", crop: { zoom: 1.45 } }]);
   });
 
   it("Refazer uses the same product, and an empty radar is an error, not an empty video", async () => {

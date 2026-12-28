@@ -48,7 +48,10 @@ export async function preparePickMedia(picks: readonly DealPick[], dir: string):
   return { media, warnings };
 }
 
-/** The scene that says the price shows the chart; a product's own scene cuts from photo to chart. */
+/** Reading a price aloud takes seconds; a last cut keeps the chart from sitting still meanwhile. */
+const closeUp = (photo: SceneVisual): SceneVisual => (photo.whole ? photo : { ...photo, crop: { x: 0.5, zoom: 1.45 } });
+
+/** The scene that says the price shows the chart; a product's own scene goes photo, chart, photo. */
 export function radarScenes(script: SceneScript, picks: readonly DealPick[], media: readonly PickMedia[]): Scene[] {
   let body = 0;
   return script.scenes.map((scene) => {
@@ -63,7 +66,7 @@ export function radarScenes(script: SceneScript, picks: readonly DealPick[], med
     return {
       ...scene,
       heading: saysPrice ? money(pick.story.now) : scene.heading,
-      visuals: several ? [photo, chart] : [saysPrice ? chart : photo],
+      visuals: several ? [photo, chart, closeUp(photo)] : [saysPrice ? chart : photo],
     };
   });
 }

@@ -19,6 +19,12 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.unstubAllEnvs());
 
 describe("sceneClipArgs", () => {
+  it("moves a photo visibly but keeps the edges of a card with text on screen", () => {
+    const zoom = (visual: object) => Number(/z='1\+([\d.]+)\*/.exec(sceneClipArgs(chapter(), [visual as never], "/o.mp4", size).join(" "))![1]);
+    expect(zoom({ file: "/p.png" })).toBeGreaterThan(zoom({ file: "/p.png", whole: true }));
+    expect(zoom({ file: "/p.png", whole: true })).toBeLessThan(0.1);
+  });
+
   it("shows stills, clips, GIFs and the plain backdrop, sharing the time equally", () => {
     const args = sceneClipArgs(chapter(), [{ file: "/p.png" }, { file: "/c.mp4", startSec: 7 }, { file: "/d.mp4" }, { file: "/g.GIF" }, { file: null }], "/o.mp4", size);
     expect(args.filter((a) => a === "0.800")).toHaveLength(4);
