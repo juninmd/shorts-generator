@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import { buildApprovalKeyboard, previewId } from "./bible-approval.js";
 import type { PipelineConfig } from "../../types.js";
+import { approvalTarget, submitForApproval } from "../approval/approval-submit.js";
+import { recordChannelActivity } from "../approval/channel-activity.js";
+import { getOptionalPool } from "../control-plane-db.js";
 import { logger } from "../logger.js";
 import { getBot } from "../telegram-bot.js";
 import { sendTelegramVideo } from "../telegram-client.js";
@@ -13,8 +16,17 @@ const CAPTION_MAX_CHARS = 1000;
 const sidecarPath = (videoPath: string) => videoPath.replace(/\.mp4$/i, "") + ".publish.json";
 
 /** Card de aprovação no Telegram: vídeo + título, referência e o comentário que será postado. */
-export async function sendBiblePreview(meta: BibleShortMeta, config: PipelineConfig): Promise<string> {
+export async function sendBiblePreview(meta: BibleShortMeta, config: PipelineConfig, flow = "bible"): Promise<string> {
   const file = sidecarPath(meta.videoPath);
+  if (getOptionalPool() && approvalTarget(config)) {
+    const { video } = await submitForApproval({
+      channelId: meta.channelId, channelName: config.managedRun?.channelName, flow, videoPath: meta.videoPath,
+      durationSec: meta.durationSec, title: meta.title, description: meta.description, tags: meta.tags, commentText: meta.commentText,
+    }, config);
+    fs.writeFileSync(file, JSON.stringify({ ...meta, videoPath: video.videoPath }, null, 2));
+    await recordChannelActivity(meta.channelId);
+    return file;
+  }
   fs.writeFileSync(file, JSON.stringify(meta, null, 2));
   if (!getBot(config)) {
     logger.warn("Telegram não configurado — prévia salva só no sidecar");

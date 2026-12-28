@@ -83,7 +83,8 @@
   .flow-card { padding:18px; border-radius:14px; cursor:pointer; border:2px solid transparent; background:rgba(255,255,255,.02); transition:all .2s; text-align:left; width:100%; }
   .flow-card.active-cuts { border-color:#6366f1; background:rgba(99,102,241,.08); }
   .flow-card.active-quiz { border-color:#f59e0b; background:rgba(245,158,11,.06); }
-  .flow-card:not(.active-cuts):not(.active-quiz):hover { border-color:rgba(255,255,255,.12); background:rgba(255,255,255,.04); }
+  .flow-card.active-generated { border-color:#10b981; background:rgba(16,185,129,.06); }
+  .flow-card:not(.active-cuts):not(.active-quiz):not(.active-generated):hover { border-color:rgba(255,255,255,.12); background:rgba(255,255,255,.04); }
 
   /* ─── Scrollbar ─── */
   ::-webkit-scrollbar { width:5px; height:5px; }

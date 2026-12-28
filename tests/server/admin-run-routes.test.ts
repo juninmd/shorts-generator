@@ -53,6 +53,12 @@ describe("Admin Run Routes", () => {
     expect(mockDeps.runRepository.completeRun).toHaveBeenCalled();
   });
 
+  it("refuses a generated channel, which has its own command and no source to cut", async () => {
+    mockDeps.resolver.resolveRunConfig.mockResolvedValueOnce({ channel: { channelType: "generated" }, publishingAccount: {} });
+    expect((await app.request("/channels/test/runs", { method: "POST" })).status).toBe(409);
+    expect(mockDeps.runRepository.createRun).not.toHaveBeenCalled();
+  });
+
   it("POST /channels/:channelId/runs fails when cuts mode and quiz channel", async () => {
     process.env.CHANNEL_FLOW_MODE = "cuts";
     mockDeps.resolver.resolveRunConfig.mockResolvedValueOnce({

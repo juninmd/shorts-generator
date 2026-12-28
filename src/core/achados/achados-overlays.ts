@@ -22,11 +22,11 @@ function box(x: number, y: number, w: number, h: number, colour: string, alpha: 
 }
 
 /** Translucent pill + small caps line at the top of the safe zone, from 0 to the end. */
-export function disclosureEvents(duration: number, width: number, brand: BrandTemplate): string[] {
-  const w = textWidth(DISCLOSURE_TEXT, BADGE.fontSize) + 56;
+export function disclosureEvents(duration: number, width: number, brand: BrandTemplate, label = DISCLOSURE_TEXT): string[] {
+  const w = textWidth(label, BADGE.fontSize) + 56;
   const x = Math.round((width - w) / 2);
   const y = BADGE.centerY - BADGE.height / 2;
-  const text = `{\\an5\\pos(${width / 2},${BADGE.centerY})\\fn${brand.font}\\fs${BADGE.fontSize}\\bord0\\shad0\\1c&HFFFFFF&}${DISCLOSURE_TEXT}`;
+  const text = `{\\an5\\pos(${width / 2},${BADGE.centerY})\\fn${brand.font}\\fs${BADGE.fontSize}\\bord0\\shad0\\1c&HFFFFFF&}${escapeAssText(label)}`;
   return [event(3, 0, duration, box(x, y, w, BADGE.height, "&H000000&", "50")), event(4, 0, duration, text)];
 }
 
@@ -35,7 +35,7 @@ export function disclosureEvents(duration: number, width: number, brand: BrandTe
  * the CTA sits on a solid highlight box with dark text, the rest are white with an outline.
  */
 export function headingEvents(
-  scenes: readonly AchadosScene[],
+  scenes: readonly Pick<AchadosScene, "role" | "heading">[],
   segments: readonly TranscriptSegment[],
   width: number,
   brand: BrandTemplate,

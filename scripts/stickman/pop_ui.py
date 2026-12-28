@@ -3,8 +3,8 @@ import math
 
 from .motion import ease_out
 from .pen import partial, stroke
-from .props import shapes_for
-from .typo import fit, font, mono
+from .props import shapes_for, text_width
+from .typo import MONO, bare, fit, font
 
 POPPINS = "Poppins-ExtraBold.ttf"
 NAVY, BLUE, CYAN = (15, 23, 42), (37, 99, 235), (34, 211, 238)
@@ -43,11 +43,7 @@ def draw_prop(d, p, layout, S, t):
         else:
             _, pos, text, rel, role = shape
             shown = text[: max(0, int(len(text) * typed))] if p["kind"] == "terminal" else text
-            size = int(rel * scale)
-            if p["kind"] == "terminal":  # shrink long commands to stay inside the window
-                while size > 10 and d.textlength(text, font=mono(size)) > 1.76 * scale:
-                    size -= 2
-            fnt = mono(size) if p["kind"] == "terminal" else font(POPPINS, size)
+            fnt = fit(d, text, MONO if p["kind"] == "terminal" else POPPINS, int(rel * scale), text_width(p["kind"]) * scale)
             anchor = "lm" if p["kind"] in ("terminal", "checklist") else "mm"
             d.text(tf(pos), shown, font=fnt, fill=NAVY + (int(255 * alpha),) if role == "ink" else _rgba(role, 255 * alpha), anchor=anchor)
 
@@ -59,19 +55,19 @@ def _words(d, x, y, words, fnt, colors, anchor_w):
         cur += d.textlength(word + " ", font=fnt)
 
 
-def heading(d, spec, t, S):
+def heading(d, spec, t, S, layout):
     text = spec.get("heading", "")
     if not text:
         return
     k = ease_out(t / 0.4)
-    y = (215 - 40 * (1 - k)) * S
-    fnt = fit(d, text, POPPINS, int(60 * S), 860 * S)
+    y = (layout["heading_y"] - 40 * (1 - k)) * S
+    fnt = fit(d, text, POPPINS, int(layout["heading_size"] * S), layout["heading_w"] * S)
     width = d.textlength(text, font=fnt)
     box = [(540 * S - width / 2 - 44 * S, y - 66 * S), (540 * S + width / 2 + 44 * S, y + 66 * S)]
     d.rounded_rectangle(box, radius=66 * S, fill=(255, 255, 255, int(215 * k)), outline=CYAN + (int(230 * k),), width=round(4 * S))
-    emph = spec.get("emphasis", "").lower().split()
+    emph = bare(spec.get("emphasis", ""))
     words = text.split()
-    colors = [(BLUE if w.lower().strip(".,!?:") in emph else NAVY) + (int(255 * k),) for w in words]
+    colors = [(BLUE if bare(w)[0] in emph else NAVY) + (int(255 * k),) for w in words]
     _words(d, 540 * S, y, words, fnt, colors, width)
 
 
@@ -82,7 +78,7 @@ def caption(d, scene, t, S):
     words = [w["word"] for w in group]
     text = " ".join(words)
     pop = ease_out((t - float(group[0]["start"])) / 0.16)
-    fnt = fit(d, text, POPPINS, int(66 * S * (0.92 + 0.08 * pop)), 940 * S)
+    fnt = fit(d, text, POPPINS, int(scene.layout["caption_size"] * S * (0.92 + 0.08 * pop)), 940 * S)
     width = d.textlength(text, font=fnt)
     y = 1515 * S  # above the bottom 20% the Shorts UI covers
     d.rounded_rectangle([(540 * S - width / 2 - 34 * S, y - 58 * S), (540 * S + width / 2 + 34 * S, y + 58 * S)],

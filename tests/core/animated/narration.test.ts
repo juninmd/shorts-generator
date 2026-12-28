@@ -12,6 +12,11 @@ import type { ComicChapter } from "../../../src/core/comic/comic-types.js";
 
 vi.mock("../../../src/core/comic/comic-tts.js", () => ({ narrateChapter: vi.fn() }));
 vi.mock("../../../src/core/animated/elevenlabs.js", () => ({ elevenLabsNarrate: vi.fn() }));
+// Keeps the retries and drops their waiting time.
+vi.mock("../../../src/core/retry-backoff.js", async (original) => {
+  const { withRetry } = await original<typeof import("../../../src/core/retry-backoff.js")>();
+  return { withRetry: (work: () => Promise<unknown>, options: object) => withRetry(work, { ...options, baseDelayMs: 0 }) };
+});
 vi.mock("../../../src/core/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn() } }));
 
 const chapter: ComicChapter = { id: "c1", title: "T", imagePath: "p.png", narrationText: "um dois tres" };
@@ -56,6 +61,7 @@ describe("narrationChain", () => {
     expect(narrationChain("elevenlabs")).toEqual(["elevenlabs", "edge", "silent"]);
     expect(narrationChain("kokoro")).toEqual(["kokoro", "silent"]);
     expect(narrationChain("edge")).toEqual(["edge", "silent"]);
+    expect(narrationChain("edge", true)).toEqual(["edge", "elevenlabs", "silent"]);
     expect(narrationChain("silent")).toEqual(["silent"]);
   });
 });
@@ -87,7 +93,13 @@ describe("narrateWithFallback", () => {
     const out = await narrateWithFallback(chapter, "dir", { provider: "elevenlabs", edgeVoice: "v" });
     expect(out.audioPath).toBe("");
     expect(elevenLabsNarrate).not.toHaveBeenCalled();
-    expect(logger.warn).toHaveBeenCalledTimes(2);
+    const fallbacks = vi.mocked(logger.warn).mock.calls.filter(([, message]) => message === "Narration provider failed, falling back");
+    expect(fallbacks).toHaveLength(2);
+  });
+
+  it("tries edge-tts again after a dropped connection instead of leaving the video mute", async () => {
+    vi.mocked(narrateChapter).mockRejectedValueOnce(new Error("ConnectionClosedBeforeAudio")).mockResolvedValue(fakeNarrated);
+    expect((await narrateWithFallback(chapter, "dir", { provider: "edge", edgeVoice: "v" })).audioPath).toBe("a.mp3");
   });
 
   it("routes Kokoro through the shared TTS helper with the kokoro engine", async () => {

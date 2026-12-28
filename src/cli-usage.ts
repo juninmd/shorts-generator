@@ -8,6 +8,10 @@ Usage:
   bun run generate:faceless --topic "assunto"
   bun run generate:achados --demo | --product <produto.json> [--template]
   bun run generate:bible --managed-channel <id> --passage "Livro 1,1-10" [--visual stick]
+  bun run cli generate:channel --flow dev|achados|game --managed-channel <id> [--format <f>] [--topic <t>]
+  bun run cli generate:channel --flow dev|achados|game --dry-run   # só gera o arquivo local
+  bun run cli approval:redo                  # refaz os vídeos marcados com "Refazer" no Telegram
+  bun run cli compare:scripts [n]            # mesmos pedidos ao LiteLLM e ao opencode, para escolher às cegas
   bun run generate:trending                  # repositório trending da semana (sem repetir)
   bun run publish:tiktok-studio <pasta> [--dry-run]   # publica os .mp4 pelo TikTok Studio
   bun run queue:process

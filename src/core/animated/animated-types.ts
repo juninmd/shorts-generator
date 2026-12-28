@@ -42,5 +42,7 @@ export interface StickChapter extends ComicChapter {
 
 export interface AnimatedBook extends Omit<ComicBook, "chapters"> {
   style?: StickStyle;
+  /** Larger drawing that uses the whole vertical screen; off keeps the layout older videos have. */
+  tall?: boolean;
   chapters: StickChapter[];
 }

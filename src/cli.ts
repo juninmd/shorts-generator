@@ -76,6 +76,13 @@ async function main() {
       break;
     }
 
+    case "generate:channel":
+    case "approval:redo": case "compare:scripts": {
+      const { runChannelCli } = await import("./cli-commands/cli-channel.js");
+      await runChannelCli(args);
+      break;
+    }
+
     case "generate:bible": {
       const { runBibleCommand } = await import("./cli-commands/cli-bible.js");
       await runBibleCommand(args);
@@ -110,8 +117,7 @@ async function main() {
 
     default: {
       console.log(USAGE);
-      // Comando inválido é erro (#330): CronJob/CI não podem ler ajuda como sucesso.
-      // Ajuda pedida explicitamente (--help/-h) é sucesso; qualquer outro comando é erro.
+      // Comando inválido é erro (#330): CronJob/CI não podem ler ajuda como sucesso; só --help/-h é.
       if (command !== undefined && !HELP_FLAGS.has(command)) process.exitCode = 1;
       break;
     }
@@ -137,8 +143,7 @@ main()
       const { closeQueueConnections } = await import("./core/queue-client.js");
       await closeQueueConnections();
     } catch (err) {
-      // Fechar a fila é limpeza: falha aqui não pode virar unhandled rejection
-      // nem mascarar o exit code já definido (#330).
+      // Limpeza: falha aqui não pode virar unhandled rejection nem mascarar o exit code (#330).
       logger.warn({ error: err }, "Failed to close queue connections");
     }
   });

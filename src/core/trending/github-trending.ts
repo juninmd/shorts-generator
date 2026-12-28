@@ -20,6 +20,8 @@ export interface TrendingQuery {
   minStars: number;
   perPage: number;
   token?: string;
+  /** GitHub topic the repository must carry. */
+  topic?: string;
 }
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -43,7 +45,7 @@ export function sinceDateISO(days: number, now: Date = new Date()): string {
 
 export function buildSearchUrl(query: TrendingQuery): string {
   const params = new URLSearchParams({
-    q: `created:>${query.sinceDate} stars:>=${query.minStars}`,
+    q: `created:>${query.sinceDate} stars:>=${query.minStars}${query.topic ? ` topic:${query.topic}` : ""}`,
     sort: "stars",
     order: "desc",
     per_page: String(query.perPage),

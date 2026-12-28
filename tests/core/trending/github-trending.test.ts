@@ -24,6 +24,7 @@ describe("github-trending", () => {
   });
 
   it("builds a search URL with the date, star floor and ranking", () => {
+    expect(new URL(buildSearchUrl({ sinceDate: "x", minStars: 1, perPage: 1, topic: "mcp" })).searchParams.get("q")).toContain("topic:mcp");
     const url = new URL(buildSearchUrl({ sinceDate: "2026-11-09", minStars: 100, perPage: 15 }));
     expect(url.origin + url.pathname).toBe("https://api.github.com/search/repositories");
     expect(url.searchParams.get("q")).toBe("created:>2026-11-09 stars:>=100");

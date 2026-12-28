@@ -18,7 +18,7 @@ export function buildAssHeader(
   const bold = isHeavyFont(brand.font) ? 0 : -1;
   const center = brand.captionPosition === "center";
   const alignment = center ? 5 : 2;
-  const marginV = center ? 0 : Math.round(height * 0.32);
+  const marginV = center ? 0 : Math.round(height * (brand.captionPosition === "bottom" ? 0.21 : 0.32));
   const text = assStyleColor(brand.textColor);
   const highlight = assStyleColor(brand.highlightColor);
   const outline = assStyleColor(brand.outlineColor);

@@ -69,6 +69,7 @@ bun run generate:quiz --prompt "Curiosidades sobre o Espaço" # quiz
 bun run generate:metrics-digest
 bun run generate:achados --demo                              # short de achados (produto fictício, offline)
 bun run generate:achados --product produto.json              # short de achados do seu produto + link de afiliado
+bun run cli generate:channel --flow dev --dry-run            # canal gerado (dev | achados | game), com aprovação no Telegram: docs/CANAIS_GERADOS.md
 bun run publish:tiktok-studio "<pasta>" --dry-run             # publica .mp4 pelo TikTok Studio (sem --dry-run, publica de verdade): docs/TIKTOK_STUDIO.md
 bun run queue:process               # drena a fila BullMQ (CronJob no cluster)
 bun run smoke-test                  # valida FFmpeg e o provedor de IA

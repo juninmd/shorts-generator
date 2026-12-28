@@ -25,6 +25,15 @@ describe("readme", () => {
     await expect(fetchReadme("acme/tool", "main", missing)).rejects.toThrow("HTTP 404");
   });
 
+  it("stays fast on a hostile README, whose size and lines are cut", async () => {
+    const huge = "<".repeat(2_000_000);
+    const text = await fetchReadme("acme/tool", "main", vi.fn().mockResolvedValue(new Response(huge)));
+    expect(text.length).toBe(512 * 1024);
+    const start = performance.now();
+    parseReadme(text, BASE);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
   it("uses the global fetch when none is injected", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("body")));
     await expect(fetchReadme("acme/tool", "main")).resolves.toBe("body");

@@ -1,5 +1,6 @@
 import { Worker } from "bullmq";
 import fs from "node:fs";
+import { holdQueuedUpload } from "./approval/queued-upload.js";
 import { logger } from "./logger.js";
 import { uploadToYouTube, addCommentToVideo, extractYouTubeVideoId } from "./youtube.service.js";
 import { notifyYoutubeRateLimited, notifyYoutubeResumed } from "./telegram.js";
@@ -16,6 +17,10 @@ export function createWorker(): Worker<YoutubeUploadJobData> {
     if (!fs.existsSync(videoPath)) {
       logger.error({ jobId: job.id, videoPath }, "❌ Vídeo não encontrado. Abortando.");
       throw new Error(`Video file not found: ${videoPath}`);
+    }
+    if (await holdQueuedUpload(job.data)) {
+      logger.info({ jobId: job.id, channelId }, "✋ Canal em aprovação manual: vídeo enviado para decisão no Telegram");
+      return { held: true };
     }
     if (await isDailyLimitReachedAsync(config.dailyUploadLimit, channelId)) {
       await getQueue().add(job.name as any, job.data, { delay: DAILY_LIMIT_DEFER_MS, attempts: 5, backoff: { type: "exponential", delay: 60000 } });

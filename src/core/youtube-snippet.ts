@@ -41,3 +41,20 @@ export function sanitizeYoutubeDescription(description: string): string {
   }
   return out;
 }
+
+/** Per-video settings of an upload; every field is optional and keeps the previous behaviour when absent. */
+export interface YoutubeUploadOptions {
+  /** YouTube category: 20 gaming, 26 how-to and style, 28 science and technology (default 22, people and blogs). */
+  readonly categoryId?: string;
+  /** Marks the video as paid promotion, required when a link in it earns a commission. */
+  readonly paidPromotion?: boolean;
+}
+
+/** `part` and body fields for the options, so a plain upload sends exactly what it always did. */
+export function uploadOptionFields(options: YoutubeUploadOptions = {}) {
+  return {
+    part: options.paidPromotion ? ["snippet", "status", "paidProductPlacementDetails"] : ["snippet", "status"],
+    categoryId: options.categoryId ?? "22",
+    placement: options.paidPromotion ? { paidProductPlacementDetails: { hasPaidProductPlacement: true } } : {},
+  };
+}

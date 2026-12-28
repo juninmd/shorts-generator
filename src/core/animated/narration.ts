@@ -1,6 +1,7 @@
 import type { ComicChapter, NarratedChapter } from "../comic/comic-types.js";
 import { narrateChapter } from "../comic/comic-tts.js";
 import { logger } from "../logger.js";
+import { withRetry } from "../retry-backoff.js";
 import { elevenLabsNarrate, type ElevenLabsOptions } from "./elevenlabs.js";
 import { silentNarration } from "./silent-narration.js";
 
@@ -41,7 +42,8 @@ export function resolveNarrationConfig(env: NodeJS.ProcessEnv): NarrationConfig 
 }
 
 /** Providers tried in order; the last one (silent) cannot fail, so it is the guaranteed floor. */
-export function narrationChain(provider: VoiceProvider): VoiceProvider[] {
+export function narrationChain(provider: VoiceProvider, hasElevenLabs = false): VoiceProvider[] {
+  if (provider === "edge" && hasElevenLabs) return ["edge", "elevenlabs", "silent"];
   if (provider === "elevenlabs") return ["elevenlabs", "edge", "silent"];
   if (provider === "kokoro") return ["kokoro", "silent"];
   if (provider === "edge") return ["edge", "silent"];
@@ -59,7 +61,10 @@ async function narrateWith(
     return elevenLabsNarrate(chapter, outputDir, config.elevenLabs);
   }
   if (provider === "kokoro") return narrateChapter(chapter, outputDir, config.edgeVoice, "kokoro");
-  if (provider === "edge") return narrateChapter(chapter, outputDir, config.edgeVoice, "edge");
+  if (provider === "edge") {
+    // The free service drops connections now and then; one drop used to leave the rest of the video mute.
+    return withRetry(() => narrateChapter(chapter, outputDir, config.edgeVoice, "edge"), { logMessage: "edge-tts failed, retrying..." });
+  }
   return silentNarration(chapter);
 }
 
@@ -89,7 +94,7 @@ export async function narrateWithFallback(
   outputDir: string,
   config: NarrationConfig,
 ): Promise<NarratedChapter> {
-  return (await narrateFrom(narrationChain(config.provider), chapter, outputDir, config)).narrated;
+  return (await narrateFrom(narrationChain(config.provider, Boolean(config.elevenLabs)), chapter, outputDir, config)).narrated;
 }
 
 /** Once a provider fails for one chapter, the rest of the run stays on the fallback, so voices never mix. */
@@ -98,7 +103,7 @@ export async function narrateAnimatedChapters(
   outputDir: string,
   config: NarrationConfig,
 ): Promise<NarratedChapter[]> {
-  let chain = narrationChain(config.provider);
+  let chain = narrationChain(config.provider, Boolean(config.elevenLabs));
   const result: NarratedChapter[] = [];
   for (const chapter of chapters) {
     const { narrated, used } = await narrateFrom(chain, chapter, outputDir, config);

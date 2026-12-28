@@ -56,7 +56,8 @@ export async function runComicPipeline(
   if (book.chapters.length === 0) {
     throw new Error("Comic book has no chapters to narrate");
   }
-  for (const chapter of book.chapters) {
+  // A custom renderer brings its own pictures, so the chapter needs none.
+  for (const chapter of config.renderChapter ? [] : book.chapters) {
     const visual = chapter.videoPath ?? chapter.imagePath;
     if (!fs.existsSync(visual)) {
       throw new Error(`Chapter image not found: ${visual}`);
@@ -133,5 +134,6 @@ export async function runComicPipeline(
     subtitlePath,
     durationSec: totalDuration,
     chapters: book.chapters.length,
+    silent: narrated.some((chapter) => !chapter.audioPath),
   };
 }

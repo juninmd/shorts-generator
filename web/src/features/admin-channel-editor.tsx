@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { Field, FieldArea, FieldSelect, Ico } from "../components/form-kit";
 import { HowToGuide } from "../components/console-panels";
 import { ch } from "./admin-channel-draft";
 import { parseFocuses, parseSources, stringifyFocuses, stringifySources } from "../utils";
-import type { AdminChannelBundle } from "../types";
+import { CHANNEL_TYPES, TYPE_LABELS } from "./channel-types";
+import type { AdminChannelBundle, ApprovalMode, ChannelType } from "../types";
 
 export const IS_CUTS_ONLY_MODE = import.meta.env.VITE_CHANNEL_FLOW_MODE === "cuts";
 export const WIZARD_LABELS = IS_CUTS_ONLY_MODE ? ["Identidade", "Pipeline", "Publicação"] : ["Tipo de fluxo", "Identidade", "Pipeline", "Publicação"];
@@ -11,33 +13,34 @@ export const STEP_OFFSET = IS_CUTS_ONLY_MODE ? 0 : 1;
 
 /* v8 ignore stop */
 
+const TYPE_CARDS: Record<ChannelType, { active: string; accent: string; background: string; color: string; icon: ReactNode; text: string }> = {
+  cuts: { active: "active-cuts", accent: "#6366f1", background: "rgba(99,102,241,.15)", color: "#a5b4fc", icon: <Ico.Scissors />, text: "Baixa vídeos de canais do YouTube, a IA identifica os melhores momentos e gera shorts automaticamente." },
+  quiz: { active: "active-quiz", accent: "#f59e0b", background: "rgba(245,158,11,.15)", color: "#fcd34d", icon: <Ico.Sparkles />, text: "A IA gera perguntas e respostas sobre temas definidos, monta o vídeo com TTS e animações." },
+  generated: { active: "active-generated", accent: "#10b981", background: "rgba(16,185,129,.15)", color: "#6ee7b7", icon: <Ico.Book />, text: "Cria o vídeo do zero (programação, achadinhos, histórias de jogos) e pede sua aprovação no Telegram." },
+};
+
 export function Step0FlowType({ draft, setDraft }: { draft: AdminChannelBundle; setDraft: (d: AdminChannelBundle) => void }) {
-  const isQuiz = draft.channel.channelType === "quiz";
   return (
     <div>
       <p className="section-title">Qual tipo de conteúdo este canal vai gerar?</p>
-      <p className="section-sub">No cluster de produção use Cortes; Quiz segue disponível fora do modo cluster.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 28 }}>
-        <button className={`flow-card ${!isQuiz ? "active-cuts" : ""}`} onClick={() => setDraft(ch(draft, { channelType: "cuts" }))}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(99,102,241,.15)", display: "flex", alignItems: "center", justifyContent: "center", color: "#a5b4fc" }}><Ico.Scissors /></div>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: ".9rem", color: "#e2e8f0" }}>Cortes</div>
-              {!isQuiz && <div style={{ fontSize: ".68rem", color: "#6366f1", fontWeight: 700 }}>✓ Selecionado</div>}
-            </div>
-          </div>
-          <p style={{ margin: 0, fontSize: ".75rem", color: "#64748b", lineHeight: 1.6 }}>Baixa vídeos de canais do YouTube, a IA identifica os melhores momentos e gera shorts automaticamente.</p>
-        </button>
-        <button className={`flow-card ${isQuiz ? "active-quiz" : ""}`} onClick={() => setDraft(ch(draft, { channelType: "quiz" }))}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(245,158,11,.15)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fcd34d" }}><Ico.Sparkles /></div>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: ".9rem", color: "#e2e8f0" }}>Quiz</div>
-              {isQuiz && <div style={{ fontSize: ".68rem", color: "#f59e0b", fontWeight: 700 }}>✓ Selecionado</div>}
-            </div>
-          </div>
-          <p style={{ margin: 0, fontSize: ".75rem", color: "#64748b", lineHeight: 1.6 }}>A IA gera perguntas e respostas sobre temas definidos, monta o vídeo com TTS e animações.</p>
-        </button>
+      <p className="section-sub">Cortes e Quiz publicam sozinhos; Gerado espera a sua aprovação, a menos que você mude isso no próximo passo.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 28 }}>
+        {CHANNEL_TYPES.map((type) => {
+          const card = TYPE_CARDS[type];
+          const selected = draft.channel.channelType === type;
+          return (
+            <button key={type} aria-pressed={selected} className={`flow-card ${selected ? card.active : ""}`} onClick={() => setDraft(ch(draft, { channelType: type }))}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: card.background, display: "flex", alignItems: "center", justifyContent: "center", color: card.color }}>{card.icon}</div>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: ".9rem", color: "#e2e8f0" }}>{TYPE_LABELS[type]}</div>
+                  {selected && <div style={{ fontSize: ".68rem", color: card.accent, fontWeight: 700 }}>✓ Selecionado</div>}
+                </div>
+              </div>
+              <p style={{ margin: 0, fontSize: ".75rem", color: "#64748b", lineHeight: 1.6 }}>{card.text}</p>
+            </button>
+          );
+        })}
       </div>
       <HowToGuide flowType={draft.channel.channelType} />
     </div>
@@ -45,7 +48,8 @@ export function Step0FlowType({ draft, setDraft }: { draft: AdminChannelBundle; 
 }
 
 export function Step1Identity({ draft, setDraft }: { draft: AdminChannelBundle; setDraft: (d: AdminChannelBundle) => void }) {
-  const isQuiz = draft.channel.channelType === "quiz";
+  const { channelType } = draft.channel;
+  const types = CHANNEL_TYPES.filter((type) => !IS_CUTS_ONLY_MODE || type !== "quiz" || channelType === "quiz");
   return (
     <div>
       <p className="section-title">Identidade do canal</p>
@@ -61,6 +65,14 @@ export function Step1Identity({ draft, setDraft }: { draft: AdminChannelBundle; 
           <option value="active">✓ Ativo</option>
           <option value="inactive">✗ Inativo</option>
         </FieldSelect>
+        <FieldSelect label="Tipo de conteúdo" tip="Gerado cria o vídeo do zero e não usa canais de origem." value={channelType} onChange={e => setDraft(ch(draft, { channelType: e.target.value as ChannelType }))}>
+          {types.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
+        </FieldSelect>
+        <FieldSelect label="Aprovação no Telegram" tip="Manual: nada é publicado sem o seu toque em Publicar." value={draft.channel.approvalMode ?? "default"} onChange={e => setDraft(ch(draft, { approvalMode: e.target.value as ApprovalMode }))}>
+          <option value="default">Padrão ({channelType === "generated" ? "pede aprovação" : "publica sozinho"})</option>
+          <option value="manual">Manual: eu aprovo cada vídeo</option>
+          <option value="auto">Automática: publica sozinho</option>
+        </FieldSelect>
         <Field label="Watermark" hint="texto sobreposto" tip="Texto exibido no canto do vídeo como marca d'água." value={draft.channel.watermarkText} onChange={e => setDraft(ch(draft, { watermarkText: e.target.value }))} placeholder="@MeuCanal" />
         <Field label="Logo (caminho)" hint="opcional" tip="Caminho absoluto para um arquivo de imagem .png usado como logo." value={draft.channel.logoPath ?? ""} onChange={e => setDraft(ch(draft, { logoPath: e.target.value || null }))} placeholder="/app/assets/logo.png" />
       </div>
@@ -68,10 +80,10 @@ export function Step1Identity({ draft, setDraft }: { draft: AdminChannelBundle; 
       <FieldArea label="Descrição" hint="aparece no painel" value={draft.channel.description} onChange={e => setDraft(ch(draft, { description: e.target.value }))} placeholder="Shorts católicos gerados automaticamente a partir de homilias e reflexões…" />
 
       <div style={{ marginTop: 20, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-        {isQuiz ? (
+        {channelType !== "cuts" ? (
           <div className="info-box">
-            <div style={{ fontWeight: 700, fontSize: ".8rem", color: "#a5b4fc", marginBottom: 6 }}>💡 Modo Quiz — Fontes não são necessárias</div>
-            <p style={{ margin: 0, fontSize: ".74rem", color: "#64748b", lineHeight: 1.6 }}>A IA gera o conteúdo a partir dos Focos abaixo. Não é preciso vincular canais de origem.</p>
+            <div style={{ fontWeight: 700, fontSize: ".8rem", color: "#a5b4fc", marginBottom: 6 }}>💡 Modo {TYPE_LABELS[channelType]} — Fontes não são necessárias</div>
+            <p style={{ margin: 0, fontSize: ".74rem", color: "#64748b", lineHeight: 1.6 }}>{channelType === "quiz" ? "A IA gera o conteúdo a partir dos Focos abaixo." : "O formato vem do agendamento deste canal."} Não é preciso vincular canais de origem.</p>
           </div>
         ) : (
           <FieldArea

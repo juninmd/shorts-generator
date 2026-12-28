@@ -11,6 +11,9 @@ import { isDailyLimitReachedAsync, incrementDailyUploadCountAsync } from "./stat
 import { logger } from "./logger.js";
 import { enqueueYoutubeUpload } from "./queue.js";
 import { enqueueSocialPosts } from "./social-queue.js";
+import { needsApproval } from "./approval/approval-types.js";
+import { submitCutForApproval } from "./approval/submit-automatic.js";
+import { recordChannelActivity } from "./approval/channel-activity.js";
 import { throwIfAborted } from "./run-context.js";
 import pLimit from "p-limit";
 
@@ -77,6 +80,7 @@ export async function processVideo(
       ),
     );
     emitProgress("uploading", "Enviando resultados...", 85);
+    if (shorts.length > 0 && config.managedRun) await recordChannelActivity(config.managedRun.channelId);
     const youtubeEnabled = process.env.ENABLE_YOUTUBE === "true";
     const deferUploads = process.env.DEFER_UPLOADS === "true";
     for (const short of shorts) {
@@ -84,6 +88,11 @@ export async function processVideo(
       try {
         sendStage = "metadata";
         const youtubeMeta = await generateYoutubeMetadata(short, config);
+        if (needsApproval(config.managedRun?.approvalMode, "automatic")) {
+          sendStage = "approval";
+          await submitCutForApproval(short, youtubeMeta, video.url, config);
+          continue;
+        }
         let youtubeUrl: string | undefined;
         if (youtubeEnabled) {
           sendStage = "youtube_upload_or_queue";

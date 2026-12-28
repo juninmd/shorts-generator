@@ -1,0 +1,531 @@
+{
+  "id": "half-life",
+  "name": "Half-Life",
+  "publisher": "Valve",
+  "notice": "Half-Life é uma marca da Valve. Imagens: capturas oficiais da página do jogo na Steam e gravações próprias, usadas com narração e comentário originais.",
+  "sources": [
+    "https://store.steampowered.com/app/70/HalfLife/",
+    "https://en.wikipedia.org/wiki/Half-Life_(video_game)",
+    "https://media.runthinkshootlive.com/pdf/half-life-walkthrough.pdf"
+  ],
+  "officialImages": {
+    "soldados": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002354.1920x1080.jpg",
+    "emboscada": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002343.1920x1080.jpg",
+    "grunt": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002342.1920x1080.jpg",
+    "zumbi": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002344.1920x1080.jpg",
+    "traje": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002345.1920x1080.jpg",
+    "helicoptero": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002352.1920x1080.jpg",
+    "slaves": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002347.1920x1080.jpg",
+    "xen-luta": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002348.1920x1080.jpg",
+    "xen-corpo": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002349.1920x1080.jpg",
+    "xen": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002349.1920x1080.jpg",
+    "corredor": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002350.1920x1080.jpg",
+    "ressonancia": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002351.1920x1080.jpg",
+    "laboratorio": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002345.1920x1080.jpg",
+    "superficie": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/70/0000002352.1920x1080.jpg"
+  },
+  "episodes": [
+    {
+      "id": "01-chegada",
+      "title": "Half-Life: o cientista que se atrasou para o fim do mundo",
+      "hashtags": [
+        "halflife",
+        "historiadosgames"
+      ],
+      "question": "Qual foi a sua primeira reação ao passeio de trem que abre o jogo?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "Um dia comum?",
+          "narration": "Ele só estava atrasado para o trabalho. Naquele dia, isso mudou o mundo. Aviso: aqui tem spoiler de Half-Life.",
+          "media": [
+            "trem",
+            "traje"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Gordon Freeman",
+          "narration": "Gordon Freeman é físico, é formado pelo MIT e trabalha em Black Mesa, um complexo de pesquisa escondido no deserto do Novo México.",
+          "media": [
+            "trem",
+            "superficie",
+            "traje"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O passeio",
+          "narration": "O jogo abre sem tiro nenhum. Você só anda de trem e vê a rotina: robôs, lixo tóxico e um homem de terno que parece observar tudo.",
+          "media": [
+            "gman",
+            "trem",
+            "traje"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O traje",
+          "narration": "No laboratório, Gordon veste o traje HEV, feito para ambientes perigosos. A missão parece simples: empurrar uma amostra para dentro de uma máquina.",
+          "media": [
+            "traje"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O detalhe",
+          "narration": "Só que os cientistas comentam que essa amostra é a mais pura que já tiveram, e que forçaram o equipamento além do normal.",
+          "media": [
+            "laboratorio",
+            "ressonancia"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "Parte 2",
+          "narration": "Repare: o jogo te conta que vai dar errado antes de dar errado. Na parte dois, a máquina liga.",
+          "media": [
+            "ressonancia"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02-cascata",
+      "title": "Half-Life: o experimento que abriu a porta errada",
+      "hashtags": [
+        "halflife",
+        "blackmesa"
+      ],
+      "question": "Você teria empurrado a amostra?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "Um empurrão",
+          "narration": "Bastou empurrar um carrinho para rasgar a realidade. Tem spoiler de Half-Life.",
+          "media": [
+            "ressonancia"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "A cascata",
+          "narration": "A amostra encosta no feixe e a sala explode em raios verdes. É a cascata de ressonância: uma falha que liga o nosso mundo a outro, chamado Xen.",
+          "media": [
+            "ressonancia"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Outro lugar",
+          "narration": "Por instantes, Gordon aparece em lugares que não existem na Terra. Criaturas o encaram. Depois, tudo fica preto.",
+          "media": [
+            "xen",
+            "slaves"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Sem saída",
+          "narration": "Quando ele acorda, o laboratório está destruído. Os colegas que sobraram pedem uma coisa: suba até a superfície e traga ajuda.",
+          "media": [
+            "laboratorio",
+            "zumbi"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O pé de cabra",
+          "narration": "No caminho, headcrabs grudam na cabeça das pessoas e controlam o corpo delas. Gordon enfrenta isso com um pé de cabra.",
+          "media": [
+            "zumbi"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "Parte 3",
+          "narration": "O herói aqui não é um soldado. É alguém que ajudou a causar o desastre. Na parte três, o resgate chega. E atira.",
+          "media": [
+            "soldados"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "03-soldados",
+      "title": "Half-Life: o resgate que veio para matar",
+      "hashtags": [
+        "halflife",
+        "fps"
+      ],
+      "question": "Em que momento você percebeu que os soldados não eram amigos?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "O resgate chegou",
+          "narration": "Os cientistas comemoraram a chegada do exército. Foi o último erro de muitos deles. Spoiler de Half-Life.",
+          "media": [
+            "soldados",
+            "emboscada"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Subindo",
+          "narration": "Gordon atravessa escritórios destruídos, elevadores quebrados e corredores cheios de criaturas que aparecem do nada, em clarões verdes.",
+          "media": [
+            "corredor",
+            "slaves"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "A ordem",
+          "narration": "Então os fuzileiros entram em cena. A ordem deles não é salvar ninguém. É conter as criaturas e calar as testemunhas.",
+          "media": [
+            "soldados"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O corredor",
+          "narration": "A cena que marcou muita gente: um cientista corre na direção de um soldado, pedindo socorro, e é morto na hora.",
+          "media": [
+            "emboscada",
+            "soldados"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Dois inimigos",
+          "narration": "A partir daí, Gordon está no meio de uma guerra. De um lado, os alienígenas. Do outro, gente que deveria protegê-lo.",
+          "media": [
+            "grunt",
+            "soldados"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "Parte 4",
+          "narration": "É aí que Half-Life deixa de ser um jogo de monstro. Na parte quatro, um silo, um foguete e algo enorme que escuta você.",
+          "media": [
+            "helicoptero"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "04-silo",
+      "title": "Half-Life: o monstro que te caça pelo som",
+      "hashtags": [
+        "halflife",
+        "jogosantigos"
+      ],
+      "question": "Você passou em silêncio ou correndo?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "Não faça barulho",
+          "narration": "Tem um monstro neste silo, e ele é cego. O problema é que ele ouve muito bem. Spoiler de Half-Life.",
+          "media": [
+            "silo",
+            "corredor"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Os tentáculos",
+          "narration": "São tentáculos gigantes, presos no fundo de um silo de teste de foguetes. Cada passo no metal chama um golpe.",
+          "media": [
+            "silo",
+            "xen"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "A saída",
+          "narration": "Bala não resolve. Gordon precisa ligar o combustível, o oxigênio e a energia, e acender o motor do foguete em cima da criatura.",
+          "media": [
+            "silo",
+            "ressonancia"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Pelos trilhos",
+          "narration": "Mais adiante, outro gigante, o Gargantua, só cai com uma descarga elétrica enorme. O ambiente é a arma.",
+          "media": [
+            "gargantua",
+            "grunt"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O satélite",
+          "narration": "Depois ele segue pelos trilhos e lança um foguete com um satélite. Os cientistas acreditam que isso pode reverter a cascata.",
+          "media": [
+            "foguete",
+            "helicoptero"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "Parte 5",
+          "narration": "Repare como o jogo ensina sem texto nenhum: você olha, escuta e entende. Na parte cinco, Gordon é capturado.",
+          "media": [
+            "emboscada"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "05-captura",
+      "title": "Half-Life: Black Mesa já sabia de tudo",
+      "hashtags": [
+        "halflife",
+        "teoriasdejogos"
+      ],
+      "question": "Quem é o verdadeiro vilão de Black Mesa para você?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "Eles já sabiam",
+          "narration": "E se o acidente não foi o primeiro contato? Black Mesa escondia um segredo. Spoiler de Half-Life.",
+          "media": [
+            "laboratorio",
+            "xen"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Capturado",
+          "narration": "Gordon cai numa emboscada. Os soldados tiram as armas dele e o jogam num compactador de lixo, para morrer esmagado.",
+          "media": [
+            "emboscada",
+            "soldados"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "De volta",
+          "narration": "Ele escapa por pouco, atravessa a área de resíduos e recomeça quase do zero, com o pé de cabra na mão.",
+          "media": [
+            "zumbi"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O segredo",
+          "narration": "Então chega a um laboratório com criaturas de Xen presas em celas. Elas estavam sendo estudadas antes do desastre.",
+          "media": [
+            "laboratorio",
+            "slaves"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O que muda",
+          "narration": "Ou seja, os cientistas já visitavam o outro lado e traziam amostras. A cascata foi o acidente de um projeto que já existia.",
+          "media": [
+            "xen",
+            "traje"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "Parte 6",
+          "narration": "Para mim, essa é a virada da história: a culpa não é só de um experimento. Na parte seis, a guerra chega à superfície.",
+          "media": [
+            "helicoptero"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "06-superficie",
+      "title": "Half-Life: o dia em que o exército fugiu",
+      "hashtags": [
+        "halflife",
+        "blackmesa"
+      ],
+      "question": "Qual foi a parte mais difícil da superfície para você?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "Fugiram",
+          "narration": "O exército entrou para limpar Black Mesa. Saiu correndo. Spoiler de Half-Life.",
+          "media": [
+            "helicoptero"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Céu aberto",
+          "narration": "Gordon finalmente vê o céu, e um helicóptero de ataque está esperando por ele, em cima de uma represa.",
+          "media": [
+            "helicoptero"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O penhasco",
+          "narration": "Ele avança por penhascos, campos minados e prédios em ruínas, enquanto soldados e alienígenas se matam em volta.",
+          "media": [
+            "helicoptero",
+            "grunt"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Perdendo",
+          "narration": "Aos poucos o jogo vira. As criaturas chegam em número maior, e os militares começam a perder o controle.",
+          "media": [
+            "grunt"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Esqueçam ele",
+          "narration": "Pelo rádio vem a ordem: esqueçam Freeman, estamos saindo. As tropas recuam, e os aviões bombardeiam o que sobrou.",
+          "media": [
+            "soldados",
+            "helicoptero"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "Parte 7",
+          "narration": "Repare: ninguém venceu. Só ficou um físico e uma última esperança, o complexo Lambda. Na parte sete, ele deixa a Terra.",
+          "media": [
+            "xen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "07-lambda",
+      "title": "Half-Life: a viagem sem volta para Xen",
+      "hashtags": [
+        "halflife",
+        "xen"
+      ],
+      "question": "Xen: você ama ou odeia essa parte do jogo?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "Sem volta",
+          "narration": "Para salvar a Terra, ele teve que sair dela. Spoiler de Half-Life.",
+          "media": [
+            "xen"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Complexo Lambda",
+          "narration": "No Lambda, os últimos cientistas explicam o problema: o satélite não bastou. Do outro lado, um ser poderoso mantém a passagem aberta.",
+          "media": [
+            "laboratorio",
+            "traje"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O teleporte",
+          "narration": "Foi ali que Black Mesa aprendeu a viajar até Xen. Eles ligam o reator, abrem o portal e mandam Gordon pular.",
+          "media": [
+            "ressonancia"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Xen",
+          "narration": "Xen é feito de ilhas flutuando no vazio, com pouca gravidade. Há corpos de exploradores com o mesmo traje que ele usa.",
+          "media": [
+            "xen",
+            "xen-corpo"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "A caçada",
+          "narration": "Lá ele enfrenta o Gonarch, uma criatura gigante que gera headcrabs, e passa por uma fábrica onde soldados alienígenas são produzidos.",
+          "media": [
+            "xen-luta",
+            "xen"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "Parte 8",
+          "narration": "Aqueles corpos dizem tudo: outros vieram antes, e nenhum voltou. Na parte oito, o final e a escolha.",
+          "media": [
+            "xen-corpo"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "08-final",
+      "title": "Half-Life: o final explicado e a escolha do G-Man",
+      "hashtags": [
+        "halflife",
+        "finalexplicado"
+      ],
+      "question": "Você aceitou a proposta do G-Man ou recusou?",
+      "scenes": [
+        {
+          "role": "hook",
+          "heading": "Venceu e perdeu",
+          "narration": "Gordon salva o mundo e perde a liberdade no mesmo minuto. Spoiler do final de Half-Life.",
+          "media": [
+            "xen"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "Nihilanth",
+          "narration": "No fundo de Xen flutua o Nihilanth, um ser enorme que controla os outros e segura a passagem entre os mundos.",
+          "media": [
+            "nihilanth",
+            "xen-luta"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "A luta",
+          "narration": "Gordon destrói os cristais que curam a criatura, sobe até a cabeça aberta dela e acaba com tudo. A explosão é verde e branca.",
+          "media": [
+            "nihilanth",
+            "ressonancia"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "O homem de terno",
+          "narration": "Aí ele aparece: o G-Man, aquele do começo. Ele observou tudo e diz que os patrões dele estão interessados em Gordon.",
+          "media": [
+            "gman",
+            "traje"
+          ]
+        },
+        {
+          "role": "body",
+          "heading": "A escolha",
+          "narration": "Se você aceita, entra no portal e fica à disposição dele. Se recusa, é largado sem armas diante de um exército alienígena.",
+          "media": [
+            "gman",
+            "slaves"
+          ]
+        },
+        {
+          "role": "cta",
+          "heading": "E você?",
+          "narration": "Para mim, é um final cruel: a única escolha real do jogo já vem decidida. Você aceitou ou recusou? Conta aí.",
+          "media": [
+            "xen-corpo"
+          ]
+        }
+      ]
+    }
+  ]
+}

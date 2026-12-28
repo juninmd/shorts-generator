@@ -308,6 +308,19 @@ describe("youtube-upload.service", () => {
       const res = await uploadToYouTube("path", "title", "desc", mockConfig, ["valid"]);
 
       expect(res).toBeNull();
+      await expect(uploadToYouTube("path", "title", "desc", mockConfig, [], { throwIfUnconfirmed: true })).rejects.toThrow("não confirmou");
+    });
+
+    it("tells a refusal from an upload nobody answered, so approval never sends it twice", async () => {
+      vi.mocked(authService.getYouTubeAuth).mockResolvedValue({ clientId: "mock-id", clientSecret: "mock-sec", refreshToken: "mock-ref" });
+      vi.mocked(authService.validateYouTubeToken).mockResolvedValue({ valid: true });
+      vi.mocked(state.isDailyLimitReachedAsync).mockResolvedValue(false);
+      vi.mocked(google.auth.OAuth2).mockImplementation(function() { return { setCredentials: vi.fn() } as any; } as any);
+      const send = () => uploadToYouTube("path", "title", "desc", mockConfig, [], { throwIfUnconfirmed: true });
+      vi.mocked(retry.withRetry).mockRejectedValue(Object.assign(new Error("socket hang up"), { code: "ECONNRESET" }));
+      await expect(send()).rejects.toThrow("não confirmou");
+      vi.mocked(retry.withRetry).mockRejectedValue(Object.assign(new Error("forbidden"), { response: { status: 403 } }));
+      await expect(send()).resolves.toBeNull();
     });
 
     it("handles upload without config managedRun", async () => {

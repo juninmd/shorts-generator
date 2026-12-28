@@ -100,7 +100,19 @@ vi.mock("node:fs", () => {
   };
 });
 
+const holdQueuedUpload = vi.hoisted(() => vi.fn());
+vi.mock("../../src/core/approval/queued-upload.js", () => ({ holdQueuedUpload }));
+
 describe("Queue System", () => {
+  it("does not upload a queued video of a channel that became manual", async () => {
+    createWorker();
+    holdQueuedUpload.mockResolvedValueOnce(true);
+    const { uploadToYouTube } = await import("../../src/core/youtube.service.js");
+    const job = { id: "1", data: { videoPath: "/v.mp4", channelId: "c", config: {} } };
+    await expect(mockProcessFn(job)).resolves.toEqual({ held: true });
+    expect(uploadToYouTube).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     for (const k of Object.keys(workerHandlers)) delete workerHandlers[k];

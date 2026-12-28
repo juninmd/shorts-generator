@@ -11,7 +11,11 @@ export type FocusKey =
 
 export type ChannelStatus = "active" | "inactive";
 
-export type ChannelType = "cuts" | "quiz";
+/** `generated` channels write their own videos, so they need no source to cut from. */
+export type ChannelType = "cuts" | "quiz" | "generated";
+
+/** `default`: generated videos wait for approval, cuts and quizzes publish by themselves. */
+export type ApprovalMode = "default" | "manual" | "auto";
 
 export interface ManagedChannel {
   readonly id: string;
@@ -22,6 +26,7 @@ export interface ManagedChannel {
   readonly logoPath: string | null;
   readonly watermarkText: string;
   readonly channelType: ChannelType;
+  readonly approvalMode?: ApprovalMode;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

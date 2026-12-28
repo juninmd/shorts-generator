@@ -114,4 +114,6 @@ export interface ManagedRunContext {
   focusLabels: string[];
   affiliateLinks?: { name: string; url: string }[];
   logoPath?: string | null;
+  /** Whether finished videos wait for a human before going public. */
+  approvalMode?: "default" | "manual" | "auto";
 }
