@@ -22,6 +22,10 @@ bun run cli generate:achados --product <produto.json> [--template]  # Your produ
 bun run cli publish:tiktok-studio <pasta> --dry-run  # Batch upload of local .mp4 through the TikTok Studio page (drop --dry-run to publish)
 bun run cli generate:trending              # Weekly short from the GitHub repo trending this week (never repeats; see docs/TRENDING_SHORTS.md)
 
+bun run cli generate:channel --flow dev|achados|game (--managed-channel <id> | --dry-run)  # Generated channels, approved in Telegram
+bun run cli approval:redo                  # Another take of the videos marked "Refazer"
+bun run cli compare:scripts 10             # Same requests to LiteLLM and opencode, to judge blind
+
 # Testing
 bun run test                   # Run all tests once
 bun run test:watch             # Watch mode
@@ -87,6 +91,10 @@ ComicBook { id, title, chapters: [{ id, title, imagePath, narrationText }] }
 ### Achados Mode (`src/core/achados/`)
 
 `generate:achados --product <produto.json>` turns one product (name, category, affiliate URL, photos/clips, the owner's real features; optional price as seen, audience, hook) into a 20-35 s short: hook (≤ 9 words, no greeting) → 2-3 benefits each citing a feature index → proof over the media → CTA ("link na descrição / comentário fixado"). `achados-llm.ts` asks LiteLLM under strict honesty rules and `achados-script.ts` validates with zod: wrong scene order, an uncited feature, or any number, price or sales claim (`achados-honesty.ts`: desconto, promoção, estrelas, mais vendido, só hoje…) not present in the owner's text rejects the reply; on failure (or `--demo`/`--template`) `achados-template.ts` builds the script from the owner's sentences only. `achados-media.ts` frames photos on a blurred cover of themselves (no crop) and cycles media so every scene cuts; the comic engine narrates (edge-tts or `TTS_ENGINE=kokoro`), with brand karaoke captions, ducked `BGM_FILE`, an always-on "PUBLICIDADE · LINK DE AFILIADO" badge and per-scene headings (`achados-overlays.ts`, inside the 10%/20% safe zones). `achados-description.ts` writes `<id>.publish.json` (title, description opening with the paid-link disclosure and the link, plus the Amazon Associates sentence for Amazon hosts via `affiliate-links.ts`, pinned comment). Local output only, never uploaded.
+
+### Generated Channels and Approval (`src/core/generated/`, `src/core/approval/`)
+
+`generate:channel` runs one flow for a channel of type `generated`: `dev-channel/` (Antonio Code: practice/repo/tool in rotation), `radar/` (Achadinhos: products from the radar-ofertas `/api/top`, never Amazon, price shown with its date, honest template when the AI fails) and `game-story/` (Game Talk Arena: reviewed scripts in `content/games/*.json`, one episode at a time, then a 16:9 compilation). They share `scene-short.ts` (narrated scenes over pictures/clips through the comic engine), `scene-script.ts` (word count, invented numbers, links, repeated titles), `safe-media.ts` (SSRF-checked image downloads) and `content-history.ts` (nothing is repeated). Every video goes through `approval/`: state in `video_approvals`, buttons Publicar/Descartar/Refazer handled by the server's bot (one conditional UPDATE decides, so a double tap never publishes twice), files kept in `OUTPUT_DIR/approvals`, interrupted uploads asked about instead of resent, idle-channel alert. A channel's `approvalMode` (`default`/`manual`/`auto`) also applies to cuts and quiz. `SCRIPT_ENGINE=opencode` writes scripts through opencode over ACP (`opencode/`: skill tool only, no shell, files or secrets) and falls back to LiteLLM. Runbook: `docs/CANAIS_GERADOS.md`.
 
 ### Captions, Speaker Tracking, Ducking
 
