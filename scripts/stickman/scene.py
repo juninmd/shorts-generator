@@ -21,6 +21,9 @@ class Scene:
         angles, walked = pose_at(self.timeline, t, self.enter)
         angles = add_life(angles, t, talk)
         home = lay["home_x"]
+        if "center_x" in lay:  # alone on screen the figure stands in the middle, then makes room for the first prop
+            first = next((bt for bt, b in self.timeline.beats if "prop" in b), self.duration)
+            home = lerp(lay["center_x"], home, ease_out((t - first) / 0.6))
         x = lerp(-0.18 * lay["width"], home, ease_out(walked)) if self.enter else home
         r = lay["head_r"] * S
         j = joints(angles, x * S, lay["ground_y"] * S, r, lay.get("shoulder_w", 0.0))

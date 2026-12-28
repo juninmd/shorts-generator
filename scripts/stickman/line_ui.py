@@ -2,7 +2,7 @@
 from .motion import ease_out
 from .pen import partial, stroke, wobble
 from .props import shapes_for, text_width
-from .typo import fit, font, wrap
+from .typo import bare, fit, font, wrap
 
 CAVEAT = "Caveat.ttf"
 INK, RED, GRAY = (28, 28, 30), (220, 53, 45), (70, 70, 74)
@@ -31,22 +31,22 @@ def draw_prop(d, p, layout, S):
             d.text(tf(pos), text, font=fnt, fill=ROLES[role], anchor=anchor)
 
 
-def heading(d, spec, t, S):
+def heading(d, spec, t, S, layout):
     text = spec.get("heading", "").upper()
     if not text:
         return
-    fnt = font(CAVEAT, int(104 * S), "Bold")
+    fnt = font(CAVEAT, int(layout["heading_size"] * S), "Bold")
     lines = wrap(d, text, fnt, 900 * S)
-    emph = set(spec.get("emphasis", "").upper().split())
+    emph = set(bare(spec.get("emphasis", "")))
     total = sum(len(word) + 1 for line in lines for word in line.split())
     shown = int(total * ease_out(t / 0.55))  # written on, letter by letter
-    y = 150 * S
+    y = layout["heading_y"] * S
     for line in lines:
         x = 72 * S
         for word in line.split():
             visible = word[: max(0, shown)]
             shown -= len(word) + 1
-            color = RED if word.strip(".,!?:") in emph else INK
+            color = RED if bare(word)[0] in emph else INK
             if visible:
                 d.text((x, y), visible, font=fnt, fill=color, anchor="ls")
             w = d.textlength(word, font=fnt)
@@ -63,5 +63,5 @@ def caption(d, scene, t, S):
     if not group:
         return
     text = " ".join(w["word"] for w in group)
-    fnt = fit(d, text, CAVEAT, int(76 * S), 960 * S, "Bold")
+    fnt = fit(d, text, CAVEAT, int(scene.layout["caption_size"] * S), 960 * S, "Bold")
     d.text((540 * S, 1515 * S), text, font=fnt, fill=GRAY, anchor="mm")

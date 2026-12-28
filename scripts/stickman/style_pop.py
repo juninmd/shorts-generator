@@ -8,7 +8,11 @@ from .pen import arc, oval, rot, stroke
 INK, SKIN = (17, 17, 17), (255, 255, 255)
 BEANIE, BEANIE_DARK, TEE, TEE_DARK, SHORTS = (220, 38, 38), (176, 24, 30), (250, 204, 21), (202, 150, 6), (31, 41, 55)
 LAYOUT = {"width": 1080, "height": 1920, "home_x": 330, "ground_y": 1390, "head_r": 94, "horizon": 1140, "shoulder_w": 0.4,
+          "heading_y": 215, "heading_size": 60, "heading_w": 860, "caption_size": 66,
           "slots": {"right": (765, 1010, 175), "top": (765, 590, 160), "low": (770, 1250, 150), "left": (300, 640, 150)}}
+# Larger figure, holograms and text for the whole 9:16 screen, with the heading below the status bar.
+TALL = {**LAYOUT, "home_x": 320, "center_x": 540, "ground_y": 1430, "head_r": 100, "heading_y": 290, "heading_size": 78, "heading_w": 900,
+        "caption_size": 84, "slots": {"right": (775, 1090, 218), "top": (790, 610, 180), "low": (775, 1215, 165), "left": (300, 640, 160)}}
 
 
 def background(w: int, h: int) -> Image.Image:
@@ -90,7 +94,7 @@ def draw_character(d, ch):
 
 def draw(d, scene, t, S):
     for p in scene.props(t):
-        pop_ui.draw_prop(d, p, LAYOUT, S, t)
+        pop_ui.draw_prop(d, p, scene.layout, S, t)
     draw_character(d, scene.character(t, S))
-    pop_ui.heading(d, scene.spec, t, S)
+    pop_ui.heading(d, scene.spec, t, S, scene.layout)
     pop_ui.caption(d, scene, t, S)

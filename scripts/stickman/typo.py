@@ -34,6 +34,11 @@ def fit(d, text: str, name: str, size: int, max_w: float, weight: str = ""):
     return font(name, size, weight)
 
 
+def bare(text: str) -> list:
+    """Words in lower case without the punctuation around them, to compare a heading with its emphasis."""
+    return [word.strip(".,!?:").lower() for word in text.split()]
+
+
 def wrap(d, text: str, fnt, max_w: float, max_lines: int = 2) -> list:
     lines, cur = [], ""
     for word in text.split():

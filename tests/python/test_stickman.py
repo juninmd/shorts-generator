@@ -9,9 +9,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"
 
 from PIL import Image, ImageChops, ImageDraw  # noqa: E402
 
-from stickman import captions, line_ui, pen, pop_ui, props  # noqa: E402
+from stickman import captions, line_ui, pen, pop_ui, props, render, style_line, style_pop  # noqa: E402
 from stickman.motion import Timeline, cue_time  # noqa: E402
 from stickman.render import main  # noqa: E402
+from stickman.scene import Scene  # noqa: E402
 from stickman.rig import POSES, joints  # noqa: E402
 
 WORDS = [{"word": w, "start": i * 0.5, "end": i * 0.5 + 0.4} for i, w in enumerate("Um DROP no banco de produção.".split())]
@@ -58,6 +59,44 @@ class PropTextTest(unittest.TestCase):
     def test_long_checklist_item_breaks_into_lines_instead_of_shrinking(self):
         texts = [shape for shape in props.checklist({"items": ["Revise o plano antes", "Teste"]}, "") if shape[0] == "text"]
         self.assertEqual([shape[2] for shape in texts], ["Revise o plano", "antes", "Teste"])
+
+
+class TallLayoutTest(unittest.TestCase):
+    """The larger layout must fill the screen without text under the status bar or the Shorts buttons."""
+
+    def frame(self, style, tall, beats, emphasis=""):
+        render._init({"style": style, "tall": tall, "width": 540, "height": 960, "durationSec": 4, "beats": beats,
+                      "heading": "Pronto?", "emphasis": emphasis, "words": WORDS})
+        return render.frame(3.0)
+
+    def test_everything_stays_between_the_safe_zones_and_props_stay_clear_of_the_captions(self):
+        for module, pad in ((style_line, 1), (style_pop, 1.22)):
+            for slot, (x, y, size) in module.TALL["slots"].items():
+                self.assertLess(y + pad * size, 1515 - 50, (module.__name__, slot))
+                self.assertGreaterEqual(x - pad * size, 0)
+                self.assertLessEqual(x + pad * size, 1080)
+            self.assertGreater(module.TALL["heading_y"] - 78, 192)
+            self.assertLess(module.TALL["ground_y"], 1515)
+
+    def test_figure_is_centred_only_until_the_first_prop(self):
+        def x(tall, beats):
+            scene = Scene({"beats": beats, "durationSec": 4}, style_pop.TALL if tall else style_pop.LAYOUT)
+            return scene.character(3.0, 1)["j"]["hip"][0]
+        prop = [{"at": 0.1, "prop": "robot"}]
+        self.assertGreater(x(True, []), x(True, prop) + 200)
+        self.assertEqual(x(False, []), x(False, prop))
+
+    def test_no_pose_beside_a_prop_leaves_the_screen(self):
+        for module in (style_line, style_pop):
+            lay = module.TALL
+            for name, pose in POSES.items():
+                j = joints(pose, lay["home_x"], lay["ground_y"], lay["head_r"], lay.get("shoulder_w", 0.0))
+                self.assertGreater(min(p[0] for p in j.values() if isinstance(p, tuple)), 0.25 * lay["head_r"], (module.__name__, name))
+
+    def test_emphasis_with_punctuation_still_lights_the_word(self):
+        for style in ("line", "pop"):
+            plain, lit = (self.frame(style, True, [], e) for e in ("", "Pronto?"))
+            self.assertIsNotNone(ImageChops.difference(plain, lit).getbbox(), style)
 
 
 class RigTest(unittest.TestCase):

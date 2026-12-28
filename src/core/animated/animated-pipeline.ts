@@ -49,7 +49,7 @@ export async function runAnimatedPipeline(
     throw new Error(`Animated shorts need ${LAYOUT_WIDTH}x${LAYOUT_HEIGHT}, got ${config.verticalWidth}x${config.verticalHeight}`);
   }
   const style: StickStyle = config.style ?? book.style ?? "pop";
-  const size = { width: config.verticalWidth, height: config.verticalHeight, fps: FPS };
+  const size = { width: config.verticalWidth, height: config.verticalHeight, fps: FPS, tall: book.tall };
   const id = `${book.id}-${style}`;
   const workDir = path.join(config.outputDir, "animated", id);
   fs.mkdirSync(workDir, { recursive: true });

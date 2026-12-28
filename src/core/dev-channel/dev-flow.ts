@@ -61,7 +61,7 @@ async function animatedVideo(ctx: FlowContext, history: HistoryItem[], dossier?:
   });
   logger.info({ title: script.title, engine }, "Dev script ready");
   const id = `dev-${slugify(script.title).slice(0, 36)}-${ctx.now.toISOString().slice(0, 10)}`;
-  const result = await runAnimatedPipeline(scriptToBook(script, id, styleForDate(ctx.now)), {
+  const result = await runAnimatedPipeline({ ...scriptToBook(script, id, styleForDate(ctx.now)), tall: true }, {
     outputDir: ctx.config.outputDir,
     verticalWidth: ctx.config.verticalWidth,
     verticalHeight: ctx.config.verticalHeight,

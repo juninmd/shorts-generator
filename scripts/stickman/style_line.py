@@ -7,7 +7,11 @@ from .pen import arc, oval, quad, rot, stroke, wobble
 
 INK, PAPER = (28, 28, 30), (253, 253, 252)
 LAYOUT = {"width": 1080, "height": 1920, "home_x": 330, "ground_y": 1390, "head_r": 92, "grid_until": 1600,
+          "heading_y": 150, "heading_size": 104, "caption_size": 76,
           "slots": {"right": (790, 1010, 210), "top": (770, 640, 190), "low": (800, 1260, 170), "left": (300, 1000, 190)}}
+# Larger figure, props and text for the whole 9:16 screen, with the heading below the status bar.
+TALL = {**LAYOUT, "home_x": 298, "center_x": 540, "ground_y": 1430, "head_r": 106, "heading_y": 285, "caption_size": 96,
+        "slots": {"right": (775, 1100, 262), "top": (790, 640, 205), "low": (775, 1260, 200), "left": (300, 1000, 200)}}
 
 
 def background(w: int, h: int) -> Image.Image:
@@ -55,7 +59,7 @@ def draw_character(d, ch, S):
 
 def draw(d, scene, t, S):
     for p in scene.props(t):
-        line_ui.draw_prop(d, p, LAYOUT, S)
+        line_ui.draw_prop(d, p, scene.layout, S)
     draw_character(d, scene.character(t, S), S)
-    line_ui.heading(d, scene.spec, t, S)
+    line_ui.heading(d, scene.spec, t, S, scene.layout)
     line_ui.caption(d, scene, t, S)

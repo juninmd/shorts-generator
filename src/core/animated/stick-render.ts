@@ -8,6 +8,8 @@ export interface FrameSize {
   width: number;
   height: number;
   fps: number;
+  /** Larger drawing that uses the whole vertical screen. */
+  tall?: boolean;
 }
 
 function scriptPath(): string {
