@@ -12,7 +12,8 @@ export interface BrandTemplate {
   keywordColor: string;
   outlineColor: string;
   fontScale: number;
-  captionPosition: "lower" | "center";
+  /** `bottom` sits just above the Shorts buttons, for layouts with a picture in the middle. */
+  captionPosition: "lower" | "center" | "bottom";
   /** Title card in the first seconds. */
   hook: boolean;
   hookSeconds: number;

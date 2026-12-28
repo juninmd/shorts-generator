@@ -55,6 +55,11 @@ describe("comic-video", () => {
     expect(args[1]).toContain(chapter.audioPath);
   });
 
+  it("gives a silent chapter an audio stream, so the concat keeps the sound of the others", async () => {
+    await renderChapterClip({ id: "c", title: "", imagePath: "c.png", narrationText: "", audioPath: "", durationSec: 5, words: [] }, "out.mp4", 1080, 1920);
+    expect(vi.mocked(cp.execFile).mock.calls[0]![1]!.join(" ")).toContain("anullsrc");
+  });
+
   it("concatChapterClips generates list and concatenates clips", async () => {
     await concatChapterClips(["clip1.mp4", "clip2.mp4"], "concat.mp4", "/work");
     expect(nodeFs.writeFileSync).toHaveBeenCalled();

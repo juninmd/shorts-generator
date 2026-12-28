@@ -32,4 +32,6 @@ export interface ComicShortResult {
   subtitlePath: string;
   durationSec: number;
   chapters: number;
+  /** True when no voice was available for some chapter, so the video needs a human look. */
+  silent?: boolean;
 }

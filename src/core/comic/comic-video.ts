@@ -17,6 +17,11 @@ function escapeFilterPath(filePath: string): string {
   // A quoted filter value cannot hold ' : close the quote, emit an escaped quote, reopen.
   return filePath.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "'\\\\\\''");
 }
+/** A chapter without a voice still needs an audio stream, or the concat below drops the others. */
+const audioInput = (chapter: NarratedChapter): string[] =>
+  chapter.audioPath
+    ? ["-i", chapter.audioPath]
+    : ["-f", "lavfi", "-t", String(chapter.durationSec), "-i", `anullsrc=r=${AUDIO_SAMPLE_RATE}:cl=stereo`];
 export async function renderChapterClip(
   chapter: NarratedChapter,
   outputPath: string,
@@ -35,7 +40,7 @@ export async function renderChapterClip(
     "-y",
     "-loop", "1",
     "-i", chapter.imagePath,
-    "-i", chapter.audioPath,
+    ...audioInput(chapter),
     "-vf", zoomFilter,
     "-t", String(chapter.durationSec),
     ...buildVideoEncoderArgs({ encoder: "libx264", spec: SPEC, quality: 18 }),
@@ -63,7 +68,7 @@ async function renderFootageClip(
     "-y",
     "-stream_loop", "-1",
     "-i", videoPath,
-    "-i", chapter.audioPath,
+    ...audioInput(chapter),
     ...overlay,
     "-map", "1:a",
     "-t", String(chapter.durationSec),

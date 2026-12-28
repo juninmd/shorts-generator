@@ -10,8 +10,8 @@ export const AMBIENT_TONES_HZ = [130.81, 164.81, 196, 246.94];
  * a formula, so it carries no third-party copyright; the pipeline loops it under
  * the narration with ducking.
  */
-export function ambientPadArgs(durationSec: number, outPath: string): string[] {
-  const tones = AMBIENT_TONES_HZ.map((hz) => `sin(2*PI*${hz}*t)`).join("+");
+export function ambientPadArgs(durationSec: number, outPath: string, tonesHz: readonly number[] = AMBIENT_TONES_HZ): string[] {
+  const tones = tonesHz.map((hz) => `sin(2*PI*${hz}*t)`).join("+");
   const expression = `0.09*(${tones})*(0.65+0.35*sin(2*PI*0.2*t))`;
   return [
     "-y",
