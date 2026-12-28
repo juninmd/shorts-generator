@@ -39,15 +39,18 @@ const TEXT_ZOOM = 0.07;
  */
 const TALL = { pan: 0.24, base: 1, closeUp: 0.4 } as const;
 const WIDE = { pan: 0.8, base: 1.12, closeUp: 0.6 } as const;
+/** Longest slide on 16:9, as a share of the width: a close-up hides much more and would rush by. */
+const WIDE_TRAVEL = 0.14;
 
 /** Fills the whole screen; a still slides towards the side it does not show yet. */
 function fullScreen(index: number, file: string, crop: NonNullable<SceneVisual["crop"]>, seconds: number, { width, height }: FrameSize): string {
   const still = isStill(file);
-  const { pan, base, closeUp } = height > width ? TALL : WIDE;
+  const { base, closeUp } = height > width ? TALL : WIDE;
   const frames = Math.max(1, Math.round(seconds * FPS));
   // Twice the size before sliding, because crop moves in whole pixels and would shake at 1x.
   const k = still ? 2 : 1;
   const zoom = k * (still ? base : 1) * (1 + (crop.zoom - 1) * closeUp);
+  const pan = height > width ? TALL.pan : Number(Math.min(WIDE.pan, WIDE_TRAVEL / (zoom / k - 1)).toFixed(3));
   const start = Math.min(1 - pan / 2, Math.max(pan / 2, crop.x)) + (crop.x > 0.5 ? pan / 2 : -pan / 2);
   const x = still ? `(iw-ow)*(${start.toFixed(3)}${crop.x > 0.5 ? "-" : "+"}${pan}*n/${frames})` : `(iw-ow)*${crop.x}`;
   return `[${index}:v]${still ? "" : `fps=${FPS},`}scale=${Math.round(width * zoom)}:${Math.round(height * zoom)}:force_original_aspect_ratio=increase,` +
