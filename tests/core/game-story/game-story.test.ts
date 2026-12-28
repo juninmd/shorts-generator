@@ -49,7 +49,7 @@ describe("nextStory", () => {
     expect(storyKey(nextStory([game], done(keys)))).toBe("half-life/completo");
     expect(() => nextStory([game], done([...keys, "half-life/completo"]))).toThrow("adicione outro jogo");
     expect(storyKey(nextStory([game], done(keys), keys[2]))).toBe(keys[2]);
-    expect(() => nextStory([game], [], "doom/01")).toThrow("não existe");
+    expect(() => nextStory([game], [], "doom/01")).toThrow(/não existe.*Use: .*half-life\/completo/);
   });
 });
 

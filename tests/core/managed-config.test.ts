@@ -23,4 +23,8 @@ describe("loadManagedConfig", () => {
     expect(resolveMock).toHaveBeenCalledWith(expect.any(String), "santidade-catolica");
     expect(buildMock).toHaveBeenCalledWith({ base: true }, expect.any(String), { resolved: true });
   });
+
+  it("tells what to do with a video made without a channel, on both approval cards", async () => {
+    await expect(loadManagedConfig("global")).rejects.toThrow("--managed-channel");
+  });
 });

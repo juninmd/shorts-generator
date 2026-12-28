@@ -52,8 +52,16 @@ const MAX_REPLY_CHARS = 8000;
 
 /** A reply that broke the rules, with what the model needs to know to fix it. */
 class RejectedReplyError extends Error {
-  constructor(readonly reasons: string[], readonly reply: string) {
-    super(`JSON did not match schema: ${reasons.join("; ")}`);
+  constructor(problem: string, readonly reasons: string[], readonly reply: string) {
+    super(problem);
+  }
+}
+
+function parseReply(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    throw new RejectedReplyError(`Invalid JSON: ${error}`, [`JSON inválido: ${error}`], raw);
   }
 }
 
@@ -96,10 +104,11 @@ async function attempt<T>(opts: GenerateJsonOptions, timeoutMs: number, attemptI
     const { text, usage } = await Promise.race([generation, timeout]);
     recordUsage(usage);
     const raw = extractJson(text);
-    if (!raw) throw new Error(`No JSON found in model output: ${text.slice(0, 200)}`);
-    const parsed = opts.schema.safeParse(JSON.parse(raw));
+    if (!raw) throw new RejectedReplyError(`No JSON found in model output: ${text.slice(0, 200)}`, ["a resposta não trouxe um JSON completo"], text);
+    const parsed = opts.schema.safeParse(parseReply(raw));
     if (!parsed.success) {
-      throw new RejectedReplyError(parsed.error.issues.map((issue) => [issue.path.join("."), issue.message].filter(Boolean).join(": ")), raw);
+      const reasons = parsed.error.issues.map((issue) => [issue.path.join("."), issue.message].filter(Boolean).join(": "));
+      throw new RejectedReplyError(`JSON did not match schema: ${reasons.join("; ")}`, reasons, raw);
     }
     return parsed.data as T;
   } finally {
@@ -125,7 +134,7 @@ export async function generateJsonObject<T>(opts: GenerateJsonOptions): Promise<
       lastError = error;
       if (error instanceof RejectedReplyError) refused = error;
       if (opts.abortSignal?.aborted) throw error;
-      logger.warn({ attempt: i + 1, of: maxRetries + 1, reason: error instanceof Error ? error.message.slice(0, 500) : String(error) }, "LLM reply refused");
+      logger.warn({ attempt: i + 1, of: maxRetries + 1, reason: String(error).slice(0, 500) }, error instanceof RejectedReplyError ? "LLM reply refused" : "LLM call failed");
     }
   }
   throw lastError;

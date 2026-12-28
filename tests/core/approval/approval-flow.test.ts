@@ -130,8 +130,6 @@ describe("submitForApproval when something breaks", () => {
 
 describe("publishGenerated", () => {
   it("uploads with the video's own options, counts it and comments", async () => {
-    await expect(publishApprovedVideo(video({ channelId: "global", flow: "animated" }))).rejects.toThrow("--managed-channel");
-    expect(m.managed).not.toHaveBeenCalled();
     await expect(publishApprovedVideo(video({ upload: { categoryId: "28" } }))).resolves.toContain("abc");
     expect(m.upload).toHaveBeenCalledWith("/out/v.mp4", "Título <b>", "d", config, ["a"], { categoryId: "28", ignoreEnableFlag: true, throwIfUnconfirmed: true });
     expect(m.count).toHaveBeenCalledWith("antonio-code");

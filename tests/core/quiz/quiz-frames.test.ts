@@ -53,7 +53,7 @@ describe("quiz frames", () => {
   });
 
   it("skips the generic panel when the art already provides one", () => {
-    const withArt = buildFrameFilters(quiz, timeline, { ...assets, hasPanel: true });
+    const withArt = buildFrameFilters(quiz, timeline, { ...assets, hasPanel: true, isStill: true });
     const chain = withArt.join(";");
     expect(chain).not.toContain("drawbox=x=36");
     // still art drifts, or the picture freezes between two texts
@@ -99,5 +99,8 @@ describe("quiz frames", () => {
     expect(at("fact0.txt")).toBeLessThan(at("fact1.txt"));
     expect(at("fact1.txt")).toBeLessThan(at("COMENTA"));
     expect(at("COMENTA")).toBeLessThan(at("inscreve"));
+    const nine = buildFrameFilters({ ...quiz, fato_curioso: Array(9).fill(word("a")).join(" ") }, timeline, { ...assets, outroLinePaths: Array(9).fill("fact.txt") });
+    const y = (text: string) => Math.max(...nine.filter((filter) => filter.includes(text)).map((filter) => Number(filter.match(/:y=(\d+)/)![1])));
+    expect(y("COMENTA")).toBeGreaterThan(y("fact.txt") + 60);
   });
 });

@@ -21,6 +21,8 @@ export interface FrameAssets {
   watermarkText: string;
   /** Background art already provides the dark text area, so no panel is painted. */
   hasPanel?: boolean;
+  /** A still picture needs movement added; the gradient already moves. */
+  isStill?: boolean;
 }
 
 const LETTERS = ["A", "B", "C", "D"] as const;
@@ -42,7 +44,7 @@ export function questionFontSize(question: string): number {
 /** The whole picture chain, from the background input to `[vout]`. */
 export function buildFrameFilters(quiz: Quiz, timeline: QuizTimeline, a: FrameAssets): string[] {
   const filters: string[] = [
-    `[0:v]${a.hasPanel === true ? DRIFT : "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"},`
+    `[0:v]${a.isStill === true ? DRIFT : "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"},`
       + "eq=contrast=1.05:saturation=1.06[vbg]",
   ];
   // Hand-made art already has its own dark area and border: painting the generic
@@ -124,8 +126,10 @@ export function buildFrameFilters(quiz: Quiz, timeline: QuizTimeline, a: FrameAs
   a.outroLinePaths.forEach((linePath, j) => {
     draw(dt(`textfile='${esc(linePath)}'`, "white", 50, "(w-text_w)/2", 520 + j * 62, from(steps.lines[j]!)));
   });
-  draw(dt(`text='COMENTA quantas você acertou!'`, "yellow", 44, "(w-text_w)/2", 1000, from(steps.comment)));
-  draw(dt(`text='E se inscreve para o próximo!'`, "white", 40, "(w-text_w)/2", 1110, from(steps.subscribe)));
+  // A long fact pushes the call to action down instead of running into it.
+  const callY = Math.max(1000, 560 + a.outroLinePaths.length * 62);
+  draw(dt(`text='COMENTA quantas você acertou!'`, "yellow", 44, "(w-text_w)/2", callY, from(steps.comment)));
+  draw(dt(`text='E se inscreve para o próximo!'`, "white", 40, "(w-text_w)/2", callY + 110, from(steps.subscribe)));
 
   filters.push(`[${vC}]copy[vout]`);
   return filters;

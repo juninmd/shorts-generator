@@ -27,7 +27,5 @@ export async function publishGenerated(video: GeneratedVideo, config: PipelineCo
 }
 
 export async function publishApprovedVideo(video: GeneratedVideo): Promise<string> {
-  // A run without --managed-channel has no YouTube account to publish with.
-  if (video.channelId === "global") throw new Error("este vídeo foi gerado sem canal; crie o canal no painel, autorize o YouTube e gere com --managed-channel");
   return publishGenerated(video, await loadManagedConfig(video.channelId));
 }

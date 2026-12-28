@@ -49,7 +49,7 @@ const LINKS = [
 ];
 
 /** Technology names and decorators that only look like a domain or a handle. */
-const NOT_LINKS = /\b(?:socket\.io|(?:asp|ado|vb)\.net)\b(?!\/)|(?<![\w./])@(?:dataclass|property|override|staticmethod|classmethod|abstractmethod|deprecated|autowired|component|injectable|test)\b(?!\.\w)/gi;
+const NOT_LINKS = /(?<![\w./@-])(?:socket\.io|(?:asp|ado|vb)\.net)(?![\w/#-]|[.?:]\w)|(?<![\w./])@(?:dataclass|property|override|staticmethod|classmethod|abstractmethod|deprecated|autowired|injectable)(?![\w-]|\.\w)/gi;
 
 /** Text that sends people elsewhere: links, domains, @handles and "download and run" commands. */
 export const hasUrl = (text: string): boolean => LINKS.some((link) => link.test(text.replace(NOT_LINKS, "")));
