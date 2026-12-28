@@ -20,12 +20,12 @@ export const DEV_FORMATS = ["practice", "repo", "tool"] as const;
 export type DevFormat = (typeof DEV_FORMATS)[number];
 
 /** The format unused for the longest time comes next, so a failed day never breaks the rotation. */
-export function nextFormat(history: readonly HistoryItem[]): DevFormat {
+export function formatsByAge(history: readonly HistoryItem[]): DevFormat[] {
   const age = (format: DevFormat) => {
     const index = history.findIndex((item) => item.flow === `dev:${format}`);
     return index === -1 ? Number.POSITIVE_INFINITY : index;
   };
-  return [...DEV_FORMATS].sort((a, b) => (age(b) === age(a) ? 0 : age(b) - age(a)))[0]!;
+  return [...DEV_FORMATS].sort((a, b) => (age(b) === age(a) ? 0 : age(b) - age(a)));
 }
 
 /** Something has to move about every 3 seconds, or the drawing looks frozen and people swipe away. */
@@ -36,10 +36,11 @@ const PACE = `Ritmo: um beat a cada ${WORDS_PER_BEAT} palavras da narração, es
 /** The animated schema plus the honesty and originality rules of this channel. */
 export function devAnimatedSchema(history: readonly HistoryItem[], facts?: string) {
   return AnimatedScriptSchema.superRefine((script, ctx) => {
+    const onScreen = script.chapters.flatMap((c) => c.beats.flatMap((b) => [...(b.lines ?? []), ...(b.items ?? []), b.label ?? "", b.title ?? ""]));
     const text = [script.title, ...script.chapters.flatMap((c) => [c.heading, c.narration])].join("\n");
     const repeated = similarTitle(script.title, history);
     if (repeated) ctx.addIssue({ code: "custom", message: `título parecido demais com "${repeated}"` });
-    if (hasUrl(text)) ctx.addIssue({ code: "custom", message: "não escreva links" });
+    if (hasUrl([text, ...onScreen].join("\n"))) ctx.addIssue({ code: "custom", message: "não escreva links" });
     script.chapters.forEach((c, i) => {
       if (c.beats.length < beatsFor(c.narration)) ctx.addIssue({ code: "custom", message: `capítulo ${i + 1} fica parado: use ${beatsFor(c.narration)} beats` });
     });
@@ -72,29 +73,42 @@ async function animatedVideo(ctx: FlowContext, history: HistoryItem[], dossier?:
   return { script, result };
 }
 
+async function makeVideo(ctx: FlowContext, format: DevFormat, history: HistoryItem[]): Promise<FlowResult> {
+  const used = new Set(history.filter((h) => h.flow !== "dev:practice").map((h) => h.key));
+  const dossier = format === "practice" ? undefined
+    : await findRepo(format, used, { now: ctx.now, only: ctx.topic, token: process.env.GITHUB_TOKEN || undefined });
+  const { title, hashtags, narration, question, result, warnings } = format === "repo"
+    ? await renderRepoShort(ctx, history, dossier!)
+    : await animatedVideo(ctx, history, dossier).then(({ script, result }) => ({
+      title: script.title, hashtags: script.hashtags, narration: script.chapters.map((c) => c.narration), question: undefined, result, warnings: [],
+    }));
+  return {
+    format,
+    topic: dossier?.repo.fullName.toLowerCase() ?? slugify(title),
+    video: {
+      ...buildDevVideo({ title, hashtags, narration, question, repo: dossier?.repo }),
+      videoPath: result.outputPath,
+      durationSec: result.durationSec,
+      warnings: [...(result.silent ? [SILENT_WARNING] : []), ...warnings, ...lengthWarning(result.durationSec)],
+    },
+  };
+}
+
 export const devFlow: Flow = {
   name: "dev",
   idleAfterHours: 26,
   async run(ctx: FlowContext): Promise<FlowResult> {
     const history = await ctx.history.recent();
-    const format = DEV_FORMATS.find((f) => f === ctx.format) ?? nextFormat(history);
-    const used = new Set(history.filter((h) => h.flow !== "dev:practice").map((h) => h.key));
-    const dossier = format === "practice" ? undefined
-      : await findRepo(format, used, { now: ctx.now, only: ctx.topic, token: process.env.GITHUB_TOKEN || undefined });
-    const { title, hashtags, narration, question, result } = format === "repo"
-      ? await renderRepoShort(ctx, history, dossier!)
-      : await animatedVideo(ctx, history, dossier).then(({ script, result }) => ({
-        title: script.title, hashtags: script.hashtags, narration: script.chapters.map((c) => c.narration), question: undefined, result,
-      }));
-    return {
-      format,
-      topic: dossier?.repo.fullName.toLowerCase() ?? slugify(title),
-      video: {
-        ...buildDevVideo({ title, hashtags, narration, question, repo: dossier?.repo }),
-        videoPath: result.outputPath,
-        durationSec: result.durationSec,
-        warnings: [...(result.silent ? [SILENT_WARNING] : []), ...lengthWarning(result.durationSec)],
-      },
-    };
+    const forced = DEV_FORMATS.find((f) => f === ctx.format);
+    const [first, ...others] = forced ? [forced] : formatsByAge(history);
+    let attempt = makeVideo(ctx, first!, history);
+    // A format that cannot be made (no new repository) would otherwise be picked again every day.
+    for (const format of others) {
+      attempt = attempt.catch((error) => {
+        logger.warn({ next: format, error: error instanceof Error ? error.message : String(error) }, "Dev format failed; trying the next one");
+        return makeVideo(ctx, format, history);
+      });
+    }
+    return attempt;
   },
 };

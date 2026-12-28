@@ -38,6 +38,12 @@ export class DbContentHistory implements ContentHistory {
 /** For `--dry-run`: nothing is known and nothing is remembered. */
 export const emptyHistory: ContentHistory = { recent: async () => [], add: async () => {} };
 
+/** Another take is not a repetition of the take it replaces. */
+export const withoutTopic = (history: ContentHistory, topic: string): ContentHistory => ({
+  recent: async (limit) => (await history.recent(limit)).filter((item) => item.key !== topic),
+  add: (flow, key, title) => history.add(flow, key, title),
+});
+
 const words = (text: string): Set<string> =>
   new Set(text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2));
 

@@ -38,7 +38,9 @@ export function unknownNumbers(text: string, facts: string): string[] {
   return [...digitsIn(text)].filter((n) => !known.has(n));
 }
 
-export const hasUrl = (text: string): boolean => /https?:|www\.|\b[\w-]+\.(?:com|io|dev|org|net|me|ai)\b/i.test(text);
+/** Links, domains (not names such as Node.js or main.py) and @handles. */
+export const hasUrl = (text: string): boolean =>
+  /https?:|www\.|(?<![\w.])@\w{4,}|\b[\w-]+\.(?:com|io|dev|org|net|me|ai|app|sh|gg|ly|xyz|shop|store|site|online|link|to|co|tv|info|biz|br|club|top|cc|ru|cn|page|live|pro|cloud|tech|fun|icu|vip)\b|\b[\w-]+\.[a-z]{2,}\/\w/i.test(text);
 
 /** Structure, honesty and originality problems of a script; empty = usable. */
 export function sceneScriptIssues(script: SceneScript, rules: ScriptRules): string[] {

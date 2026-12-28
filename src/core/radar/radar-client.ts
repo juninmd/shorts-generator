@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withRetry } from "../retry-backoff.js";
 
 const DEFAULT_BASE = "https://radar-ofertas.antonio-code.duckdns.org";
 const TIMEOUT_MS = 20_000;
@@ -26,9 +27,12 @@ export async function fetchTopDeals(
 ): Promise<Deal[]> {
   const url = new URL("/api/top", env.RADAR_BASE_URL || DEFAULT_BASE);
   url.search = new URLSearchParams({ hours: String(hours), limit: String(limit) }).toString();
-  const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`radar-ofertas respondeu HTTP ${response.status}`);
-  return z.array(z.unknown()).parse(await response.json()).flatMap((raw) => {
+  const rows = await withRetry(async () => {
+    const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok) throw Object.assign(new Error(`radar-ofertas respondeu HTTP ${response.status}`), { status: response.status });
+    return response.json();
+  }, { logMessage: "radar-ofertas unavailable, retrying..." });
+  return z.array(z.unknown()).parse(rows).flatMap((raw) => {
     const deal = DealSchema.safeParse(raw);
     return deal.success ? [deal.data] : [];
   });

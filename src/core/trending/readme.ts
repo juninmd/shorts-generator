@@ -23,14 +23,19 @@ export function rawBaseUrl(fullName: string, branch: string): string {
   return `https://raw.githubusercontent.com/${fullName}/${branch}/`;
 }
 
+/** Far above any real README; the parser gets slow on huge hostile files and lines. */
+const MAX_README_CHARS = 512 * 1024;
+const MAX_LINE_CHARS = 4000;
+const TIMEOUT_MS = 30_000;
+
 export async function fetchReadme(
   fullName: string,
   branch: string,
   fetchImpl: FetchLike = fetch,
 ): Promise<string> {
-  const response = await fetchImpl(rawReadmeUrl(fullName, branch));
+  const response = await fetchImpl(rawReadmeUrl(fullName, branch), { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`README not found for ${fullName}: HTTP ${response.status}`);
-  return response.text();
+  return (await response.text()).slice(0, MAX_README_CHARS);
 }
 
 function resolveImageUrl(src: string, base: string): string | null {
@@ -84,7 +89,7 @@ export function parseReadme(markdown: string, base: string): ReadmeSection[] {
   let current: ReadmeSection = { heading: "", text: "", images: [] };
   let inCode = false;
   for (const raw of markdown.split(/\r?\n/)) {
-    const line = raw.trim();
+    const line = raw.slice(0, MAX_LINE_CHARS).trim();
     if (line.startsWith("```")) {
       inCode = !inCode;
       continue;

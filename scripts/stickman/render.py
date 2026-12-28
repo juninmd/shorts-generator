@@ -37,7 +37,7 @@ def frame(t: float) -> Image.Image:
     out = _STATE["base"].copy()
     out.alpha_composite(layer.resize((w, h), Image.LANCZOS))
     lay, k = scene.layout, w / scene.layout["width"]
-    focus = (lay["home_x"] * k, (lay["ground_y"] - 5 * lay["head_r"]) * k)  # the character's chest
+    focus = (scene.home(t) * k, (lay["ground_y"] - 5 * lay["head_r"]) * k)  # the character's chest
     return camera.punch(out.convert("RGB"), camera.zoom_at(_STATE["impacts"], t), focus)
 
 

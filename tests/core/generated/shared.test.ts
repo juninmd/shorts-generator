@@ -19,7 +19,7 @@ import { lengthWarning } from "../../../src/core/generated/flow-types.js";
 import { musicFor } from "../../../src/core/generated/music-beds.js";
 import { pickBySeed, slugify } from "../../../src/core/generated/pick.js";
 import { downloadImage } from "../../../src/core/generated/safe-media.js";
-import { sceneScriptFormat, sceneScriptIssues, sceneScriptSchema } from "../../../src/core/generated/scene-script.js";
+import { hasUrl, sceneScriptFormat, sceneScriptIssues, sceneScriptSchema } from "../../../src/core/generated/scene-script.js";
 import { litellmWriter, opencodeWriter, resolveScriptWriter } from "../../../src/core/generated/script-writer.js";
 import { buildDescription, buildTags } from "../../../src/core/generated/video-copy.js";
 import { sceneScript } from "./fixtures.js";
@@ -99,7 +99,17 @@ describe("downloadImage", () => {
     await expect(run(() => image())).rejects.toThrow("0x0");
     m.probe.mockResolvedValueOnce({ width: 1700, height: 400 });
     await expect(run(() => image())).rejects.toThrow("1700x400");
+    // 875 KB on disk, over 1 GB once decoded.
+    m.probe.mockResolvedValueOnce({ width: 15000, height: 15000 });
+    await expect(run(() => image())).rejects.toThrow("15000x15000");
     expect(fs.readdirSync(dir)).toEqual([]);
+  });
+});
+
+describe("hasUrl", () => {
+  it("catches short links, unusual domains and handles, not names of software", () => {
+    for (const link of ["evil.sh", "bit.ly/abc", "discord.gg/x", "loja.shop", "x.abc/y", "siga @golpista"]) expect(hasUrl(link)).toBe(true);
+    for (const name of ["Node.js e main.py", "versão 1.2", "fim. Começo", "Fim.Depois", "e/ou"]) expect(hasUrl(name)).toBe(false);
   });
 });
 

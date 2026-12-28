@@ -5,7 +5,7 @@ import type { PipelineConfig } from "../../types.js";
 import { devFlow } from "../dev-channel/dev-flow.js";
 import { gameFlow } from "../game-story/game-flow.js";
 import { radarFlow } from "../radar/radar-flow.js";
-import type { ContentHistory } from "./content-history.js";
+import { withoutTopic, type ContentHistory } from "./content-history.js";
 import type { Flow, FlowContext } from "./flow-types.js";
 
 export const FLOWS: Record<Flow["name"], Flow> = { dev: devFlow, achados: radarFlow, game: gameFlow };
@@ -20,17 +20,24 @@ function redoArgs(flow: Flow, channelId: string, format: string, topic: string):
   return ["--flow", flow.name, "--managed-channel", channelId, "--format", format, ...subject];
 }
 
-/** Generates one video of a channel. The subject is remembered before delivery, so a crash never repeats it. */
+export interface ChannelVideo {
+  readonly video: GeneratedVideo;
+  /** Call after the delivery: an ordered flow only moves on once the video reached the owner. */
+  readonly delivered: () => Promise<void>;
+}
+
+/** Generates one video of a channel. Except in an ordered flow, a crash after this never repeats the subject. */
 export async function generateForChannel(
   flow: Flow,
   config: PipelineConfig,
   history: ContentHistory,
   options: ChannelRunOptions,
-): Promise<GeneratedVideo> {
-  const { video, format, topic } = await flow.run({ ...options, config, history, now: options.now ?? new Date() });
+): Promise<ChannelVideo> {
+  const { video, format, topic } = await flow.run({ ...options, config, history: options.topic ? withoutTopic(history, options.topic) : history, now: options.now ?? new Date() });
   const channelId = config.managedRun?.channelId ?? "local";
-  await history.add(`${flow.name}:${format}`, topic, video.title);
-  return {
+  const remember = () => history.add(`${flow.name}:${format}`, topic, video.title);
+  if (!flow.ordered) await remember();
+  const made: GeneratedVideo = {
     ...video,
     videoPath: path.resolve(video.videoPath),
     channelId,
@@ -38,6 +45,7 @@ export async function generateForChannel(
     flow: flow.name,
     redo: redoArgs(flow, channelId, format, topic),
   };
+  return { video: made, delivered: async () => { if (flow.ordered) await remember(); } };
 }
 
 export const deliverChannelVideo = (flow: Flow, video: GeneratedVideo, config: PipelineConfig): Promise<Delivery> =>

@@ -40,7 +40,18 @@ describe("fetchTopDeals", () => {
     expect(deals).toHaveLength(1);
     expect(deals[0]).toMatchObject({ flags: [], seriesDates: [] });
     expect(String((get.mock.calls as unknown[][])[0]![0])).toBe("https://radar.test/api/top?hours=24&limit=10");
-    await expect(fetchTopDeals(24, 10, {}, (async () => new Response("", { status: 502 })) as never)).rejects.toThrow("502");
+  });
+
+  it("survives a radar that is down for a moment, but not one that stays down", async () => {
+    vi.useFakeTimers();
+    const down = () => new Response("", { status: 502 });
+    const get = vi.fn().mockResolvedValueOnce(down()).mockResolvedValue(Response.json([deal()]));
+    const recovered = fetchTopDeals(24, 10, {}, get);
+    const failed = expect(fetchTopDeals(24, 10, {}, vi.fn(async () => down()))).rejects.toThrow("502");
+    await vi.runAllTimersAsync();
+    expect(await recovered).toHaveLength(1);
+    await failed;
+    vi.useRealTimers();
   });
 });
 

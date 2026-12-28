@@ -25,6 +25,8 @@ export interface Flow {
   readonly name: "dev" | "achados" | "game";
   /** Hours without a video before the owner is warned; follows the flow's schedule. */
   readonly idleAfterHours: number;
+  /** Subjects come in order (episodes), so one that was never delivered must be made again, not skipped. */
+  readonly ordered?: boolean;
   run(context: FlowContext): Promise<FlowResult>;
 }
 

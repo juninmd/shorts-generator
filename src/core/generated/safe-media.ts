@@ -9,6 +9,8 @@ export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MIN_SIDE_PX = 200;
 /** Wider than this is a link banner ("join our Discord"), not a picture of the subject. */
 const MAX_ASPECT = 3;
+/** A small file can declare a huge picture and use up the memory of the job when it is decoded. */
+const MAX_PIXELS = 40_000_000;
 const TIMEOUT_MS = 30_000;
 const EXTENSIONS: Record<string, string> = {
   "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif",
@@ -60,9 +62,9 @@ export async function downloadImage(
   fs.writeFileSync(file, data);
   // Animated WebP and damaged files pass as images but stop ffmpeg in the middle of a render.
   const { width = 0, height = 0 } = await probeVideoStream(file);
-  if (Math.min(width, height) < MIN_SIDE_PX || width / height > MAX_ASPECT) {
+  if (Math.min(width, height) < MIN_SIDE_PX || width / height > MAX_ASPECT || width * height > MAX_PIXELS) {
     fs.rmSync(file, { force: true });
-    throw new Error(`Imagem ilegível, pequena ou estreita demais (${width}x${height})`);
+    throw new Error(`Imagem ilegível, pequena, estreita ou grande demais (${width}x${height})`);
   }
   return file;
 }

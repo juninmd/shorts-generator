@@ -15,6 +15,10 @@ const BLOCKED = /\b(crack(?:ed)?|keygen|cheats?|aimbot|warez|nsfw|porn|hentai|ac
 const MIN_PROSE_CHARS = 300;
 const MAX_FACTS_CHARS = 6000;
 
+/** Only GitHub's own hosts: a README author controls any other address and could point it at our network. */
+export const isGithubImage = (url: string): boolean =>
+  /^(github\.com|(.+\.)?githubusercontent\.com|opengraph\.githubassets\.com)$/.test(new URL(url).hostname);
+
 export interface RepoDossier {
   readonly repo: TrendingRepo;
   readonly sections: ReadmeSection[];
@@ -59,7 +63,7 @@ export async function findRepo(
     try {
       const sections = parseReadme(await fetchReadme(repo.fullName, repo.defaultBranch, fetchImpl), rawBaseUrl(repo.fullName, repo.defaultBranch));
       const length = sections.reduce((sum, section) => sum + section.text.length, 0);
-      const pictures = sections.some((section) => section.images.length > 0);
+      const pictures = sections.some((section) => section.images.some((image) => isGithubImage(image.url)));
       if (length >= MIN_PROSE_CHARS && isMostlyLatin(sections) && (pictures || only)) return { repo, sections, facts: factsOf(repo, sections) };
     } catch (error) {
       logger.warn({ repo: repo.fullName, error: error instanceof Error ? error.message : String(error) }, "README unavailable; trying the next repository");

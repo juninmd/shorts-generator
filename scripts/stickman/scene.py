@@ -15,15 +15,20 @@ class Scene:
         self.phrases = captions.phrases(self.words)
         self.enter = bool(spec.get("enter"))
 
+    def home(self, t: float) -> float:
+        """Where the figure stands: in the middle while alone, then aside to make room for the first prop."""
+        lay = self.layout
+        if "center_x" not in lay:
+            return lay["home_x"]
+        first = next((bt for bt, b in self.timeline.beats if "prop" in b), self.duration)
+        return lerp(lay["center_x"], lay["home_x"], ease_out((t - first) / 0.6))
+
     def character(self, t: float, S: float) -> dict:
         lay = self.layout
         talk = self.timeline.speaking(t)
         angles, walked = pose_at(self.timeline, t, self.enter)
         angles = add_life(angles, t, talk)
-        home = lay["home_x"]
-        if "center_x" in lay:  # alone on screen the figure stands in the middle, then makes room for the first prop
-            first = next((bt for bt, b in self.timeline.beats if "prop" in b), self.duration)
-            home = lerp(lay["center_x"], home, ease_out((t - first) / 0.6))
+        home = self.home(t)
         x = lerp(-0.18 * lay["width"], home, ease_out(walked)) if self.enter else home
         r = lay["head_r"] * S
         j = joints(angles, x * S, lay["ground_y"] * S, r, lay.get("shoulder_w", 0.0))

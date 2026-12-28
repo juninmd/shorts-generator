@@ -8,7 +8,7 @@ vi.mock("../../../src/core/trending/readme.js", async (original) => ({ ...(await
 import { findRepo, isSafeRepo } from "../../../src/core/dev-channel/repo-source.js";
 
 const repo = (fullName: string, over = {}) => ({ fullName, htmlUrl: "", description: "A tool", stars: 500, language: "Go", defaultBranch: "main", ...over });
-const PROSE = `# Title\n\n${"This is a readable sentence about the project. ".repeat(12)}\n\n![shot](https://img.example/a.png)\n`;
+const PROSE = `# Title\n\n${"This is a readable sentence about the project. ".repeat(12)}\n\n![shot](https://raw.githubusercontent.com/a/b/a.png)\n`;
 const now = new Date("2026-12-28T00:00:00Z");
 
 beforeEach(() => { vi.resetAllMocks(); m.readme.mockResolvedValue(PROSE); });
@@ -17,11 +17,12 @@ describe("findRepo", () => {
   it("skips used, unsafe, non-code, unreadable and picture-less repositories, best ranked first", async () => {
     m.trending.mockResolvedValue([
       repo("a/used", { stars: 900 }), repo("a/game-cheat", { stars: 890 }), repo("a/license", { stars: 880, language: null }),
-      repo("a/broken", { stars: 870 }), repo("a/broken2", { stars: 865 }), repo("a/short", { stars: 860 }), repo("a/plain", { stars: 850 }), repo("a/good", { stars: 700, description: null }),
+      repo("a/broken", { stars: 870 }), repo("a/broken2", { stars: 865 }), repo("a/short", { stars: 860 }), repo("a/plain", { stars: 850 }), repo("a/elsewhere", { stars: 840 }), repo("a/good", { stars: 700, description: null }),
     ]);
     m.readme.mockImplementation(async (name: string) => {
       if (name === "a/broken") throw new Error("404");
       if (name === "a/broken2") throw "404";
+      if (name === "a/elsewhere") return PROSE.replace("raw.githubusercontent.com", "i.imgur.com");
       return name === "a/short" ? "# x\n\nshort" : name === "a/plain" ? PROSE.replace(/!\[.*\n/, "") : PROSE;
     });
     const found = await findRepo("repo", new Set(["a/used"]), { now });

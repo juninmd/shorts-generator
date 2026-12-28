@@ -53,7 +53,7 @@ export async function runChannelCommand(args: string[]): Promise<void> {
   if (!flow || (!channelId && !dryRun)) throw new Error(CHANNEL_USAGE);
 
   const { config, history } = dryRun ? { config: { ...loadConfig(), watermarkText: process.env.WATERMARK_TEXT ?? "" }, history: emptyHistory } : await managedConfig(channelId!);
-  const video = await generateForChannel(flow, config, history, {
+  const { video, delivered } = await generateForChannel(flow, config, history, {
     write: resolveScriptWriter(config), format: values.format, topic: values.topic,
   });
   if (dryRun) {
@@ -62,6 +62,7 @@ export async function runChannelCommand(args: string[]): Promise<void> {
     return;
   }
   const delivery = await deliverChannelVideo(flow, video, config);
+  await delivered();
   logger.info({ channelId, flow: flow.name, ...delivery }, "generate:channel completed");
 }
 

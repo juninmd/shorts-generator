@@ -45,6 +45,7 @@ export const gameFlow: Flow = {
   name: "game",
   // Monday, Wednesday and Friday: the longest gap is three days.
   idleAfterHours: 74,
+  ordered: true,
   async run(ctx: FlowContext): Promise<FlowResult> {
     const story = nextStory(loadGames(), await ctx.history.recent(), ctx.topic);
     const { game, episode } = story;

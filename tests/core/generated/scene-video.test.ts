@@ -45,7 +45,9 @@ describe("sceneClipArgs", () => {
     const left = full({ file: "/p.png", crop: { x: 0, zoom: 1 } });
     expect(left).toContain("crop=2160:3840:'(iw-ow)*(0.000+0.24*n/120)'");
     expect(left).toContain("scale=1080:1920");
-    expect(left).not.toContain("boxblur");
+    // Without it the 1/25 time base of a still drops 5 frames a second and the slide judders.
+    expect(left).toContain("settb=1/30,setpts=N,");
+    expect(left).not.toMatch(/gblur|overlay/);
     expect(full({ file: "/p.png", crop: { x: 1, zoom: 1.5 } })).toContain("(iw-ow)*(1.000-0.24*n/120)");
     expect(full({ file: "/c.mp4", crop: { x: 0.5, zoom: 1 } })).toContain("crop=1080:1920:'(iw-ow)*0.5'");
   });

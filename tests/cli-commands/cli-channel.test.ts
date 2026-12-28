@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApprovalStore } from "../../src/core/approval/approval-store.js";
 import { testDb, video } from "../core/approval/helpers.js";
 
-const m = vi.hoisted(() => ({ pool: vi.fn(), generate: vi.fn(), deliver: vi.fn(), resolve: vi.fn(), text: vi.fn(), config: vi.fn() }));
+const m = vi.hoisted(() => ({ pool: vi.fn(), generate: vi.fn(), deliver: vi.fn(), delivered: vi.fn(), resolve: vi.fn(), text: vi.fn(), config: vi.fn() }));
 vi.mock("../../src/core/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
 vi.mock("../../src/core/config.js", () => ({ loadConfig: m.config }));
 vi.mock("../../src/core/control-plane-config.js", () => ({ loadControlPlaneConfig: () => ({}) }));
@@ -28,7 +28,7 @@ beforeEach(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cli-"));
   m.config.mockReturnValue({ telegramBotToken: "t", telegramChatId: "42" });
   m.pool.mockReturnValue(await testDb());
-  m.generate.mockResolvedValue(video({ videoPath: path.join(dir, "v.mp4") }));
+  m.generate.mockResolvedValue({ video: video({ videoPath: path.join(dir, "v.mp4") }), delivered: m.delivered });
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
 afterEach(() => { process.exitCode = undefined; vi.unstubAllEnvs(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -47,6 +47,10 @@ describe("generate:channel", () => {
     expect(m.resolve).toHaveBeenCalledWith(expect.any(String), "c1");
     expect(m.generate).toHaveBeenCalledWith({ name: "dev" }, { managed: true }, expect.anything(), expect.objectContaining({ format: "repo", topic: "a/b" }));
     expect(m.deliver).toHaveBeenCalled();
+    expect(m.delivered).toHaveBeenCalledTimes(1);
+    m.deliver.mockRejectedValueOnce(new Error("banco fora"));
+    await expect(runChannelCommand(["--flow", "dev", "--managed-channel", "c1"])).rejects.toThrow("banco fora");
+    expect(m.delivered).toHaveBeenCalledTimes(1);
   });
 
   it("routes the comparison", async () => {

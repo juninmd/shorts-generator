@@ -48,7 +48,7 @@ function fullScreen(index: number, file: string, crop: NonNullable<SceneVisual["
   const start = Math.min(1 - PAN / 2, Math.max(PAN / 2, crop.x)) + (crop.x > 0.5 ? PAN / 2 : -PAN / 2);
   const x = still ? `(iw-ow)*(${start.toFixed(3)}${crop.x > 0.5 ? "-" : "+"}${PAN}*n/${frames})` : `(iw-ow)*${crop.x}`;
   return `[${index}:v]${still ? "" : `fps=${FPS},`}scale=${Math.round(width * zoom)}:${Math.round(height * zoom)}:force_original_aspect_ratio=increase,` +
-    `${still ? `loop=loop=${frames - 1}:size=1:start=0,setpts=N/${FPS}/TB,` : ""}` +
+    `${still ? `loop=loop=${frames - 1}:size=1:start=0,settb=1/${FPS},setpts=N,` : ""}` +
     `crop=${width * k}:${height * k}:'${x}':(ih-oh)/2,scale=${width}:${height},fps=${FPS},setsar=1,format=yuv420p[v${index}]`;
 }
 

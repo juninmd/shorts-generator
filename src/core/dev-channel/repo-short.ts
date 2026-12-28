@@ -10,12 +10,10 @@ import { sceneScriptSchema, type SceneScript } from "../generated/scene-script.j
 import { isGif, type SceneVisual } from "../generated/scene-frame.js";
 import { logger } from "../logger.js";
 import { buildRepoPrompt, DEV_WORDS } from "./dev-prompts.js";
-import type { RepoDossier } from "./repo-source.js";
+import { isGithubImage, type RepoDossier } from "./repo-source.js";
 import { stackPictures } from "./stack-pictures.js";
 
 const MAX_IMAGES = 6;
-/** Only GitHub's own hosts: a README author controls any other address and could point it at our network. */
-const isGithubImage = (url: string): boolean => /^(github\.com|(.+\.)?githubusercontent\.com|opengraph\.githubassets\.com)$/.test(new URL(url).hostname);
 
 /** Pictures of the project's README; the social card GitHub draws for every repository opens the video. */
 async function repoVisuals(dossier: RepoDossier, dir: string): Promise<SceneVisual[]> {
@@ -62,7 +60,7 @@ export async function renderRepoShort(
   ctx: FlowContext,
   history: HistoryItem[],
   dossier: RepoDossier,
-): Promise<{ title: string; hashtags: string[]; narration: string[]; question: string; result: ComicShortResult }> {
+): Promise<{ title: string; hashtags: string[]; narration: string[]; question: string; result: ComicShortResult; warnings: string[] }> {
   const { script, engine } = await ctx.write<SceneScript>({
     schema: sceneScriptSchema({ ...DEV_WORDS, facts: dossier.facts, history }),
     prompt: buildRepoPrompt(dossier, history),
@@ -80,5 +78,5 @@ export async function renderRepoShort(
     watermarkText: ctx.config.watermarkText,
     musicPath: await musicFor(id, ["bright", "open", "calm"], path.join(ctx.config.outputDir, "music")),
   });
-  return { title: script.title, hashtags: script.hashtags, narration: script.scenes.map((s) => s.narration), question: script.question, result };
+  return { title: script.title, hashtags: script.hashtags, narration: script.scenes.map((s) => s.narration), question: script.question, result, warnings: visuals.length < 2 ? ["Sem imagem do README: o vídeo mostra só o cartão do GitHub"] : [] };
 }
