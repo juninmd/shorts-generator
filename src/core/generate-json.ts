@@ -1,6 +1,7 @@
 import { generateText, type LanguageModel } from "ai";
 import type { ZodType } from "zod";
 import { recordUsage } from "./llm-usage.js";
+import { logger } from "./logger.js";
 
 // litellm-proxied models (llama/gemma) don't honor OpenAI structured-output
 // (response_format json_schema), so generateObject fails to parse their reply.
@@ -45,8 +46,26 @@ export interface GenerateJsonOptions {
   attemptTimeoutMs?: number;
 }
 
+const MAX_REASONS = 12;
+/** A longer reply is not sent back: repeating it would cost more than a fresh start. */
+const MAX_REPLY_CHARS = 8000;
+
+/** A reply that broke the rules, with what the model needs to know to fix it. */
+class RejectedReplyError extends Error {
+  constructor(readonly reasons: string[], readonly reply: string) {
+    super(`JSON did not match schema: ${reasons.join("; ")}`);
+  }
+}
+
+/** Without the reasons a retry repeats the same mistake until the attempts run out. */
+function correction(error: RejectedReplyError | undefined): string {
+  if (!error) return "";
+  const reasons = `Sua resposta anterior foi recusada. Corrija TODOS os pontos abaixo e mantenha o que já estava certo:\n${error.reasons.slice(0, MAX_REASONS).map((reason) => `- ${reason}`).join("\n")}`;
+  return error.reply.length > MAX_REPLY_CHARS ? `\n\n${reasons}` : `\n\n${reasons}\nResposta anterior:\n${error.reply}`;
+}
+
 /** One generateText call bounded by its own timeout, then parse + validate. */
-async function attempt<T>(opts: GenerateJsonOptions, timeoutMs: number, attemptIndex: number): Promise<T> {
+async function attempt<T>(opts: GenerateJsonOptions, timeoutMs: number, attemptIndex: number, refused?: RejectedReplyError): Promise<T> {
   const controller = new AbortController();
   const onExternalAbort = () => controller.abort();
   opts.abortSignal?.addEventListener("abort", onExternalAbort);
@@ -72,14 +91,16 @@ async function attempt<T>(opts: GenerateJsonOptions, timeoutMs: number, attemptI
       maxOutputTokens: opts.maxOutputTokens,
       maxRetries: 0,
       abortSignal: controller.signal,
-      prompt: opts.prompt + JSON_INSTRUCTION + cacheBust,
+      prompt: opts.prompt + correction(refused) + JSON_INSTRUCTION + cacheBust,
     });
     const { text, usage } = await Promise.race([generation, timeout]);
     recordUsage(usage);
     const raw = extractJson(text);
     if (!raw) throw new Error(`No JSON found in model output: ${text.slice(0, 200)}`);
     const parsed = opts.schema.safeParse(JSON.parse(raw));
-    if (!parsed.success) throw new Error(`JSON did not match schema: ${parsed.error.message}`);
+    if (!parsed.success) {
+      throw new RejectedReplyError(parsed.error.issues.map((issue) => [issue.path.join("."), issue.message].filter(Boolean).join(": ")), raw);
+    }
     return parsed.data as T;
   } finally {
     clearTimeout(timer);
@@ -96,12 +117,15 @@ export async function generateJsonObject<T>(opts: GenerateJsonOptions): Promise<
   const maxRetries = opts.maxRetries ?? 2;
   const timeoutMs = opts.attemptTimeoutMs ?? 90_000;
   let lastError: unknown;
+  let refused: RejectedReplyError | undefined;
   for (let i = 0; i <= maxRetries; i++) {
     try {
-      return await attempt<T>(opts, timeoutMs, i);
+      return await attempt<T>(opts, timeoutMs, i, refused);
     } catch (error) {
       lastError = error;
+      if (error instanceof RejectedReplyError) refused = error;
       if (opts.abortSignal?.aborted) throw error;
+      logger.warn({ attempt: i + 1, of: maxRetries + 1, reason: error instanceof Error ? error.message.slice(0, 500) : String(error) }, "LLM reply refused");
     }
   }
   throw lastError;
