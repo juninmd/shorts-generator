@@ -141,7 +141,8 @@ topic → quiz-content.service  → generate (zod: lengths, option distinctness,
       → quiz-video.service    → prepareBackground (drifting gradient, vignette, CRF 18)
                               → prepareTextFiles (one file per wrapped line: each line can be centred)
                               → quiz-filters/quiz-frames (text panel, shadows, countdown chip,
-                                 green reveal chip, beep volume, limiter, 48 kHz)
+                                 green reveal chip, beep volume, limiter, 48 kHz; still art drifts,
+                                 outro parts enter as spoken in quiz-outro.ts, text is never expanded)
                               → runFFmpeg (timeout, stderr tail on failure) + finishDelivery
       → Telegram / YouTube    → queue on daily limit, retry on failure
 ```

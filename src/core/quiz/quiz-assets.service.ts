@@ -5,6 +5,9 @@ import type { Quiz } from "./quiz.domain.js";
 import { logger } from "../logger.js";
 import { ffmpegBin } from "../ffmpeg-bin.js";
 
+/** Widest outro line that stays inside the text panel. */
+export const OUTRO_LINE_CHARS = 30;
+
 export const wrapText = (text: string, maxLen: number): string => {
   if (!text) return "";
   const words = text.split(" ");
@@ -68,7 +71,7 @@ export const prepareTextFiles = (quiz: Quiz, tempDir: string): QuizTextFiles => 
   });
 
   const outroTxtPath = path.join(tempDir, "outro.txt");
-  const outroLines = wrapText(quiz.fato_curioso, 30).split("\n");
+  const outroLines = wrapText(quiz.fato_curioso, OUTRO_LINE_CHARS).split("\n");
   fs.writeFileSync(outroTxtPath, outroLines.join("\n"));
   const outroLinePaths = outroLines.map((line, j) => {
     const p = path.join(tempDir, `outro_l${j}.txt`);
