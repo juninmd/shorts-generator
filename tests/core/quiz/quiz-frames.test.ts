@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildFrameFilters, questionFontSize, type FrameAssets } from "../../../src/core/quiz/quiz-frames.js";
+import { outroSteps } from "../../../src/core/quiz/quiz-outro.js";
 import { buildTimeline, type Quiz } from "../../../src/core/quiz/quiz.domain.js";
 
 const quiz: Quiz = {
@@ -52,9 +53,11 @@ describe("quiz frames", () => {
   });
 
   it("skips the generic panel when the art already provides one", () => {
-    const withArt = buildFrameFilters(quiz, timeline, { ...assets, hasPanel: true });
+    const withArt = buildFrameFilters(quiz, timeline, { ...assets, hasPanel: true, isStill: true });
     const chain = withArt.join(";");
     expect(chain).not.toContain("drawbox=x=36");
+    // still art drifts, or the picture freezes between two texts
+    expect(withArt[0]).toMatch(/crop=1080:1920:'.*sin\(t/);
     expect(withArt[1]).toBe("[vbg]copy[vpanel]");
     // the countdown moves inside the art's text area
     expect(chain).toContain("x=w-text_w-170:y=700");
@@ -75,5 +78,29 @@ describe("quiz frames", () => {
     const chain = withArt.join(";");
     expect(chain).toContain("overlay=40:96[vlogo]");
     expect(chain).toContain("x=180:y=122");
+  });
+
+  it("never lets drawtext read text as commands, or a line with % disappears", () => {
+    const drawn = buildFrameFilters(quiz, timeline, assets).filter((filter) => filter.includes("drawtext="));
+    expect(drawn.length).toBeGreaterThan(10);
+    for (const filter of drawn) expect(filter).toContain(":expansion=none");
+  });
+
+  it("brings the outro in as it is spoken instead of holding a still frame", () => {
+    const long = { ...quiz, fato_curioso: "O nitrogênio forma cerca de 78% do ar que você respira." };
+    const { lines, comment, subscribe } = outroSteps(long, timeline);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe(timeline.outroStart);
+    const order = [...lines, comment, subscribe];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(subscribe).toBeLessThan(timeline.total - 1);
+    const chain = buildFrameFilters(long, timeline, { ...assets, outroLinePaths: ["fact0.txt", "fact1.txt"] });
+    const at = (text: string) => Number(chain.find((filter) => filter.includes(text))!.match(/gte\(t,([\d.]+)\)/)![1]);
+    expect(at("fact0.txt")).toBeLessThan(at("fact1.txt"));
+    expect(at("fact1.txt")).toBeLessThan(at("COMENTA"));
+    expect(at("COMENTA")).toBeLessThan(at("inscreve"));
+    const nine = buildFrameFilters({ ...quiz, fato_curioso: Array(9).fill(word("a")).join(" ") }, timeline, { ...assets, outroLinePaths: Array(9).fill("fact.txt") });
+    const y = (text: string) => Math.max(...nine.filter((filter) => filter.includes(text)).map((filter) => Number(filter.match(/:y=(\d+)/)![1])));
+    expect(y("COMENTA")).toBeGreaterThan(y("fact.txt") + 60);
   });
 });

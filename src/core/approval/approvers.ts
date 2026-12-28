@@ -16,5 +16,5 @@ export function refusal(ctx: Presser, chatId: string, anyMember = false, env: No
   if (String(ctx.chat?.id) !== chatId) return "Não autorizado";
   const ids = approverIds(env);
   if (ids.length > 0) return ids.includes(String(ctx.from?.id)) ? null : "Não autorizado";
-  return anyMember || isPrivate(chatId) ? null : `Em grupo, defina TELEGRAM_APPROVER_IDS (seu id: ${ctx.from?.id})`;
+  return anyMember || isPrivate(chatId) ? null : `Em grupo ou canal, defina TELEGRAM_APPROVER_IDS (seu id: ${ctx.from?.id})`;
 }

@@ -1,5 +1,5 @@
 import type { Quiz, QuizQuestion } from "./quiz.domain.js";
-
+import { OUTRO_COMMENT, OUTRO_SUBSCRIBE } from "./quiz-outro.js";
 import { escapeHtml } from "../telegram-formatting.js";
 
 export { buildQuizEngagementComment } from "../youtube-comment.service.js";
@@ -8,7 +8,7 @@ export const buildRevealNarration = (question: QuizQuestion): string =>
   `Letra ${question.resposta_correta}: ${question.opcoes[question.resposta_correta]}!`;
 
 export const buildOutroNarration = (quiz: Quiz): string =>
-  `${quiz.fato_curioso}. Comenta quantas você acertou e se inscreve para o próximo quiz!`;
+  `${quiz.fato_curioso}. ${OUTRO_COMMENT} ${OUTRO_SUBSCRIBE}`;
 
 export const buildTelegramCaption = (quiz: Quiz, watermarkText: string): string =>
   `🏆 <b>${escapeHtml(quiz.titulo_youtube)}</b>\n\nPrimeira pergunta: ${escapeHtml(quiz.perguntas[0]?.pergunta ?? "")}\n\nCanal: ${watermarkText}\n\n#quiz #shorts`;

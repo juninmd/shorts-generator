@@ -79,6 +79,36 @@ describe("generateJsonObject", () => {
     expect(aiModule.generateText).toHaveBeenCalledTimes(2);
   });
 
+  it("tells the model why its reply was refused, even after a timeout in between", async () => {
+    const strict = z.object({ greeting: z.string().refine((g) => g.length > 3, "saudação curta demais") });
+    vi.mocked(aiModule.generateText)
+      .mockResolvedValueOnce({ text: '{"greeting":"oi"}' } as any)
+      .mockRejectedValueOnce(new Error("stalled"))
+      .mockResolvedValueOnce({ text: `{"greeting":"oi","x":"${"a".repeat(9000)}"}` } as any)
+      .mockResolvedValueOnce({ text: '{"greeting":"bom dia"}' } as any);
+    await generateJsonObject({ model: {} as any, schema: strict, prompt: "p", maxRetries: 3 });
+    const prompts = vi.mocked(aiModule.generateText).mock.calls.map(([call]) => call.prompt as string);
+    expect(prompts[0]).not.toContain("recusada");
+    for (const prompt of prompts.slice(1, 3)) {
+      expect(prompt).toContain("- greeting: saudação curta demais");
+      expect(prompt).toContain('{"greeting":"oi"}');
+    }
+    // A huge reply is not paid for twice; the reasons still go.
+    expect(prompts[3]).toContain("saudação curta demais");
+    expect(prompts[3]!.length).toBeLessThan(1000);
+  });
+
+  it("also asks for a fix when the reply is broken or missing JSON", async () => {
+    vi.mocked(aiModule.generateText)
+      .mockResolvedValueOnce({ text: '{"greeting":"ola",}' } as any)
+      .mockResolvedValueOnce({ text: "claro, já envio" } as any)
+      .mockResolvedValueOnce({ text: '{"greeting":"ola"}' } as any);
+    await generateJsonObject({ model: {} as any, schema, prompt: "p" });
+    const prompts = vi.mocked(aiModule.generateText).mock.calls.map(([call]) => call.prompt as string);
+    expect(prompts[1]).toContain("JSON inválido");
+    expect(prompts[2]).toContain("não trouxe um JSON completo");
+  });
+
   it("gives up after maxRetries + 1 attempts", async () => {
     vi.mocked(aiModule.generateText).mockRejectedValue(new Error("always stalled"));
     await expect(

@@ -67,6 +67,7 @@ export const generateFilters = (quiz: Quiz, timeline: QuizTimeline, a: QuizFilte
     logoIdx,
     watermarkText: a.watermarkText,
     hasPanel: a.bgHasPanel ?? false,
+    isStill: isImg,
   });
 
   // Audio: narrations concatenated with silent timer gaps, beeps on top.

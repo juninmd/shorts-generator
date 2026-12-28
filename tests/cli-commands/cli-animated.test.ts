@@ -92,6 +92,8 @@ describe("cli-animated", () => {
     vi.mocked(runAnimatedPipeline).mockResolvedValue({ outputPath: "o.mp4", durationSec: 9, chapters: 1 } as any);
     const result = await runAnimatedCommand(["generate:animated", "--daily"]);
     expect(result).toBeUndefined();
+    // The full-height drawing keeps the heading clear of the Shorts interface.
+    expect(vi.mocked(runAnimatedPipeline).mock.calls[0]![0].tall).toBe(true);
   });
 
   it("keeps the daily short alive when the feed is down, on the managed channel and the forced style", async () => {

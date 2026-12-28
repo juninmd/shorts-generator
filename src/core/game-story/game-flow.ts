@@ -22,7 +22,7 @@ export function nextStory(games: readonly Game[], history: readonly HistoryItem[
   const done = new Set(history.map((item) => item.key));
   const all = games.flatMap((game): NextStory[] => [...game.episodes.map((episode) => ({ game, episode })), { game }]);
   const next = all.find((story) => (wanted ? storyKey(story) === wanted : !done.has(storyKey(story))));
-  if (!next) throw new Error(wanted ? `História "${wanted}" não existe em content/games` : "Todas as histórias já foram feitas; adicione outro jogo em content/games");
+  if (!next) throw new Error(wanted ? `História "${wanted}" não existe em content/games. Use: ${all.map(storyKey).join(", ")}` : "Todas as histórias já foram feitas; adicione outro jogo em content/games");
   return next;
 }
 
