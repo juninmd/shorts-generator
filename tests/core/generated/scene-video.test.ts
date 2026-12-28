@@ -52,11 +52,12 @@ describe("sceneClipArgs", () => {
     expect(full({ file: "/c.mp4", crop: { x: 0.5, zoom: 1 } })).toContain("crop=1080:1920:'(iw-ow)*0.5'");
   });
 
-  it("crops only when asked, and uses the wide layout on 16:9", () => {
+  it("crops only when asked, and fills a 16:9 screen too, enlarged so the slide is visible", () => {
     expect(filterOf(sceneClipArgs(chapter(), [{ file: "/p.png" }], "/o", size))).toContain("force_original_aspect_ratio=decrease");
     const wide = filterOf(sceneClipArgs(chapter(), [{ file: "/p.png", crop: { x: 0.2, zoom: 1.5 } }], "/o", { width: 1920, height: 1080 }));
-    expect(wide).toContain("(iw-ow)*0.2");
-    expect(wide).toContain("crop=1728:778");
+    expect(wide).toContain("crop=3840:2160:'(iw-ow)*(0.000+0.8*n/120)'");
+    expect(Number(/scale=(\d+)/.exec(wide)![1])).toBeGreaterThan(3840 * 1.1);
+    expect(wide).not.toMatch(/gblur|overlay/);
   });
 });
 
@@ -84,7 +85,10 @@ describe("renderSceneShort", () => {
     expect(vertical).toContain("HOOK TELA");
     // The dark bands come before every other event, or they would cover the captions.
     expect(vertical.split("\n").findIndex((l) => l.includes("\\blur80"))).toBe(vertical.split("\n").findIndex((l) => l.startsWith("Dialogue")));
-    expect(sceneSubtitles(short, clip, { width: 1920, height: 1080 }, DEFAULT_BRAND)).not.toContain("HOOK TELA");
+    const wide = sceneSubtitles(short, clip, { width: 1920, height: 1080 }, DEFAULT_BRAND);
+    expect(wide).not.toContain("HOOK TELA");
+    // Only the captions need a dark band there.
+    expect(wide.match(/blur80/g)).toHaveLength(1);
   });
 
   it("wires voice, pictures and captions of each scene into the engine", async () => {

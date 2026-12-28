@@ -57,6 +57,7 @@ O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Ref
 - Foto de produto ocupa a largura toda; o cartão do GitHub e o gráfico de preço nunca viram close, porque o texto seria cortado. No vídeo de repositório o cartão vem com um print embaixo, até o fim da tela. GIF fica sozinho, para continuar se mexendo.
 - Uma sombra suave atrás do título e da legenda mantém o texto legível sobre céu claro ou fundo branco. Nenhum texto fica nos 10% de cima nem nos 20% de baixo.
 - O boneco do Antonio Code usa o desenho maior (`tall`): no centro enquanto está sozinho, dá lugar quando entra um objeto. O `generate:animated --daily` usa o mesmo desenho; o antigo continua valendo para os versículos, `--demo` e `--book`.
+- A compilação longa (16:9) também ocupa a tela toda, com a imagem um pouco ampliada para poder deslizar.
 - Gravação sua de jogo em 16:9 é recortada pelo centro. Deixe a ação no meio da tela.
 
 ## Gravações do jogo

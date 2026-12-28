@@ -41,7 +41,7 @@ export function sceneSubtitles(short: SceneShort, clip: ShortClip, size: FrameSi
   const captions: BrandTemplate = { ...brand, hook: false, cta: "", lowerThird: false, captionPosition: "bottom" };
   const ass = generateASSSubtitles(clip, size.width, size.height, watermarkText, resolveSubtitleStyle(), captions);
   // Headings are laid out for 9:16; on a wide compilation the captions alone carry the text.
-  if (size.width > size.height) return ass;
+  if (size.width > size.height) return withShade(ass, clip.duration, size);
   const headings = short.scenes.map(({ role, heading }) => ({ role: role === "body" ? "benefit" as const : role, heading }));
   const extra = [
     ...disclosureEvents(clip.duration, size.width, brand, short.badge),
