@@ -13,11 +13,13 @@ import { buildRepoPrompt, DEV_WORDS } from "./dev-prompts.js";
 import type { RepoDossier } from "./repo-source.js";
 
 const MAX_IMAGES = 6;
+/** Only GitHub's own hosts: a README author controls any other address and could point it at our network. */
+const isGithubImage = (url: string): boolean => /^(github\.com|(.+\.)?githubusercontent\.com|opengraph\.githubassets\.com)$/.test(new URL(url).hostname);
 
 /** Pictures of the project's README; the social card GitHub draws for every repository opens the video. */
 async function repoVisuals(dossier: RepoDossier, dir: string): Promise<SceneVisual[]> {
   const card = `https://opengraph.githubassets.com/1/${dossier.repo.fullName}`;
-  const urls = [...new Set([card, ...dossier.sections.flatMap((s) => s.images.map((i) => i.url))])];
+  const urls = [...new Set([card, ...dossier.sections.flatMap((s) => s.images.map((i) => i.url))])].filter(isGithubImage);
   const visuals: SceneVisual[] = [];
   for (const [index, url] of urls.entries()) {
     if (visuals.length >= MAX_IMAGES) break;

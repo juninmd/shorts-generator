@@ -17,7 +17,7 @@ import { context, sceneScript } from "../generated/fixtures.js";
 const item = (flow: string, key: string, title = key): HistoryItem => ({ flow, key, title, createdAt: "" });
 const dossier = {
   repo: { fullName: "Dono/Projeto", htmlUrl: "https://github.com/Dono/Projeto", description: null, stars: 1200, language: "Rust", defaultBranch: "main" },
-  sections: [{ heading: "h", text: "t", images: Array.from({ length: 9 }, (_, i) => ({ url: `https://img/${i}`, alt: "" })) }],
+  sections: [{ heading: "h", text: "t", images: Array.from({ length: 9 }, (_, i) => ({ url: i === 0 ? "https://evil.example/x.png" : `https://raw.githubusercontent.com/${i}`, alt: "" })) }],
   facts: "Estrelas: 1200",
 };
 const animatedScript = () => ({
@@ -100,6 +100,7 @@ describe("devFlow", () => {
     const result = await devFlow.run(context({ format: "repo", write: writes(sceneScript()) }));
     const { scenes } = m.scene.mock.calls[0]![0];
     expect(m.image).toHaveBeenCalledTimes(8);
+    expect(m.image.mock.calls.flat().join(" ")).not.toContain("evil.example");
     expect(scenes.at(-1).visuals).toEqual(scenes[0].visuals);
     expect(scenes[1].visuals).not.toEqual(scenes[0].visuals);
     expect(scenes.slice(1, -1).some((s: { visuals: unknown[] }) => JSON.stringify(s.visuals) === JSON.stringify(scenes[0].visuals))).toBe(false);
