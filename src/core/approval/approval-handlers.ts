@@ -3,7 +3,8 @@ import { logger } from "../logger.js";
 import { buildUnconfirmedKeyboard, keyboardFor } from "./approval-card.js";
 import { discardFiles } from "./approval-files.js";
 import type { ApprovalStore } from "./approval-store.js";
-import type { ApprovalRecord, ApprovalStatus, GeneratedVideo } from "./approval-types.js";
+import { waitingStatus, type ApprovalRecord, type ApprovalStatus, type GeneratedVideo } from "./approval-types.js";
+import { UploadUnconfirmedError } from "../youtube-upload-error.js";
 
 const CALLBACK = /^apv:(pub|rej|redo|live|again):([\w-]+)$/;
 type Action = "pub" | "rej" | "redo" | "live" | "again";
@@ -39,9 +40,10 @@ async function publish(ctx: Context, record: ApprovalRecord, deps: VideoApproval
   try {
     url = await deps.publish(record.video);
   } catch (error) {
-    await deps.store.move(record.id, "publishing", "pending");
+    const video = { ...record.video, unconfirmed: record.video.unconfirmed || error instanceof UploadUnconfirmedError };
+    await deps.store.move(record.id, "publishing", waitingStatus(video));
     logger.error({ id: record.id, error: messageOf(error) }, "Approved video not published");
-    await buttons(ctx, keyboardFor(record));
+    await buttons(ctx, keyboardFor({ id: record.id, video }));
     return quietly("failure", ctx.reply(`❌ Falha ao publicar: ${messageOf(error)}`));
   }
   await deps.store.move(record.id, "publishing", "published", url);
@@ -60,7 +62,8 @@ async function decide(ctx: Context, action: Action, id: string, deps: VideoAppro
   await toast(message);
   await buttons(ctx, new InlineKeyboard());
   if (to === "publishing") return publish(ctx, record, deps);
-  discardFiles(record.video);
+  // A new take may be impossible (the product left the radar), so this one stays until the other exists.
+  if (to !== "redo") discardFiles(record.video);
   const notes: Partial<Record<Action, string>> = {
     rej: "🗑 Vídeo descartado.", redo: "🔁 Pedido anotado: a nova versão chega aqui em até uma hora.", live: "✅ Marcado como publicado.",
   };

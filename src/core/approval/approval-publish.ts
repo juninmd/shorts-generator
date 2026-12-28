@@ -12,12 +12,13 @@ export async function publishGenerated(video: GeneratedVideo, config: PipelineCo
     throw new Error("limite diário de envios do canal atingido; tente de novo amanhã");
   }
   const url = await uploadToYouTube(video.videoPath, video.title, video.description, config, [...video.tags], {
-    ...video.upload, ignoreEnableFlag: true,
+    ...video.upload, ignoreEnableFlag: true, throwIfUnconfirmed: true,
   });
-  if (!url) throw new Error("o YouTube não confirmou o envio; confira no Studio antes de tentar de novo");
+  if (!url) throw new Error("o YouTube recusou o envio ou a conta precisa ser autorizada de novo; nada foi publicado");
   // The video is public from here on: a failure below must not look like a failed upload, or it is sent twice.
   try {
-    await incrementDailyUploadCountAsync(video.channelId);
+    // The daily bible video never used up a slot of the cuts of the same channel; keep it that way.
+    if (video.flow !== "bible") await incrementDailyUploadCountAsync(video.channelId);
     const videoId = extractYouTubeVideoId(url);
     if (videoId && video.commentText) await addCommentToVideo(videoId, video.commentText, config);
   } catch (error) {

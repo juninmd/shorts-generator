@@ -1,12 +1,14 @@
+import fs from "node:fs";
 import type { PipelineConfig } from "../../types.js";
 import { getOptionalPool, type SqlClient } from "../control-plane-db.js";
+import { runControlPlaneMigrations } from "../control-plane-migrations.js";
 import { logger } from "../logger.js";
 import { withRetry } from "../retry-backoff.js";
-import { sendTelegramVideo } from "../telegram-client.js";
+import { sendTelegramText, sendTelegramVideo } from "../telegram-client.js";
 import { buildApprovalCaption, keyboardFor } from "./approval-card.js";
-import { keepForApproval } from "./approval-files.js";
+import { fileForTelegram, keepForApproval } from "./approval-files.js";
 import { ApprovalStore } from "./approval-store.js";
-import type { ApprovalRecord, GeneratedVideo } from "./approval-types.js";
+import { waitingStatus, type ApprovalRecord, type GeneratedVideo } from "./approval-types.js";
 
 export interface ApprovalTarget {
   readonly token: string;
@@ -27,13 +29,21 @@ export function approvalTarget(
 }
 
 export async function sendCard(record: Pick<ApprovalRecord, "id" | "video">, target: ApprovalTarget): Promise<void> {
+  const file = await fileForTelegram(record.video);
   await withRetry(
-    () => sendTelegramVideo(target.token, target.chatId, record.video.previewPath ?? record.video.videoPath, {
+    () => sendTelegramVideo(target.token, target.chatId, file, {
       caption: buildApprovalCaption(record.video),
       reply_markup: keyboardFor(record),
     }),
     { maxAttempts: 3, baseDelayMs: 2000, logMessage: "Approval card not sent, retrying..." },
   );
+}
+
+/** Last resort when the file itself is the problem: the owner still gets to decide. */
+export async function sendTextCard(record: Pick<ApprovalRecord, "id" | "video">, target: ApprovalTarget): Promise<void> {
+  await sendTelegramText(target.token, target.chatId, `${buildApprovalCaption(record.video)}\n\n⚠️ Não consegui enviar o vídeo por aqui.`, {
+    reply_markup: keyboardFor(record),
+  });
 }
 
 /** Stores the video as waiting and shows it to the owner. Returns the approval id and the kept file. */
@@ -47,11 +57,18 @@ export async function submitForApproval(
   if (!target) throw new Error("Aprovação manual precisa de TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID");
   const store = new ApprovalStore(db);
   const id = ApprovalStore.newId();
-  const kept = await keepForApproval(id, video, config.outputDir);
-  await store.create(id, kept);
+  // The daily jobs may be the first process of a new version to run; two at once can collide, hence the retry.
+  await withRetry(() => runControlPlaneMigrations(db), { maxAttempts: 3, baseDelayMs: 2000, logMessage: "Migrations failed, retrying..." });
+  const kept = keepForApproval(id, video, config.outputDir);
+  try {
+    await store.create(id, kept);
+  } catch (error) {
+    fs.renameSync(kept.videoPath, video.videoPath);
+    throw error;
+  }
   try {
     await sendCard({ id, video: kept }, target);
-    await store.move(id, "queued", "pending");
+    await store.move(id, "queued", waitingStatus(kept));
   } catch (error) {
     // The row stays "queued": the server sends the card again, so a Telegram outage never loses a video.
     logger.error({ id, error: error instanceof Error ? error.message : String(error) }, "Approval card not sent; the server will retry");

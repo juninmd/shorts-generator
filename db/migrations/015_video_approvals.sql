@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS video_approvals (
   id TEXT PRIMARY KEY,
   channel_id TEXT NOT NULL,
   flow TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('queued', 'pending', 'publishing', 'unconfirmed', 'published', 'rejected', 'redo', 'redone', 'expired')),
+  status TEXT NOT NULL CHECK (status IN ('queued', 'pending', 'publishing', 'unconfirmed', 'published', 'rejected', 'redo', 'redoing', 'redone', 'expired')),
   payload TEXT NOT NULL,
   youtube_url TEXT,
   created_at TEXT NOT NULL,

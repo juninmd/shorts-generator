@@ -6,6 +6,7 @@ import { sendFullVideoToTelegram, sendErrorAlert } from "./telegram.js";
 import { uploadFullVideoToYouTube } from "./youtube.service.js";
 import { logger } from "./logger.js";
 import { isMusicVideoByTitle, isVideoWithinLimits, selectValidVideos, matchesVideoQuery } from "./pipeline-filters.js";
+import { needsApproval } from "./approval/approval-types.js";
 import { throwIfAborted } from "./run-context.js";
 import { processVideo } from "./pipeline-video-processor.js";
 import { buildFullVideoDescription, buildFullVideoTags } from "./full-video-metadata.js";
@@ -20,6 +21,9 @@ export async function runTopVideoPipeline(
   if (config.channels.length === 0) {
     logger.warn("No channels configured for top video pipeline");
     return [];
+  }
+  if (needsApproval(config.managedRun?.approvalMode, "automatic")) {
+    throw new Error("generate:top publica sem pedir aprovação; este canal está em aprovação manual");
   }
 
   const randomChannel = config.channels[Math.floor(Math.random() * config.channels.length)]!;

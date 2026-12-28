@@ -13,7 +13,7 @@ Um canal **Gerado** não corta vídeos de outros: ele cria o vídeo do zero e, p
 1. No painel, crie o canal com o tipo **Gerado** e os IDs `antonio-code`, `achadinhos-pra-comprar` e `game-talk-arena`.
 2. Autorize o YouTube dele na aba Publicação.
 3. Em "Aprovação no Telegram" deixe **Padrão** (pede aprovação) ou escolha Manual/Automática. A escolha também vale para canais de Cortes e Quiz.
-4. No `app-charts`, mude `suspend: true` para `false` no CronJob do canal. Ao ligar `antoniocode-channel`, suspenda `antoniocode-animated-daily`.
+4. No `app-charts`, mude `suspend: true` para `false` no CronJob do canal. No primeiro canal ligado, ative também `approval-redo` (é ele que atende o "Refazer"). Ao ligar `antoniocode-channel`, suspenda `antoniocode-animated-daily`.
 
 ## Comandos
 
@@ -30,7 +30,10 @@ bun run cli compare:scripts 10                                         # LiteLLM
 O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Refazer**. O estado fica na tabela `video_approvals`.
 
 - Só um toque vale: toque duplo, reinício do servidor ou outro chat não publicam de novo.
-- Envio interrompido vira a pergunta "já está no ar?"; nunca há segundo upload automático.
+- Envio interrompido ou sem resposta do YouTube vira a pergunta "já está no ar?"; nunca há segundo upload automático.
+- **Refazer** mantém a versão atual até a nova ficar pronta. Se não der para refazer, ela volta para aprovação.
+- Ao mudar um canal para **Manual**, os vídeos que já estavam na fila também passam a pedir aprovação. Posts em outras redes já agendados não são cancelados.
+- `generate:top` não tem aprovação, por isso se recusa a rodar num canal manual.
 - O arquivo fica em `OUTPUT_DIR/approvals` até a decisão. Sem decisão em 7 dias, o pedido vence e o arquivo sai.
 - Mesmo num canal automático, um vídeo com aviso (sem voz, sem imagem, mais de 60 s) pede aprovação.
 - Canal gerado parado além do esperado (26 h; 74 h em jogos) gera um alerta no Telegram.

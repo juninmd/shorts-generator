@@ -18,7 +18,7 @@ export const buildUnconfirmedKeyboard = (id: string): InlineKeyboard =>
   new InlineKeyboard().text("✅ Já está no ar", `apv:live:${id}`).text("🔁 Enviar de novo", `apv:again:${id}`);
 
 export const keyboardFor = (record: Pick<ApprovalRecord, "id" | "video">): InlineKeyboard =>
-  buildDecisionKeyboard(record.id, Boolean(record.video.redo));
+  record.video.unconfirmed ? buildUnconfirmedKeyboard(record.id) : buildDecisionKeyboard(record.id, Boolean(record.video.redo));
 
 /** Telegram caption: what will be published, any problem found, and the comment that goes with it. */
 export function buildApprovalCaption(video: GeneratedVideo): string {

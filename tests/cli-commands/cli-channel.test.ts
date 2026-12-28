@@ -77,6 +77,18 @@ describe("approval:redo", () => {
     expect((await store.get("a"))!.status).toBe("redone");
   });
 
+  it("keeps the current version until the new take exists", async () => {
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "redo-")), "v.mp4");
+    fs.writeFileSync(file, "x");
+    const store = new ApprovalStore(m.pool());
+    for (const id of ["fails", "works"]) {
+      await store.create(id, video({ videoPath: file, redo: ["--flow", "dev"] }));
+      await store.move(id, "queued", "redo");
+      await runApprovalRedoCommand(id === "fails" ? vi.fn().mockRejectedValue(new Error("x")) : vi.fn().mockResolvedValue(undefined));
+      expect([(await store.get(id))!.status, fs.existsSync(file)]).toEqual(id === "fails" ? ["queued", true] : ["redone", false]);
+    }
+  });
+
   it("tells the owner when it cannot, instead of trying forever", async () => {
     for (const failure of [new Error("saiu do <radar>"), "saiu do <radar>"]) {
       m.pool.mockReturnValue(await testDb());

@@ -8,6 +8,7 @@ import { isDailyLimitReachedAsync, setDailyLimitReachedAsync } from "./state.js"
 import { notifyYoutubePublished, notifyYoutubeRateLimited } from "./telegram.js";
 import { generateReauthUrl, sendReauthAlert } from "./youtube-reauth.js";
 import { getYouTubeAuth, validateYouTubeToken } from "./youtube-auth.service.js";
+import { UploadUnconfirmedError, wasRefused } from "./youtube-upload-error.js";
 import { sanitizeYoutubeTags } from "./youtube-tags.js";
 import { sanitizeYoutubeDescription, sanitizeYoutubeTitle, uploadOptionFields, type YoutubeUploadOptions } from "./youtube-snippet.js";
 
@@ -31,6 +32,7 @@ async function performUpload(
   logMessage: string,
   isShort?: boolean,
   part: string[] = ["snippet", "status"],
+  throwIfUnconfirmed = false,
 ): Promise<string | null> {
   const channelId = config.managedRun?.channelId || "global";
   if (await isDailyLimitReachedAsync(config.dailyUploadLimit, channelId)) {
@@ -66,6 +68,7 @@ async function performUpload(
         isShort: !!isShort, tags: requestBody.snippet.tags, description: requestBody.snippet.description,
       }, config);
     }
+    if (!url && throwIfUnconfirmed) throw new UploadUnconfirmedError();
     return url;
   } catch (error: any) {
     const errorMessage = sanitize(error?.message || String(error));
@@ -83,12 +86,13 @@ async function performUpload(
       await sendReauthAlert(config.managedRun.channelId, config.managedRun.channelName ?? config.managedRun.channelId, reAuthUrl, config);
     }
     logger.error({ error: errorMessage }, "❌ Erro fatal no upload do YouTube após retries");
+    if (throwIfUnconfirmed && !wasRefused(error)) throw new UploadUnconfirmedError();
     return null;
   }
 }
 
 /** `ignoreEnableFlag`: aprovação humana explícita (ex.: botão do Telegram) publica mesmo em processo sem ENABLE_YOUTUBE, como o servidor. */
-export const uploadToYouTube = async (videoPath: string, title: string, description: string, config: PipelineConfig, tags?: string[], options?: YoutubeUploadOptions & { ignoreEnableFlag?: boolean }): Promise<string | null> => {
+export const uploadToYouTube = async (videoPath: string, title: string, description: string, config: PipelineConfig, tags?: string[], options?: YoutubeUploadOptions & { ignoreEnableFlag?: boolean; throwIfUnconfirmed?: boolean }): Promise<string | null> => {
   if (process.env.ENABLE_YOUTUBE !== "true" && !options?.ignoreEnableFlag) return null;
 
   const auth = await getYouTubeAuth(config);
@@ -103,7 +107,7 @@ export const uploadToYouTube = async (videoPath: string, title: string, descript
     snippet: { title: sanitizeYoutubeTitle(title), description: sanitizeYoutubeDescription(description), tags: uploadTags, categoryId: extra.categoryId },
     status: { privacyStatus: "public", selfDeclaredMadeForKids: false },
     ...extra.placement,
-  }, auth, config, "🚀 Fazendo upload para o YouTube Shorts...", true, extra.part);
+  }, auth, config, "🚀 Fazendo upload para o YouTube Shorts...", true, extra.part, options?.throwIfUnconfirmed);
 };
 
 export const uploadFullVideoToYouTube = async (videoPath: string, title: string, description: string, config: PipelineConfig, tags?: string[]): Promise<string | null> => {

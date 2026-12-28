@@ -47,4 +47,4 @@ export function buildRadarVideo(
   };
 }
 
-type VideoCopy<T> = Omit<T, "videoPath" | "previewPath" | "durationSec" | "warnings">;
+type VideoCopy<T> = Omit<T, "videoPath" | "durationSec" | "warnings">;

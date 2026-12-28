@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApprovalStore } from "../../../src/core/approval/approval-store.js";
 import { needsApproval } from "../../../src/core/approval/approval-types.js";
-import { recordChannelActivity, takeIdleChannels } from "../../../src/core/approval/channel-activity.js";
+import { findIdleChannels, markIdleReported, recordChannelActivity } from "../../../src/core/approval/channel-activity.js";
 import { DbContentHistory } from "../../../src/core/generated/content-history.js";
 import { addChannel, testDb, video } from "./helpers.js";
 
@@ -54,12 +54,13 @@ describe("channel heartbeat", () => {
     await addChannel(db, "off", "inactive");
     await recordChannelActivity("a", undefined, db, at("2026-12-01T00:00:00Z"));
     await recordChannelActivity("off", undefined, db, at("2026-12-01T00:00:00Z"));
-    expect(await takeIdleChannels(db, at("2026-12-02T01:00:00Z"))).toEqual([]);
-    expect(await takeIdleChannels(db, at("2026-12-02T03:00:00Z"))).toEqual([{ name: "Canal a", hours: 27 }]);
-    expect(await takeIdleChannels(db, at("2026-12-03T03:00:00Z"))).toEqual([]);
+    expect(await findIdleChannels(db, at("2026-12-02T01:00:00Z"))).toEqual([]);
+    expect(await findIdleChannels(db, at("2026-12-02T03:00:00Z"))).toEqual([{ id: "a", name: "Canal a", hours: 27 }]);
+    await markIdleReported(db, "a", at("2026-12-02T03:00:00Z"));
+    expect(await findIdleChannels(db, at("2026-12-03T03:00:00Z"))).toEqual([]);
     await recordChannelActivity("a", 74, db, at("2026-12-03T04:00:00Z"));
-    expect(await takeIdleChannels(db, at("2026-12-05T04:00:00Z"))).toEqual([]);
-    expect(await takeIdleChannels(db, at("2026-12-06T07:00:00Z"))).toHaveLength(1);
+    expect(await findIdleChannels(db, at("2026-12-05T04:00:00Z"))).toEqual([]);
+    expect(await findIdleChannels(db, at("2026-12-06T07:00:00Z"))).toHaveLength(1);
   });
 
   it("never breaks a run: no database or a failing one is only logged", async () => {

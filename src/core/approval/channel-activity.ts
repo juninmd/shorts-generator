@@ -25,12 +25,13 @@ export async function recordChannelActivity(
 }
 
 export interface IdleChannel {
+  readonly id: string;
   readonly name: string;
   readonly hours: number;
 }
 
-/** Active channels that stopped producing, each reported once until they produce again. */
-export async function takeIdleChannels(db: SqlClient, now: Date = new Date()): Promise<IdleChannel[]> {
+/** Active channels that stopped producing and were not reported since. */
+export async function findIdleChannels(db: SqlClient, now: Date = new Date()): Promise<IdleChannel[]> {
   const rows = await queryRows<{ channel_id: string; name: string; last_generated_at: string; idle_after_hours: number }>(
     db,
     `SELECT a.channel_id, c.name, a.last_generated_at, a.idle_after_hours FROM channel_activity a
@@ -40,8 +41,12 @@ export async function takeIdleChannels(db: SqlClient, now: Date = new Date()): P
   for (const row of rows) {
     const hours = Math.floor((now.getTime() - new Date(row.last_generated_at).getTime()) / 3_600_000);
     if (hours < row.idle_after_hours) continue;
-    await db.query("UPDATE channel_activity SET alerted_at = $1 WHERE channel_id = $2", [now.toISOString(), row.channel_id]);
-    idle.push({ name: row.name, hours });
+    idle.push({ id: row.channel_id, name: row.name, hours });
   }
   return idle;
+}
+
+/** Called after the owner was told, so an alert lost on the way is sent again. */
+export async function markIdleReported(db: SqlClient, channelId: string, now: Date = new Date()): Promise<void> {
+  await db.query("UPDATE channel_activity SET alerted_at = $1 WHERE channel_id = $2", [now.toISOString(), channelId]);
 }

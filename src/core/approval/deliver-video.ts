@@ -1,5 +1,6 @@
 import type { PipelineConfig } from "../../types.js";
 import { logger } from "../logger.js";
+import { UploadUnconfirmedError } from "../youtube-upload-error.js";
 import { publishGenerated } from "./approval-publish.js";
 import { submitForApproval } from "./approval-submit.js";
 import { needsApproval, type GeneratedVideo } from "./approval-types.js";
@@ -23,7 +24,7 @@ export async function deliverVideo(video: GeneratedVideo, config: PipelineConfig
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       logger.error({ channelId: video.channelId, reason }, "Automatic publish failed; asking the owner");
-      video = { ...video, warnings: [`Publicação automática falhou: ${reason}`] };
+      video = { ...video, warnings: [`Publicação automática falhou: ${reason}`], unconfirmed: error instanceof UploadUnconfirmedError };
     }
   }
   return { outcome: "waiting", reference: (await submitForApproval(video, config)).id };

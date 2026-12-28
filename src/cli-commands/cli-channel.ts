@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
+import { discardFiles } from "../core/approval/approval-files.js";
 import { approvalTarget } from "../core/approval/approval-submit.js";
 import { ApprovalStore } from "../core/approval/approval-store.js";
 import { ChannelAffiliateRepository } from "../core/channel-affiliate-repository.js";
@@ -66,7 +67,7 @@ export async function runChannelCommand(args: string[]): Promise<void> {
 
 /**
  * `approval:redo` — makes another take of every video whose "Refazer" button was pressed. A take that
- * cannot be made (the product left the radar, the voice is down) is reported instead of retried forever.
+ * cannot be made (the product left the radar, the voice is down) is reported and the current one comes back.
  */
 export async function runApprovalRedoCommand(run: typeof runChannelCommand = runChannelCommand): Promise<void> {
   const db = getControlPlanePool(loadControlPlaneConfig());
@@ -74,15 +75,19 @@ export async function runApprovalRedoCommand(run: typeof runChannelCommand = run
   const store = new ApprovalStore(db);
   for (const { id, video } of await store.stale("redo", 0, 3)) {
     // Taken first: a second run started meanwhile must not make the same video again.
-    if (!(await store.move(id, "redo", "redone"))) continue;
+    if (!(await store.move(id, "redo", "redoing"))) continue;
     try {
       await run([...(video.redo ?? [])]);
+      await store.move(id, "redoing", "redone");
+      discardFiles(video);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       logger.error({ id, reason }, "Redo failed");
       process.exitCode = 1;
+      // The server shows the version we still have again.
+      await store.move(id, "redoing", "queued");
       const target = approvalTarget(loadConfig());
-      if (target) await sendTelegramText(target.token, target.chatId, escapeHtml(`⚠️ Não consegui refazer "${video.title}": ${reason.slice(0, 300)}`));
+      if (target) await sendTelegramText(target.token, target.chatId, escapeHtml(`⚠️ Não consegui refazer "${video.title}": ${reason.slice(0, 300)}. A versão atual volta para aprovação em alguns minutos.`));
     }
   }
 }
