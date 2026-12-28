@@ -3,6 +3,8 @@
 A shape is ("poly", points, role) | ("line", points, role) | ("text", (x, y), text, size, role).
 Roles map to style colours: ink, fill, danger, ok, accent, paper, muted.
 """
+import textwrap
+
 from .pen import arc
 
 
@@ -37,13 +39,16 @@ def database(spec, state):
 def shield(spec, state):
     pts = [(0, -0.92), (0.76, -0.62), (0.7, 0.18), (0, 0.92), (-0.7, 0.18), (-0.76, -0.62), (0, -0.92)]
     return [("poly", pts, "ok"), ("line", pts, "ink"), ("line", [(-0.32, 0.0), (-0.06, 0.28), (0.4, -0.28)], "paper"),
-            ("text", (0, 1.15), spec.get("label", ""), 0.2, "ink")]
+            ("text", (0, 1.06), spec.get("label", ""), 0.2, "ink")]
 
 
 def warning(spec, state):
     tri = [(0, -0.86), (0.92, 0.76), (-0.92, 0.76), (0, -0.86)]
     return [("poly", tri, "fill"), ("line", tri, "danger"), ("line", [(0, -0.34), (0, 0.24)], "ink"),
             ("poly", arc((0, 0.5), 0.07, 0.07, 0, 360, 12), "ink")]
+
+
+ITEM_LINE_CHARS = 18
 
 
 def checklist(spec, state):
@@ -53,7 +58,10 @@ def checklist(spec, state):
         y = -0.62 + i * 0.42
         shapes.append(("line", _rect(-0.66, y - 0.1, -0.46, y + 0.1), "ink"))
         shapes.append(("line", [(-0.66, y - 0.02), (-0.57, y + 0.08), (-0.4, y - 0.18)], "ok"))
-        shapes.append(("text", (-0.34, y - 0.09), text, 0.16, "ink"))
+        # Two short lines stay readable on a phone; one long line would shrink until nobody can read it.
+        lines = textwrap.wrap(text, ITEM_LINE_CHARS) if len(text) > ITEM_LINE_CHARS else [text]
+        for n, line in enumerate(lines):
+            shapes.append(("text", (-0.34, y - 0.02 + (n - (len(lines) - 1) / 2) * 0.17), line, 0.16, "ink"))
     return shapes
 
 
@@ -97,6 +105,15 @@ def scroll(spec, state):
 
 KINDS = {"scroll": scroll, "terminal": terminal, "database": database, "shield": shield, "warning": warning, "checklist": checklist,
          "approval": approval, "robot": robot, "lock": lock, "x": strike}
+
+
+# Width a prop leaves for its text, in prop units; longer text gets a smaller font instead of spilling out.
+TEXT_WIDTH = {"terminal": 1.76, "checklist": 1.08, "approval": 1.8}
+CARD_TEXT_WIDTH = 2.1
+
+
+def text_width(kind: str) -> float:
+    return TEXT_WIDTH.get(kind, CARD_TEXT_WIDTH)
 
 
 def shapes_for(kind: str, spec: dict, state: str):

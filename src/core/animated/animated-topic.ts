@@ -55,31 +55,39 @@ export const AnimatedScriptSchema = z.object({
 
 export type AnimatedScript = z.infer<typeof AnimatedScriptSchema>;
 
+/** Pedido do roteiro animado; `subject` troca o tema livre por um assunto com fatos fechados. */
+export function buildAnimatedPrompt(entries: FeedEntry[], dateLabel: string, subject?: string): string {
+  const suggestions = entries.map((e, i) => `${i + 1}. ${e.title}: ${e.summary}`).join("\n") || "(sem sugestões hoje)";
+  const topic = subject ? [subject] : [
+    `Tema do canal: ${DAILY_THEME}. Escolha UM assunto prático e específico (uma regra, um erro comum ou um hábito), com começo, meio e fim.`,
+    "Sugestões de inspiração (radar diário de IA para devs). Use no máximo uma, só se encaixar no tema; não invente versões, números nem fatos:",
+    suggestions,
+  ];
+  return [
+    `Escreva o roteiro de um YouTube Short animado (personagem stick figure) do canal Antonio Code, em pt-BR, data ${dateLabel}.`,
+    ...topic,
+    "Duração falada: 40 a 55 segundos, 100 a 150 palavras no total, de 4 a 6 capítulos. Primeiro capítulo = gancho (pergunta ou erro doloroso); último = conclusão curta e convite para seguir o Antonio Code.",
+    `Cada capítulo: "heading" (até 44 caracteres, aparece em tela), "emphasis" (palavras EXATAS do heading para destacar), "narration" (2 a 3 frases) e "beats" (2 a 6).`,
+    `Beat: "cue" = palavra que aparece na narração do capítulo (a ação dispara quando ela é falada) ou "at" de 0 a 1; "pose" (${POSES.join(", ")}); "face" (${FACES.join(", ")});`,
+    `"prop" (${PROPS.join(", ")}) com "slot" (${SLOTS.join(", ")}); terminal usa "lines" (até 4, 34 caracteres); checklist usa "items"; "label"/"title" até 24 caracteres; "sfx" (${SOUNDS.join(", ")}).`,
+    'Para mudar o estado de um prop já exibido, dê "id" a ele e depois use {"set": {"id": "...", "state": "danger|aprovar|negar"}}.',
+    'Tom didático e direto, sem emojis. Formato: {"title": string, "hashtags": string[], "chapters": [{"heading": string, "emphasis": string, "narration": string, "beats": [...]}]}',
+  ].join("\n");
+}
+
 /** Roteiro do short do dia: o tema é fixo, o feed só sugere o assunto. */
 export async function generateAnimatedScript(
   entries: FeedEntry[],
   config: Pick<PipelineConfig, "aiModel" | "litellmApiKey" | "litellmBaseUrl">,
   dateLabel: string,
 ): Promise<AnimatedScript> {
-  const suggestions = entries.map((e, i) => `${i + 1}. ${e.title}: ${e.summary}`).join("\n") || "(sem sugestões hoje)";
   return generateJsonObject<AnimatedScript>({
     model: createModel(config as PipelineConfig),
     schema: AnimatedScriptSchema,
     temperature: 0.6,
     attemptTimeoutMs: 180_000,
     maxRetries: 3,
-    prompt: [
-      `Escreva o roteiro de um YouTube Short animado (personagem stick figure) do canal Antonio Code, em pt-BR, data ${dateLabel}.`,
-      `Tema do canal: ${DAILY_THEME}. Escolha UM assunto prático e específico (uma regra, um erro comum ou um hábito), com começo, meio e fim.`,
-      "Sugestões de inspiração (radar diário de IA para devs). Use no máximo uma, só se encaixar no tema; não invente versões, números nem fatos:",
-      suggestions,
-      "Duração falada: 40 a 55 segundos, 100 a 150 palavras no total, de 4 a 6 capítulos. Primeiro capítulo = gancho (pergunta ou erro doloroso); último = conclusão curta e convite para seguir o Antonio Code.",
-      `Cada capítulo: "heading" (até 44 caracteres, aparece em tela), "emphasis" (palavras EXATAS do heading para destacar), "narration" (2 a 3 frases) e "beats" (2 a 6).`,
-      `Beat: "cue" = palavra que aparece na narração do capítulo (a ação dispara quando ela é falada) ou "at" de 0 a 1; "pose" (${POSES.join(", ")}); "face" (${FACES.join(", ")});`,
-      `"prop" (${PROPS.join(", ")}) com "slot" (${SLOTS.join(", ")}); terminal usa "lines" (até 4, 34 caracteres); checklist usa "items"; "label"/"title" até 24 caracteres; "sfx" (${SOUNDS.join(", ")}).`,
-      'Para mudar o estado de um prop já exibido, dê "id" a ele e depois use {"set": {"id": "...", "state": "danger|aprovar|negar"}}.',
-      'Tom didático e direto, sem emojis. Formato: {"title": string, "hashtags": string[], "chapters": [{"heading": string, "emphasis": string, "narration": string, "beats": [...]}]}',
-    ].join("\n"),
+    prompt: buildAnimatedPrompt(entries, dateLabel),
   });
 }
 

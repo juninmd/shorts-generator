@@ -3,8 +3,8 @@ import math
 
 from .motion import ease_out
 from .pen import partial, stroke
-from .props import shapes_for
-from .typo import fit, font, mono
+from .props import shapes_for, text_width
+from .typo import MONO, fit, font
 
 POPPINS = "Poppins-ExtraBold.ttf"
 NAVY, BLUE, CYAN = (15, 23, 42), (37, 99, 235), (34, 211, 238)
@@ -43,11 +43,7 @@ def draw_prop(d, p, layout, S, t):
         else:
             _, pos, text, rel, role = shape
             shown = text[: max(0, int(len(text) * typed))] if p["kind"] == "terminal" else text
-            size = int(rel * scale)
-            if p["kind"] == "terminal":  # shrink long commands to stay inside the window
-                while size > 10 and d.textlength(text, font=mono(size)) > 1.76 * scale:
-                    size -= 2
-            fnt = mono(size) if p["kind"] == "terminal" else font(POPPINS, size)
+            fnt = fit(d, text, MONO if p["kind"] == "terminal" else POPPINS, int(rel * scale), text_width(p["kind"]) * scale)
             anchor = "lm" if p["kind"] in ("terminal", "checklist") else "mm"
             d.text(tf(pos), shown, font=fnt, fill=NAVY + (int(255 * alpha),) if role == "ink" else _rgba(role, 255 * alpha), anchor=anchor)
 

@@ -1,7 +1,7 @@
 """B1 hand-drawn UI: crayon-filled props drawn stroke by stroke, handwritten heading and captions."""
 from .motion import ease_out
 from .pen import partial, stroke, wobble
-from .props import shapes_for
+from .props import shapes_for, text_width
 from .typo import fit, font, wrap
 
 CAVEAT = "Caveat.ttf"
@@ -27,7 +27,8 @@ def draw_prop(d, p, layout, S):
         elif shape[0] == "text" and draw > 0.6:
             _, pos, text, rel, role = shape
             anchor = "lm" if p["kind"] in ("terminal", "checklist") else "mm"
-            d.text(tf(pos), text, font=font(CAVEAT, int(rel * scale * 1.35), "Bold"), fill=ROLES[role], anchor=anchor)
+            fnt = fit(d, text, CAVEAT, int(rel * scale * 1.35), text_width(p["kind"]) * scale, "Bold")
+            d.text(tf(pos), text, font=fnt, fill=ROLES[role], anchor=anchor)
 
 
 def heading(d, spec, t, S):

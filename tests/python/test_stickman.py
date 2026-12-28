@@ -7,7 +7,9 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
 
-from stickman import captions, pen  # noqa: E402
+from PIL import Image, ImageChops, ImageDraw  # noqa: E402
+
+from stickman import captions, line_ui, pen, pop_ui, props  # noqa: E402
 from stickman.motion import Timeline, cue_time  # noqa: E402
 from stickman.render import main  # noqa: E402
 from stickman.rig import POSES, joints  # noqa: E402
@@ -33,6 +35,29 @@ class MotionTest(unittest.TestCase):
         tl = Timeline([], WORDS, 4)
         self.assertEqual(tl.speaking(0.45), 0.0)
         self.assertGreater(tl.speaking(0.7), 0.0)
+
+
+class PropTextTest(unittest.TestCase):
+    """A 30-character checklist item used to run past the edge of its panel in both styles."""
+
+    def widest_ink(self, draw_prop, *extra):
+        img = Image.new("RGBA", (1080, 1080))
+        prop = {"kind": "checklist", "slot": "center", "since": 9, "age": 9, "appear": 1, "alpha": 1, "state": "",
+                "beat": {"items": ["Revise o plano antes de rodar"]}}
+        layout = {"slots": {"center": (540, 540, 300), "right": (540, 540, 300)}}
+        draw_prop(ImageDraw.Draw(img), prop, layout, 1, *extra)
+        blank = Image.new("RGBA", (1080, 1080))
+        draw_prop(ImageDraw.Draw(blank), {**prop, "beat": {"items": [""]}}, layout, 1, *extra)
+        return ImageChops.difference(img, blank).convert("RGB").getbbox()[2]
+
+    def test_long_checklist_item_stays_inside_the_panel(self):
+        edge = 540 + 0.8 * 300
+        self.assertLess(self.widest_ink(pop_ui.draw_prop, 0), edge)
+        self.assertLess(self.widest_ink(line_ui.draw_prop), edge)
+
+    def test_long_checklist_item_breaks_into_lines_instead_of_shrinking(self):
+        texts = [shape for shape in props.checklist({"items": ["Revise o plano antes", "Teste"]}, "") if shape[0] == "text"]
+        self.assertEqual([shape[2] for shape in texts], ["Revise o plano", "antes", "Teste"])
 
 
 class RigTest(unittest.TestCase):
