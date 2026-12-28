@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const dockerfile = readFileSync("Dockerfile", "utf8");
@@ -33,5 +33,22 @@ describe("Dockerfile supply chain and runtime user (#289)", () => {
     for (const pattern of [".env", ".env.*", "**/.env.*", ".git", "*.whl", "**/node_modules", "**/coverage"]) {
       expect(dockerignore).toContain(pattern);
     }
+  });
+});
+
+describe("Python packages in the image", () => {
+  const PACKAGES: Record<string, string> = { PIL: "pillow", edge_tts: "edge-tts", numpy: "numpy" };
+
+  it("installs what the render scripts import, which a developer machine may have by accident", () => {
+    const lock = readFileSync("tests/yt-download/uv.lock", "utf8");
+    const sources = globSync("scripts/{*,stickman/*}.py").map((file) => readFileSync(file, "utf8")).join("\n");
+    const used = Object.keys(PACKAGES).filter((name) => new RegExp(`^(import|from) ${name}\\b`, "m").test(sources));
+    expect(used).toContain("PIL");
+    for (const name of used) expect(lock).toContain(`name = "${PACKAGES[name]}"`);
+  });
+
+  it("imports them during the build, so an image that cannot render is never published", () => {
+    const check = instructions("RUN").find((line) => line.includes("import comic_tts"));
+    for (const script of ["price_chart", "stickman.render", "track_speaker"]) expect(check).toContain(script);
   });
 });

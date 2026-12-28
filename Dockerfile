@@ -46,6 +46,9 @@ ENV PATH="/app/tests/yt-download/.venv/bin:$PATH"
 # caches and downloaded assets under /app at runtime.
 COPY --chown=10001:10001 . .
 
+# A missing Python package only shows when a video is rendered; fail the build instead
+RUN cd scripts && python -c "import comic_tts, price_chart, stickman.render, track_speaker"
+
 # Output and temp dirs writable by the runtime user
 RUN mkdir -p output temp && chown 10001:10001 /app /app/output /app/temp
 
