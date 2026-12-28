@@ -17,6 +17,7 @@ export async function saveChannel(adminToken: string, channelId: string, payload
       logoPath: payload.channel.logoPath,
       watermarkText: payload.channel.watermarkText,
       channelType: payload.channel.channelType,
+      approvalMode: payload.channel.approvalMode,
       profile: payload.profile,
       focuses: payload.focuses,
       sources: payload.sources,

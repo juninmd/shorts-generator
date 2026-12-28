@@ -30,6 +30,20 @@ describe("AdminConsole channel editor", () => {
     expect(screen.queryByLabelText(/Vídeos por run/)).not.toBeInTheDocument();
   });
 
+  it("turns a channel into a generated one with its approval rule, explaining the default", () => {
+    const console$ = mockAdminConsole();
+    render(<App />);
+    openChannel();
+    edit(/Tipo de conteúdo/, "generated");
+    expect(screen.getByText(/Padrão \(pede aprovação\)/)).toBeInTheDocument();
+    expect(screen.getByText(/O formato vem do agendamento/)).toBeInTheDocument();
+    edit(/Tipo de conteúdo/, "cuts");
+    expect(screen.getByText(/Padrão \(publica sozinho\)/)).toBeInTheDocument();
+    edit(/Aprovação no Telegram/, "manual");
+    saveDraft();
+    expect(console$.save.mock.calls[0][0].channel).toMatchObject({ channelType: "cuts", approvalMode: "manual" });
+  });
+
   it("saves identity edits, parsing sources and focuses", () => {
     const cuts = quizChannel();
     const console$ = mockAdminConsole({ channels: [{ ...cuts, channel: { ...cuts.channel, channelType: "cuts" } }] });

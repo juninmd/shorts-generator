@@ -1,6 +1,7 @@
 import { Badge } from "@juninmd/sonido";
 import { Ico } from "./form-kit";
-import type { AdminChannelBundle } from "../types";
+import { TYPE_LABELS } from "../features/channel-types";
+import type { AdminChannelBundle, ChannelType } from "../types";
 import { badgeTone, dotClass, timeAgo } from "../utils";
 
 export function SetupChecklist({ hasToken, hasChannel }: { hasToken: boolean; hasChannel: boolean }) {
@@ -34,7 +35,7 @@ export function SetupChecklist({ hasToken, hasChannel }: { hasToken: boolean; ha
 }
 
 // ─── How-to guide ─────────────────────────────────────────────────────────────
-export function HowToGuide({ flowType }: { flowType: "cuts" | "quiz" }) {
+export function HowToGuide({ flowType }: { flowType: ChannelType }) {
   const cutSteps = [
     { title: "Fontes", desc: "Informe os canais do YouTube de onde o sistema vai buscar vídeos." },
     { title: "IA analisa", desc: "O LLM lê a transcrição de cada vídeo e seleciona os melhores momentos virais." },
@@ -47,12 +48,18 @@ export function HowToGuide({ flowType }: { flowType: "cuts" | "quiz" }) {
     { title: "TTS + vídeo", desc: "O áudio é sintetizado via TTS e o vídeo é montado com animações." },
     { title: "Publicação", desc: "O short de quiz vai automaticamente para o canal configurado." },
   ];
-  const steps = flowType === "cuts" ? cutSteps : quizSteps;
+  const generatedSteps = [
+    { title: "Assunto", desc: "O sistema escolhe um assunto que o canal ainda não usou: repositório, produto ou episódio." },
+    { title: "Roteiro", desc: "A IA escreve com base nos fatos da fonte; número inventado ou título repetido é recusado." },
+    { title: "Vídeo", desc: "Narração, legendas, imagens e trilha própria, em até um minuto." },
+    { title: "Sua aprovação", desc: "O vídeo chega no Telegram com os botões Publicar, Refazer e Descartar." },
+  ];
+  const steps = { cuts: cutSteps, quiz: quizSteps, generated: generatedSteps }[flowType];
   return (
     <div className="glass-sm" style={{ padding: 20 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
         <Ico.Book />
-        <span style={{ fontWeight: 700, fontSize: ".875rem", color: "#e2e8f0" }}>Como funciona — {flowType === "cuts" ? "Cortes" : "Quiz"}</span>
+        <span style={{ fontWeight: 700, fontSize: ".875rem", color: "#e2e8f0" }}>Como funciona — {TYPE_LABELS[flowType]}</span>
       </div>
       {steps.map((s, i) => (
         <div key={i} className="howto-step">
@@ -89,9 +96,9 @@ export function ChannelCard({ bundle, selected, onClick }: { bundle: AdminChanne
         <Badge tone={bundle.channel.status === "active" ? "success" : "neutral"}>{bundle.channel.status === "active" ? "ativo" : "inativo"}</Badge>
       </div>
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-        <Badge tone={isQuiz ? "warning" : "accent"}>{isQuiz ? "Quiz" : "Cortes"}</Badge>
+        <Badge tone={isQuiz ? "warning" : "accent"}>{TYPE_LABELS[bundle.channel.channelType]}</Badge>
 {/* v8 ignore start */}
-        {!isQuiz && bundle.sources.length > 0 && <Badge>{bundle.sources.length} fonte{bundle.sources.length !== 1 ? "s" : ""}</Badge>}
+        {bundle.sources.length > 0 && <Badge>{bundle.sources.length} fonte{bundle.sources.length !== 1 ? "s" : ""}</Badge>}
         {bundle.focuses.map(f => <Badge key={f.key}>{f.label}</Badge>)}
 {/* v8 ignore stop */}
       </div>

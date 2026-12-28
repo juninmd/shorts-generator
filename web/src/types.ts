@@ -66,6 +66,9 @@ export interface AdminPublishingAccount {
   hasStoredToken?: boolean;
 }
 
+export type ChannelType = "cuts" | "quiz" | "generated";
+export type ApprovalMode = "default" | "auto" | "manual";
+
 export interface AdminChannelBundle {
   channel: {
     id: string;
@@ -75,7 +78,8 @@ export interface AdminChannelBundle {
     status: "active" | "inactive";
     logoPath: string | null;
     watermarkText: string;
-    channelType: "cuts" | "quiz";
+    channelType: ChannelType;
+    approvalMode?: ApprovalMode;
     createdAt: string;
     updatedAt: string;
   };
