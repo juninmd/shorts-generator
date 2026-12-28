@@ -12,7 +12,7 @@ vi.mock("../../src/core/control-plane-config.js", () => ({ loadControlPlaneConfi
 vi.mock("../../src/core/control-plane-db.js", async (original) => ({ ...(await original<object>()), getControlPlanePool: m.pool }));
 vi.mock("../../src/core/secret-store.js", () => ({ createSecretStore: () => ({}) }));
 vi.mock("../../src/core/channel-config-resolver.js", () => ({
-  ChannelConfigResolver: class { resolveRunConfig = m.resolve; }, buildManagedPipelineConfig: () => ({ managed: true }),
+  ChannelConfigResolver: class { resolveRunConfig = m.resolve; }, buildManagedPipelineConfig: () => ({ managed: true, telegramBotToken: "t", telegramChatId: "42" }),
 }));
 vi.mock("../../src/core/generated/channel-run.js", () => ({ FLOWS: { dev: { name: "dev" } }, generateForChannel: m.generate, deliverChannelVideo: m.deliver }));
 vi.mock("../../src/core/telegram-client.js", () => ({ sendTelegramText: m.text, sendTelegramVideo: vi.fn() }));
@@ -45,7 +45,7 @@ describe("generate:channel", () => {
     m.deliver.mockResolvedValue({ outcome: "waiting", reference: "id" });
     await runChannelCli(["generate:channel", "--flow", "dev", "--managed-channel", "c1", "--format", "repo", "--topic", "a/b"]);
     expect(m.resolve).toHaveBeenCalledWith(expect.any(String), "c1");
-    expect(m.generate).toHaveBeenCalledWith({ name: "dev" }, { managed: true }, expect.anything(), expect.objectContaining({ format: "repo", topic: "a/b" }));
+    expect(m.generate).toHaveBeenCalledWith({ name: "dev" }, expect.objectContaining({ managed: true }), expect.anything(), expect.objectContaining({ format: "repo", topic: "a/b" }));
     expect(m.deliver).toHaveBeenCalled();
     expect(m.delivered).toHaveBeenCalledTimes(1);
     m.deliver.mockRejectedValueOnce(new Error("banco fora"));
@@ -55,8 +55,13 @@ describe("generate:channel", () => {
 
   it("does not fail after the delivery, or the job retry would send the same video twice", async () => {
     m.deliver.mockResolvedValue({ outcome: "published", reference: "url" });
-    m.delivered.mockRejectedValueOnce(Object.assign(new Error("recusado"), { status: 400 }));
+    m.delivered.mockRejectedValue(Object.assign(new Error("recusado"), { status: 400 }));
     await expect(runChannelCommand(["--flow", "dev", "--managed-channel", "c1"])).resolves.toBeUndefined();
+    // Silence would leave the owner approving the same episode twice.
+    expect(m.text).toHaveBeenCalledWith("t", "42", expect.stringContaining("pode repetir o assunto"));
+    m.text.mockRejectedValueOnce(new Error("telegram fora"));
+    await expect(runChannelCommand(["--flow", "dev", "--managed-channel", "c1"])).resolves.toBeUndefined();
+    m.delivered.mockReset();
   });
 
   it("routes the comparison", async () => {

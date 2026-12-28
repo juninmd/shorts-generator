@@ -36,6 +36,16 @@ async function managedConfig(channelId: string): Promise<{ config: PipelineConfi
   return { config: buildManagedPipelineConfig(loadConfig(), runId, resolved), history: new DbContentHistory(db, channelId) };
 }
 
+/** Best effort: a warning that cannot be sent must not fail a job that already delivered. */
+async function warnOwner(config: PipelineConfig, text: string): Promise<void> {
+  const target = approvalTarget(config);
+  try {
+    if (target) await sendTelegramText(target.token, target.chatId, escapeHtml(text));
+  } catch (error) {
+    logger.warn({ error, text }, "Could not warn the owner");
+  }
+}
+
 /**
  * `generate:channel` — one video of a generated channel, then approval in Telegram (or publishing, when
  * the channel is automatic). `--dry-run` renders locally: no database, no Telegram, no upload.
@@ -64,7 +74,10 @@ export async function runChannelCommand(args: string[]): Promise<void> {
   }
   const delivery = await deliverChannelVideo(flow, video, config);
   // The owner already has the video: failing the job here would only make and send it again.
-  await withRetry(delivered).catch((error: unknown) => logger.error({ channelId, title: video.title, error }, "Delivered, but not remembered as made"));
+  await withRetry(delivered).catch(async (error: unknown) => {
+    logger.error({ channelId, title: video.title, error }, "Delivered, but not remembered as made");
+    await warnOwner(config, `⚠️ "${video.title}" foi entregue, mas não consegui anotar no histórico. O próximo vídeo de ${channelId} pode repetir o assunto: descarte se vier igual.`);
+  });
   logger.info({ channelId, flow: flow.name, ...delivery }, "generate:channel completed");
 }
 
@@ -89,8 +102,7 @@ export async function runApprovalRedoCommand(run: typeof runChannelCommand = run
       process.exitCode = 1;
       // The server shows the version we still have again.
       await store.move(id, "redoing", "queued");
-      const target = approvalTarget(loadConfig());
-      if (target) await sendTelegramText(target.token, target.chatId, escapeHtml(`⚠️ Não consegui refazer "${video.title}": ${reason.slice(0, 300)}. A versão atual volta para aprovação em alguns minutos.`));
+      await warnOwner(loadConfig(), `⚠️ Não consegui refazer "${video.title}": ${reason.slice(0, 300)}. A versão atual volta para aprovação em alguns minutos.`);
     }
   }
 }

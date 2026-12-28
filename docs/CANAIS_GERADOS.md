@@ -29,12 +29,14 @@ bun run cli compare:scripts 10                                         # LiteLLM
 
 O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Refazer**. O estado fica na tabela `video_approvals`.
 
-- Quem decide: em conversa privada com o bot, você. Se o chat for um grupo, preencha `TELEGRAM_APPROVER_IDS` com os ids de quem pode apertar (o próprio botão mostra o seu id); sem isso, os botões novos recusam (o vídeo bíblico e o `generate:animated --daily` continuam aceitando o chat, como hoje).
+- Quem decide: em conversa privada com o bot, você. Se o chat for um grupo ou canal, preencha `TELEGRAM_APPROVER_IDS` com os ids de quem pode apertar (o próprio botão mostra o seu id); sem isso, os botões novos recusam (o vídeo bíblico e o `generate:animated --daily` continuam aceitando o chat, como hoje).
 - O cartão mostra os links da descrição. Confira o repositório antes de publicar.
 - Só um toque vale: toque duplo, reinício do servidor ou outro chat não publicam de novo.
 - Envio interrompido ou sem resposta do YouTube vira a pergunta "já está no ar?"; nunca há segundo upload automático.
 - **Refazer** mantém a versão atual até a nova ficar pronta. Se não der para refazer, ela volta para aprovação.
 - Ao mudar um canal para **Manual**, os vídeos que já estavam na fila também passam a pedir aprovação. Posts em outras redes já agendados não são cancelados.
+- Se o vídeo sair mas o histórico não gravar, chega um aviso no Telegram: o próximo pode repetir o assunto.
+- Vídeo gerado sem `--managed-channel` não tem conta do YouTube: Publicar explica isso em vez de tentar.
 - `generate:top` não tem aprovação, por isso se recusa a rodar num canal manual.
 - O arquivo fica em `OUTPUT_DIR/approvals` até a decisão. Sem decisão em 7 dias, o pedido vence e o arquivo sai. Para refazer um episódio vencido: `generate:channel --flow game --managed-channel <id> --topic half-life/<episódio>`.
 - Mesmo num canal automático, um vídeo com aviso (sem voz, sem imagem, mais de 60 s) pede aprovação.
@@ -44,6 +46,7 @@ O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Ref
 
 - **Repetição**: títulos parecidos com os 40 últimos são recusados; música, imagens e formato variam.
 - **Fatos**: número, preço ou link que não esteja nos fatos recebidos reprova o roteiro.
+- **Roteiro recusado**: a tentativa seguinte recebe a resposta anterior e o motivo da recusa. O log `LLM reply refused` mostra o motivo; se ele se repetir em todas as tentativas, a regra ou o modelo precisa de ajuste.
 - **Duração**: mais de 60 s vira aviso, porque uma reivindicação de Content ID bloqueia o Short nessa faixa.
 - **Achadinhos**: produtos da Amazon ficam fora (o programa proíbe exibir preço e foto coletados). O preço aparece com a data. Loja listada em `RADAR_PAID_SOURCES` marca o vídeo como promoção paga. Sem IA, um roteiro de modelo é usado e avisado.
 - **Jogos**: os roteiros ficam em `content/games/<jogo>.json`, revisados antes de virar vídeo; a IA não inventa a história.
@@ -53,7 +56,7 @@ O vídeo chega com **Publicar**, **Descartar** e, quando dá para refazer, **Ref
 - Imagem recortada (jogo, close de produto, print de README) ocupa os 1080x1920 e desliza para o lado que ainda não apareceu.
 - Foto de produto ocupa a largura toda; o cartão do GitHub e o gráfico de preço nunca viram close, porque o texto seria cortado. No vídeo de repositório o cartão vem com um print embaixo, até o fim da tela. GIF fica sozinho, para continuar se mexendo.
 - Uma sombra suave atrás do título e da legenda mantém o texto legível sobre céu claro ou fundo branco. Nenhum texto fica nos 10% de cima nem nos 20% de baixo.
-- O boneco do Antonio Code usa o desenho maior (`tall`): no centro enquanto está sozinho, dá lugar quando entra um objeto. O desenho antigo continua valendo para os versículos e para `generate:animated`.
+- O boneco do Antonio Code usa o desenho maior (`tall`): no centro enquanto está sozinho, dá lugar quando entra um objeto. O `generate:animated --daily` usa o mesmo desenho; o antigo continua valendo para os versículos, `--demo` e `--book`.
 - Gravação sua de jogo em 16:9 é recortada pelo centro. Deixe a ação no meio da tela.
 
 ## Gravações do jogo
@@ -73,7 +76,7 @@ O binário **não** está na imagem Docker (206 MB). Rode `compare:scripts`, esc
 | `SCRIPT_ENGINE` | `litellm` | `opencode` liga o piloto |
 | `OPENCODE_BIN` | `opencode` | caminho do binário |
 | `OPENCODE_TIMEOUT_MS` | `300000` | limite por roteiro |
-| `TELEGRAM_APPROVER_IDS` | vazio | ids que podem aprovar; obrigatório se o chat for grupo |
+| `TELEGRAM_APPROVER_IDS` | vazio | ids que podem aprovar; obrigatório se o chat for grupo ou canal |
 | `RADAR_BASE_URL` | radar público | API do radar-ofertas |
 | `RADAR_PAID_SOURCES` | vazio | lojas que pagam comissão, separadas por vírgula |
 | `RADAR_TELEGRAM_URL` | `https://t.me/o_radar_ofertas` | canal citado na descrição |

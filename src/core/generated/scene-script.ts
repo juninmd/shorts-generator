@@ -11,7 +11,7 @@ export const SceneScriptBase = z.object({
   question: z.string().trim().min(10).max(140),
   scenes: z.array(z.object({
     role: z.enum(["hook", "body", "cta"]),
-    heading: z.string().trim().min(2).max(26).refine((h) => h.split(/\s+/).length <= 4, "heading: até 4 palavras"),
+    heading: z.string().trim().min(2).max(26),
     narration: z.string().trim().min(10).max(320),
   })).min(4).max(7),
 });
@@ -48,8 +48,11 @@ const LINKS = [
   /\b(?:curl|wget)\b[^\n]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b/i,
 ];
 
+/** Technology names and decorators that only look like a domain or a handle. */
+const NOT_LINKS = /\b(?:socket\.io|(?:asp|ado|vb)\.net)\b(?!\/)|(?<![\w./])@(?:dataclass|property|override|staticmethod|classmethod|abstractmethod|deprecated|autowired|component|injectable|test)\b(?!\.\w)/gi;
+
 /** Text that sends people elsewhere: links, domains, @handles and "download and run" commands. */
-export const hasUrl = (text: string): boolean => LINKS.some((link) => link.test(text));
+export const hasUrl = (text: string): boolean => LINKS.some((link) => link.test(text.replace(NOT_LINKS, "")));
 
 /** Structure, honesty and originality problems of a script; empty = usable. */
 export function sceneScriptIssues(script: SceneScript, rules: ScriptRules): string[] {
